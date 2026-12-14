@@ -15,14 +15,14 @@ async function warningsCommand(sock, chatId, mentionedJidList) {
     const warnings = loadWarnings();
 
     if (mentionedJidList.length === 0) {
-        await sock.sendMessage(chatId, { text: 'Please mention a user to check warnings.' });
+        await sock.sendMessage(chatId, { text: 'يرجى منشن المستخدم لفحص التحذيرات.' });
         return;
     }
 
     const userToCheck = mentionedJidList[0];
     const warningCount = warnings[userToCheck] || 0;
 
-    await sock.sendMessage(chatId, { text: `User has ${warningCount} warning(s).` });
+    await sock.sendMessage(chatId, { text: `للمستخدم ${warningCount} تحذير.` });
 }
 
 module.exports = warningsCommand;

@@ -4,269 +4,133 @@ const path = require('path');
 
 async function helpCommand(sock, chatId, message) {
     const helpMessage = `
-╔═══════════════════╗
-   *🤖 ${settings.botName || 'KnightBot-MD'}*  
-   Version: *${settings.version || '3.0.0'}*
-   by ${settings.botOwner || 'Mr Unique Hacker'}
-   YT : ${global.ytch}
-╚═══════════════════╝
+╔═══════════════════════╗
+   *🤖 ${settings.botName || 'نايت بوت'}*
+   الإصدار: *${settings.version || '3.0.8'}*
+   المطور: ${settings.botOwner || 'بروفيسور'}
+╚═══════════════════════╝
 
-*Available Commands:*
+*الأوامر العامة*
+║ .مساعدة / .قائمة - عرض هذه القائمة
+║ .بنج - فحص سرعة البوت
+║ .حالة - حالة البوت
+║ .نطق <النص> - تحويل النص إلى صوت
+║ .مالك - معلومات المطور
+║ .نكتة / .اقتباس / .حقيقة
+║ .طقس <المدينة>
+║ .اخبار
+║ .كلمات <اسم الأغنية>
+║ .كرة <السؤال>
+║ .معلومات - معلومات المجموعة
+║ .مشرفين - عرض المشرفين
+║ .ترجمة <النص> <اللغة>
+║ .لقطة <الرابط>
+║ .معرف / .رابط
 
-╔═══════════════════╗
-🌐 *General Commands*:
-║ ➤ .help or .menu
-║ ➤ .ping
-║ ➤ .alive
-║ ➤ .tts <text>
-║ ➤ .owner
-║ ➤ .joke
-║ ➤ .quote
-║ ➤ .fact
-║ ➤ .weather <city>
-║ ➤ .news
-║ ➤ .attp <text>
-║ ➤ .lyrics <song_title>
-║ ➤ .8ball <question>
-║ ➤ .groupinfo
-║ ➤ .staff or .admins 
-║ ➤ .vv
-║ ➤ .vv2
-║ ➤ .trt <text> <lang>
-║ ➤ .ss <link>
-║ ➤ .jid
-║ ➤ .url
-╚═══════════════════╝ 
+*أوامر المشرفين*
+║ .حظر @المستخدم
+║ .ترقية @المستخدم
+║ .تنزيل @المستخدم
+║ .كتم <الدقائق>
+║ .الغاء_الكتم
+║ .حذف أو .حذف
+║ .طرد @المستخدم
+║ .تحذيرات @المستخدم
+║ .تحذير @المستخدم
+║ .منع_الروابط
+║ .منع_الكلمات
+║ .تنظيف
+║ .منشن <الرسالة>
+║ .منشن_الكل
+║ .منشن_غير_المشرفين
+║ .اخفاء <الرسالة>
+║ .شات
+║ .اعادة_الرابط
+║ .منع_المنشن <تشغيل/ايقاف>
+║ .ترحيب <تشغيل/ايقاف>
+║ .وداع <تشغيل/ايقاف>
+║ .منع_البوتات <تشغيل/ايقاف>
+║ .اسم_المجموعة <الاسم>
+║ .وصف_المجموعة <الوصف>
+║ .صورة_المجموعة - الرد على صورة
 
-╔═══════════════════╗
-👮‍♂️ *Admin Commands*:
-║ ➤ .ban @user
-║ ➤ .promote @user
-║ ➤ .demote @user
-║ ➤ .mute <minutes>
-║ ➤ .unmute
-║ ➤ .delete or .del
-║ ➤ .kick @user
-║ ➤ .warnings @user
-║ ➤ .warn @user
-║ ➤ .antilink
-║ ➤ .antibadword
-║ ➤ .clear
-║ ➤ .tag <message>
-║ ➤ .tagall
-║ ➤ .tagnotadmin
-║ ➤ .hidetag <message>
-║ ➤ .chatbot
-║ ➤ .resetlink
-║ ➤ .antitag <on/off>
-║ ➤ .welcome <on/off>
-║ ➤ .goodbye <on/off>
-║ ➤ .antibot <on/off/set/get>
-║ ➤ .setgdesc <description>
-║ ➤ .setgname <new name>
-║ ➤ .setgpp (reply to image)
-║ ➤ .groupstatus [caption/text]
-╚═══════════════════╝
+*أوامر المالك*
+║ .الوضع <عام/خاص>
+║ .مسح_الجلسة
+║ .منع_الحذف
+║ .مسح_الملفات
+║ .تحديث
+║ .الاعدادات
+║ .صورة_البوت - الرد على صورة
+║ .تلقائي <تشغيل/ايقاف>
+║ .حالة_تلقائية <تشغيل/ايقاف>
+║ .حفظ_الحالة <تشغيل/ايقاف>
+║ .كتابة <تشغيل/ايقاف>
+║ .قراءة <تشغيل/ايقاف>
+║ .مكالمات <تشغيل/ايقاف>
+║ .حظر_خاص <تشغيل/ايقاف>
 
-╔═══════════════════╗
-🔒 *Owner Commands*:
-║ ➤ .mode <public/private>
-║ ➤ .clearsession
-║ ➤ .antidelete
-║ ➤ .cleartmp
-║ ➤ .update
-║ ➤ .settings
-║ ➤ .setpp <reply to image>
-║ ➤ .autoreact <on/off>
-║ ➤ .autostatus <on/off>
-║ ➤ .autostatus react <on/off>
-║ ➤ .savestatus [on/off]
-║ ➤ .autotyping <on/off>
-║ ➤ .autoread <on/off>
-║ ➤ .anticall <on/off>
-║ ➤ .pmblocker <on/off/status>
-║ ➤ .pmblocker setmsg <text>
-║ ➤ .setmention <reply to msg>
-║ ➤ .mention <on/off>
-╚═══════════════════╝
+*الصور والملصقات*
+║ .ملصق - الرد على صورة
+║ .صورة - تحويل ملصق إلى صورة
+║ .تلاشي <الصور>
+║ .ازالة_الخلفية
+║ .تحسين
+║ .قص
+║ .ملصق_تيليجرام <الرابط>
+║ .ميم
+║ .دمج_الوجوه <رمز1>+<رمز2>
 
-╔═══════════════════╗
-🎨 *Image/Sticker Commands*:
-║ ➤ .blur <image>
-║ ➤ .simage <reply to sticker>
-║ ➤ .sticker <reply to image>
-║ ➤ .removebg
-║ ➤ .remini
-║ ➤ .crop (reply sticker/image/video)
-║ ➤ .tgsticker <Link>
-║ ➤ .meme
-║ ➤ .take <packname> 
-║ ➤ .emojimix <emj1>+<emj2>
-║ ➤ .igs <insta link>
-║ ➤ .igsc <insta link>
-╚═══════════════════╝  
+*الألعاب والترفيه*
+║ .صقر @المستخدم
+║ .رجال_وتعليقات
+║ .اختبار
+║ .حقيقة_او_جرأة
+║ .جرأة
+║ .مدح @المستخدم
+║ .اهانة @المستخدم
+║ .غزل
+║ .شخصية @المستخدم
+║ .زوج @المستخدم
+║ .حز @المستخدم
+║ .غش @المستخدم
 
-╔═══════════════════╗
-🖼️ *Pies Commands*:
-║ ➤ .pies <country>
-║ ➤ .china 
-║ ➤ .indonesia 
-║ ➤ .japan 
-║ ➤ .korea 
-║ ➤ .hijab
-╚═══════════════════╝
+*الذكاء والتحميل*
+║ .ذكاء <السؤال>
+║ .جبت <السؤال>
+║ .جيميني <السؤال>
+║ .تخيل <الوصف>
+║ .فلوكس <الوصف>
+║ .سورا <الوصف>
+║ .تشغيل <اسم الأغنية>
+║ .اغنية <اسم الأغنية>
+║ .انستغرام <الرابط>
+║ .فيسبوك <الرابط>
+║ .تويتر <الرابط>
+║ .تيك_توك <الرابط>
+║ .سبوتيفاي <النص>
+║ .فيديو <اسم الأغنية>
 
-╔═══════════════════╗
-🎮 *Game Commands*:
-║ ➤ .tictactoe @user
-║ ➤ .hangman
-║ ➤ .guess <letter>
-║ ➤ .trivia
-║ ➤ .answer <answer>
-║ ➤ .truth
-║ ➤ .dare
-╚═══════════════════╝
-
-╔═══════════════════╗
-🤖 *AI Commands*:
-║ ➤ .ai <question>
-║ ➤ .gpt <question>
-║ ➤ .gemini <question>
-║ ➤ .imagine <prompt>
-║ ➤ .flux <prompt>
-║ ➤ .sora <prompt>
-╚═══════════════════╝
-
-╔═══════════════════╗
-🎯 *Fun Commands*:
-║ ➤ .compliment @user
-║ ➤ .insult @user
-║ ➤ .flirt 
-║ ➤ .shayari
-║ ➤ .goodnight
-║ ➤ .roseday
-║ ➤ .character @user
-║ ➤ .wasted @user
-║ ➤ .ship @user
-║ ➤ .simp @user
-║ ➤ .stupid @user [text]
-╚═══════════════════╝
-
-╔═══════════════════╗
-🔤 *Textmaker*:
-║ ➤ .metallic <text>
-║ ➤ .ice <text>
-║ ➤ .snow <text>
-║ ➤ .impressive <text>
-║ ➤ .matrix <text>
-║ ➤ .light <text>
-║ ➤ .neon <text>
-║ ➤ .devil <text>
-║ ➤ .purple <text>
-║ ➤ .thunder <text>
-║ ➤ .leaves <text>
-║ ➤ .1917 <text>
-║ ➤ .arena <text>
-║ ➤ .hacker <text>
-║ ➤ .sand <text>
-║ ➤ .blackpink <text>
-║ ➤ .glitch <text>
-║ ➤ .fire <text>
-╚═══════════════════╝
-
-╔═══════════════════╗
-📥 *Downloader*:
-║ ➤ .play <song_name>
-║ ➤ .song <song_name>
-║ ➤ .spotify <query>
-║ ➤ .instagram <link>
-║ ➤ .facebook <link>
-║ ➤ .twitter <link>
-║ ➤ .tiktok <link>
-║ ➤ .video <song name>
-║ ➤ .ytmp4 <Link>
-╚═══════════════════╝
-
-╔═══════════════════╗
-🧩 *MISC*:
-║ ➤ .heart
-║ ➤ .horny
-║ ➤ .circle
-║ ➤ .lgbt
-║ ➤ .lolice
-║ ➤ .its-so-stupid
-║ ➤ .namecard 
-║ ➤ .oogway
-║ ➤ .tweet
-║ ➤ .ytcomment 
-║ ➤ .comrade 
-║ ➤ .gay 
-║ ➤ .glass 
-║ ➤ .jail 
-║ ➤ .passed 
-║ ➤ .triggered
-╚═══════════════════╝
-
-╔═══════════════════╗
-🖼️ *ANIME*:
-║ ➤ .nom 
-║ ➤ .poke 
-║ ➤ .cry 
-║ ➤ .kiss 
-║ ➤ .pat 
-║ ➤ .hug 
-║ ➤ .wink 
-║ ➤ .facepalm 
-╚═══════════════════╝
-
-╔═══════════════════╗
-💻 *Github Commands:*
-║ ➤ .git
-║ ➤ .github
-║ ➤ .sc
-║ ➤ .script
-║ ➤ .repo
-╚═══════════════════╝
-
-Join our channel for updates:`;
+*ملاحظة:* الأوامر الإنجليزية القديمة ما زالت تعمل أيضًا.
+انضم إلى قناتنا للتحديثات.`;
 
     try {
         const imagePath = path.join(__dirname, '../assets/bot_image.jpg');
-        
         if (fs.existsSync(imagePath)) {
-            const imageBuffer = fs.readFileSync(imagePath);
-            
             await sock.sendMessage(chatId, {
-                image: imageBuffer,
+                image: fs.readFileSync(imagePath),
                 caption: helpMessage,
                 contextInfo: {
                     forwardingScore: 1,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363161513685998@newsletter',
-                        newsletterName: 'KnightBot MD',
-                        serverMessageId: -1
-                    }
+                    isForwarded: true
                 }
-            },{ quoted: message });
+            }, { quoted: message });
         } else {
-            console.error('Bot image not found at:', imagePath);
-            await sock.sendMessage(chatId, { 
-                text: helpMessage,
-                contextInfo: {
-                    forwardingScore: 1,
-                    isForwarded: true,
-                    forwardedNewsletterMessageInfo: {
-                        newsletterJid: '120363161513685998@newsletter',
-                        newsletterName: 'KnightBot MD by Mr Unique Hacker',
-                        serverMessageId: -1
-                    } 
-                }
-            });
+            await sock.sendMessage(chatId, { text: helpMessage }, { quoted: message });
         }
     } catch (error) {
-        console.error('Error in help command:', error);
-        await sock.sendMessage(chatId, { text: helpMessage });
+        console.error('خطأ في أمر المساعدة:', error);
+        await sock.sendMessage(chatId, { text: helpMessage }, { quoted: message });
     }
 }
 

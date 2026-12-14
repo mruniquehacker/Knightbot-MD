@@ -5,18 +5,18 @@ const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 async function ensureGroupAndAdmin(sock, chatId, senderId) {
     const isGroup = chatId.endsWith('@g.us');
     if (!isGroup) {
-        await sock.sendMessage(chatId, { text: 'This command can only be used in groups.' });
+        await sock.sendMessage(chatId, { text: 'لا يمكن استخدام هذا الأمر إلا داخل المجموعات.' });
         return { ok: false };
     }
     // Check admin status of sender and bot
     const isAdmin = require('../lib/isAdmin');
     const adminStatus = await isAdmin(sock, chatId, senderId);
     if (!adminStatus.isBotAdmin) {
-        await sock.sendMessage(chatId, { text: 'Please make the bot an admin first.' });
+        await sock.sendMessage(chatId, { text: 'يرجى ترقية البوت إلى مشرف أولاً.' });
         return { ok: false };
     }
     if (!adminStatus.isSenderAdmin) {
-        await sock.sendMessage(chatId, { text: 'Only group admins can use this command.' });
+        await sock.sendMessage(chatId, { text: 'يمكن لمشرفي المجموعة فقط استخدام هذا الأمر.' });
         return { ok: false };
     }
     return { ok: true };
@@ -27,14 +27,14 @@ async function setGroupDescription(sock, chatId, senderId, text, message) {
     if (!check.ok) return;
     const desc = (text || '').trim();
     if (!desc) {
-        await sock.sendMessage(chatId, { text: 'Usage: .setgdesc <description>' }, { quoted: message });
+        await sock.sendMessage(chatId, { text: 'الاستخدام: .وصف_المجموعة <الوصف>' }, { quoted: message });
         return;
     }
     try {
         await sock.groupUpdateDescription(chatId, desc);
-        await sock.sendMessage(chatId, { text: '✅ Group description updated.' }, { quoted: message });
+        await sock.sendMessage(chatId, { text: '✅ تم تحديث وصف المجموعة.' }, { quoted: message });
     } catch (e) {
-        await sock.sendMessage(chatId, { text: '❌ Failed to update group description.' }, { quoted: message });
+        await sock.sendMessage(chatId, { text: '❌ تعذر تحديث وصف المجموعة.' }, { quoted: message });
     }
 }
 

@@ -58,7 +58,7 @@ setInterval(() => store.writeToFile(), settings.storeWriteInterval || 10000)
 setInterval(() => {
     if (global.gc) {
         global.gc()
-        console.log('🧹 Garbage collection completed')
+        console.log('🧹 اكتملت عملية تنظيف الذاكرة')
     }
 }, 60_000) // every 1 minute
 
@@ -66,7 +66,7 @@ setInterval(() => {
 setInterval(() => {
     const used = process.memoryUsage().rss / 1024 / 1024
     if (used > 400) {
-        console.log('⚠️ RAM too high (>400MB), restarting bot...')
+        console.log('⚠️ استهلاك الذاكرة مرتفع (أكثر من 400MB)، جاري إعادة تشغيل البوت...')
         process.exit(1) // Panel will auto-restart
     }
 }, 30_000) // check every 30 seconds
@@ -74,7 +74,7 @@ setInterval(() => {
 let phoneNumber = "911234567890"
 let owner = JSON.parse(fs.readFileSync('./data/owner.json'))
 
-global.botname = "KNIGHT BOT"
+global.botname = "نايت بوت"
 global.themeemoji = "•"
 const pairingCode = !!phoneNumber || process.argv.includes("--pairing-code")
 const useMobile = process.argv.includes("--mobile")
@@ -164,7 +164,7 @@ async function startXeonBotInc() {
                 // Only try to send error message if we have a valid chatId
                 if (mek.key && mek.key.remoteJid) {
                     await XeonBotInc.sendMessage(mek.key.remoteJid, {
-                        text: '❌ An error occurred while processing your message.',
+                        text: '❌ حدث خطأ أثناء معالجة رسالتك.',
                         contextInfo: {
                             forwardingScore: 1,
                             isForwarded: true,
@@ -273,7 +273,7 @@ async function startXeonBotInc() {
             try {
                 const botNumber = XeonBotInc.user.id.split(':')[0] + '@s.whatsapp.net';
                 await XeonBotInc.sendMessage(botNumber, {
-                    text: `🤖 Bot Connected Successfully!\n\n⏰ Time: ${new Date().toLocaleString()}\n✅ Status: Online and Ready!\n\n✅Make sure to join below channel`,
+                    text: `🤖 تم تشغيل البوت بنجاح!\n\n⏰ الوقت: ${new Date().toLocaleString('ar-SA')}\n✅ الحالة: متصل وجاهز\n\n✅ لا تنس الانضمام إلى القناة أدناه`,
                     contextInfo: {
                         forwardingScore: 1,
                         isForwarded: true,
@@ -363,7 +363,7 @@ async function startXeonBotInc() {
                     if (!antiCallNotified.has(callerJid)) {
                         antiCallNotified.add(callerJid);
                         setTimeout(() => antiCallNotified.delete(callerJid), 60000);
-                        await XeonBotInc.sendMessage(callerJid, { text: '📵 Anticall is enabled. Your call was rejected and you will be blocked.' });
+                        await XeonBotInc.sendMessage(callerJid, { text: '📵 منع المكالمات مفعل. تم رفض مكالمتك وتم حظرك.' });
                     }
                 } catch {}
                 // Then: block after a short delay to ensure rejection and message are processed
