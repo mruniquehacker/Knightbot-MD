@@ -25,30 +25,6 @@ This is a WhatsApp bot built using the Baileys library for group management, inc
 
 ## 🤝 Sponsors
 
-### Swiftproxy
-<div align="center">
-  <a href="https://www.swiftproxy.net/?ref=Knightbot" target="_blank">
-    <img src="assets/swift.png" alt="Swiftproxy" width="520" />
-  </a>
-</div>
-
-<br>
-
-<div align="left">
-  <a href="https://www.swiftproxy.net/?ref=Knightbot" target="_blank"><b>Swiftproxy</b></a> provides 90M+ residential IPs across 220+ locations worldwide, helping developers maintain reliable connections for WhatsApp bot hosting, automation, and location-specific web access. Supports rotating and static residential proxies, HTTP(S), and SOCKS5.<br><br>
-  <b>Special Offer:</b> Free testing available, with 10% off using code <b>PROXY90</b>.
-</div>
-
-<br>
-
-<div align="left">
-  <a href="https://www.swiftproxy.net/?ref=Knightbot" target="_blank">
-    <img src="https://img.shields.io/badge/Try%20Swiftproxy-2563EB?style=for-the-badge" alt="Try Swiftproxy"/>
-  </a>
-</div>
-
-<br>
-
 ### RapidProxy
 <div align="center">
   <a href="https://www.rapidproxy.io/?ref=Knightbot" target="_blank">
