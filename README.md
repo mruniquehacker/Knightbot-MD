@@ -50,6 +50,29 @@ This is a WhatsApp bot built using the Baileys library for group management, inc
 
 <br>
 
+### FlewIP
+<div align="center">
+  <a href="https://flewip.com/?utm_source=knighttbot&utm_medium=referral&utm_campaign=knighttbot" target="_blank">
+    <img src="assets/jerry.png" alt="FlewIP" width="520" />
+  </a>
+</div>
+
+<br>
+
+<div align="left">
+  <a href="https://flewip.com/?utm_source=knighttbot&utm_medium=referral&utm_campaign=knighttbot" target="_blank"><b>FlewIP</b></a> offers stable residential proxies across 190+ countries from just $0.18/GB, with non-expiring traffic and flexible IP rotation for WhatsApp automation.
+</div>
+
+<br>
+
+<div align="left">
+  <a href="https://flewip.com/?utm_source=knighttbot&utm_medium=referral&utm_campaign=knighttbot" target="_blank">
+    <img src="https://img.shields.io/badge/Try%20it%20free-28a745?style=for-the-badge" alt="Try it free"/>
+  </a>
+</div>
+
+<br>
+
 ### Petrosky VPS
 <div align="left">
   Reliable VPS hosting for WhatsApp bots and 24/7 panels. Deploy Knight Bot on a stable server with easy management.<br><br>
