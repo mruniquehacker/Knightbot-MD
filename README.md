@@ -198,13 +198,19 @@ It is lightweight and can be easily customized to add more commands as per your 
     npm install
     ```
 
-3. **Run the bot:**
+3. **Optional memory limit:** The bot restarts when its memory usage exceeds 400 MB by default. To change the limit, set `BOT_MAX_RSS_MB` in a local `.env` file to a positive whole number (in MB), for example:
+
+    ```env
+    BOT_MAX_RSS_MB=700
+    ```
+
+4. **Run the bot:**
 
     ```bash
     node index.js
     ```
 
-4. **Scan the QR code:**
+5. **Scan the QR code:**
 
     Once the bot starts, a QR code will appear in the terminal. Scan this QR code using the Linked Devices feature in WhatsApp to connect your WhatsApp account with the bot.
 

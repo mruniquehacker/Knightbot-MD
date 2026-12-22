@@ -54,6 +54,11 @@ const store = require('./lib/lightweight_store')
 // Initialize store
 store.readFromFile()
 const settings = require('./settings')
+const rawMaxRssMb = process.env.BOT_MAX_RSS_MB
+const maxRssMb = rawMaxRssMb === undefined ? 400 : Number(rawMaxRssMb)
+if (!Number.isSafeInteger(maxRssMb) || maxRssMb <= 0) {
+    throw new Error('BOT_MAX_RSS_MB must be a positive integer')
+}
 setInterval(() => store.writeToFile(), settings.storeWriteInterval || 10000)
 
 // Memory optimization - Force garbage collection if available
@@ -67,8 +72,8 @@ setInterval(() => {
 // Memory monitoring - Restart if RAM gets too high
 setInterval(() => {
     const used = process.memoryUsage().rss / 1024 / 1024
-    if (used > 400) {
-        console.log('⚠️ RAM too high (>400MB), restarting bot...')
+    if (used > maxRssMb) {
+        console.log(`⚠️ RAM too high (>${maxRssMb}MB), restarting bot...`)
         process.exit(1) // Panel will auto-restart
     }
 }, 30_000) // check every 30 seconds
