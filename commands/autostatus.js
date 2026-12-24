@@ -16,6 +16,15 @@ const channelInfo = {
 
 // Path to store auto status configuration
 const configPath = path.join(__dirname, '../data/autoStatus.json');
+const statusReactionEmojis = [
+    '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎',
+    '💕', '💞', '💓', '💗', '💖', '💘', '💝', '♥️', '❣️',
+    '😍', '🥰', '😘', '😚', '😙', '😊', '☺️', '😇', '🤩',
+    '😂', '🤣', '😄', '😆', '🙂', '🙃', '😉', '😎', '🤗',
+    '🔥', '✨', '🌟', '⭐', '🎉', '🎊', '👏', '🙌', '👍',
+    '🌈', '☀️', '🌻', '🌸', '🌺', '🍀', '🦋', '🐻', '🐶'
+];
+let reactionEmojiIndex = 0;
 
 // Initialize config file if it doesn't exist
 if (!fs.existsSync(configPath)) {
@@ -46,7 +55,7 @@ async function autoStatusCommand(sock, chatId, msg, args) {
             const status = config.enabled ? 'enabled' : 'disabled';
             const reactStatus = config.reactOn ? 'enabled' : 'disabled';
             await sock.sendMessage(chatId, { 
-                text: `🔄 *Auto Status Settings*\n\n📱 *Auto Status View:* ${status}\n💫 *Status Reactions:* ${reactStatus}\n\n*Commands:*\n.autostatus on - Enable auto status view\n.autostatus off - Disable auto status view\n.autostatus react on - Enable status reactions\n.autostatus react off - Disable status reactions`,
+                text: `🔄 *Auto Status Settings*\n\n📱 *Auto Status View:* ${status}\n💫 *Status Reactions:* ${reactStatus}\n\n*Commands:*\n.autostatus on - Enable auto status view\n.autostatus off - Disable auto status view\n.autostatus react on - Enable rotating status reactions\n.autostatus react off - Disable status reactions`,
                 ...channelInfo
             });
             return;
@@ -82,9 +91,10 @@ async function autoStatusCommand(sock, chatId, msg, args) {
             const reactCommand = args[1].toLowerCase();
             if (reactCommand === 'on') {
                 config.reactOn = true;
+                reactionEmojiIndex = 0;
                 fs.writeFileSync(configPath, JSON.stringify(config));
                 await sock.sendMessage(chatId, { 
-                    text: '💫 Status reactions have been enabled!\nBot will now react to status updates.',
+                    text: `💫 Status reactions have been enabled!\nBot will rotate through ${statusReactionEmojis.length} emojis.`,
                     ...channelInfo
                 });
             } else if (reactCommand === 'off') {
@@ -138,6 +148,12 @@ function isStatusReactionEnabled() {
     }
 }
 
+function getNextStatusReactionEmoji() {
+    const emoji = statusReactionEmojis[reactionEmojiIndex];
+    reactionEmojiIndex = (reactionEmojiIndex + 1) % statusReactionEmojis.length;
+    return emoji;
+}
+
 // Function to react to status using proper method
 async function reactToStatus(sock, statusKey) {
     try {
@@ -156,7 +172,7 @@ async function reactToStatus(sock, statusKey) {
                         participant: statusKey.participant || statusKey.remoteJid,
                         fromMe: false
                     },
-                    text: '💚'
+                    text: getNextStatusReactionEmoji()
                 }
             },
             {
