@@ -16,7 +16,7 @@ const channelInfo = {
 
 // Path to store auto status configuration
 const configPath = path.join(__dirname, '../data/autoStatus.json');
-const statusReactionEmojis = ['💚', '🔥', '😂', '😍', '👏'];
+const statusReactionEmojis = ['❤️', '💕', '💖', '😍', '🥰'];
 let reactionEmojiIndex = 0;
 
 // Initialize config file if it doesn't exist
