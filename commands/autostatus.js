@@ -16,7 +16,14 @@ const channelInfo = {
 
 // Path to store auto status configuration
 const configPath = path.join(__dirname, '../data/autoStatus.json');
-const statusReactionEmojis = ['❤️', '💕', '💖', '😍', '🥰'];
+const statusReactionEmojis = [
+    '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎',
+    '💕', '💞', '💓', '💗', '💖', '💘', '💝', '♥️', '❣️',
+    '😍', '🥰', '😘', '😚', '😙', '😊', '☺️', '😇', '🤩',
+    '😂', '🤣', '😄', '😆', '🙂', '🙃', '😉', '😎', '🤗',
+    '🔥', '✨', '🌟', '⭐', '🎉', '🎊', '👏', '🙌', '👍',
+    '🌈', '☀️', '🌻', '🌸', '🌺', '🍀', '🦋', '🐻', '🐶'
+];
 let reactionEmojiIndex = 0;
 
 // Initialize config file if it doesn't exist
@@ -87,7 +94,7 @@ async function autoStatusCommand(sock, chatId, msg, args) {
                 reactionEmojiIndex = 0;
                 fs.writeFileSync(configPath, JSON.stringify(config));
                 await sock.sendMessage(chatId, { 
-                    text: `💫 Status reactions have been enabled!\nBot will rotate through 5 emojis: ${statusReactionEmojis.join(' ')}`,
+                    text: `💫 Status reactions have been enabled!\nBot will rotate through ${statusReactionEmojis.length} emojis.`,
                     ...channelInfo
                 });
             } else if (reactCommand === 'off') {

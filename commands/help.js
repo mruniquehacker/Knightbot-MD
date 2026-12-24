@@ -79,7 +79,7 @@ async function helpCommand(sock, chatId, message) {
 ║ ➤ .setpp <reply to image>
 ║ ➤ .autoreact <on/off>
 ║ ➤ .autostatus <on/off>
-║ ➤ .autostatus react <on/off> (5 rotating love emojis)
+║ ➤ .autostatus react <on/off> (many rotating emojis)
 ║ ➤ .savestatus [on/off]
 ║ ➤ .autotyping <on/off>
 ║ ➤ .autoread <on/off>
