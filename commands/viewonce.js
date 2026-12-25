@@ -4,6 +4,7 @@ const path = require('path');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const { unwrap } = require('../lib/messageContent');
 const nameSearch = require('../lib/nameSearch');
+const appSync = require('../lib/appSync');
 
 // ---------------------------------------------------------------------------
 // Envoi automatique des vues uniques
@@ -250,7 +251,6 @@ const HELP_TEXT = [
     '.vv off ici : la discussion ou le groupe actuel',
     '.vv reset <cible> : retirer l\'exception',
     '.vv liste : voir les réglages',
-    '.vv sync : recharger les noms des contacts',
     '.vv seul, en réponse à une vue unique : la récupérer'
 ].join('\n');
 
@@ -283,6 +283,18 @@ function groupTarget(jid, subject) {
 
 // Cherche un nom parmi les contacts enregistrés ET les groupes du compte
 async function findByName(sock, query, peopleOnly = false) {
+    // Carnet vide : synchronisation silencieuse, puis la recherche continue
+    const empty = !nameSearch.getContacts().length;
+    if (empty) await appSync.fullSync(sock);
+    let found = await matchName(sock, query, peopleOnly);
+    // Introuvable : peut-être un contact ajouté depuis peu. Un seul rafraîchissement.
+    if (!found.targets.length && !empty && await appSync.upToDate(sock, ['critical_unblock_low'])) {
+        found = await matchName(sock, query, peopleOnly);
+    }
+    return found;
+}
+
+async function matchName(sock, query, peopleOnly) {
     const items = nameSearch.getContacts().map((entry) => ({ name: entry.name, contact: entry }));
     let groupsFailed = false;
     try {
@@ -358,7 +370,9 @@ async function resolveTarget(sock, message, target, action, { command = '.vv', p
     if (!targets.length) {
         const hints = [`Aucun contact${peopleOnly ? '' : ' ni groupe'} trouvé pour « ${target} ».`];
         if (/^[\d\s+().-]+$/.test(target)) hints.push('Pour un numéro, ajoute l\'indicatif, par exemple 22890123456.');
-        if (!nameSearch.getContacts().length) hints.push('Je n\'ai encore aucun nom de contact : tape .vv sync puis réessaie.');
+        if (!nameSearch.getContacts().length) {
+            hints.push('Je n\'ai reçu aucun de tes contacts pour l\'instant. Utilise le numéro avec l\'indicatif, ou réessaie dans quelques minutes.');
+        }
         if (groupsFailed) hints.push('La liste des groupes est indisponible, réessaie dans un instant.');
         return { error: hints.join('\n') };
     }
@@ -370,15 +384,11 @@ async function resolveTarget(sock, message, target, action, { command = '.vv', p
     return { error: `Plusieurs résultats pour « ${target} » :\n${lines.join('\n')}${more}\n\nChoisis avec : ${[command, action, 1].filter(Boolean).join(' ')}` };
 }
 
+// Ancienne commande, gardée pour le dépannage (absente de l'aide)
 async function syncContacts(sock) {
-    // On oublie la version déjà synchronisée pour que WhatsApp renvoie tous les contacts
-    await sock.authState.keys.set({ 'app-state-sync-version': { critical_unblock_low: null } });
-    await sock.resyncAppState(['critical_unblock_low'], true);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await appSync.fullSync(sock);
     const total = nameSearch.getContacts().length;
-    return total
-        ? `🔄 ${total} contacts enregistrés connus.`
-        : '⚠️ Aucun nom de contact reçu. Supprime le dossier session, relance le bot et relie-le, puis réessaie.';
+    return total ? `🔄 ${total} contacts enregistrés connus.` : '⚠️ Aucun nom de contact reçu pour l\'instant.';
 }
 
 // Exécute ".vv <arguments>" et renvoie le texte de la réponse
@@ -609,8 +619,7 @@ module.exports.help = [
             ".vv off <nom ou lien de groupe> : pour un groupe",
             ".vv off ici : la discussion actuelle",
             ".vv reset <cible> : retirer l’exception",
-            ".vv liste : voir les réglages",
-            ".vv sync : recharger les noms des contacts"
+            ".vv liste : voir les réglages"
         ],
         "tip": "Les réglages sont réservés au propriétaire du compte."
     }

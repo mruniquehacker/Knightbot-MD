@@ -4,13 +4,12 @@
 const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
-const { ALL_WA_PATCH_NAMES } = require('@whiskeysockets/baileys');
 const nameSearch = require('../lib/nameSearch');
 const live = require('../lib/live');
+const appSync = require('../lib/appSync');
 const { getOwnerJid, identitiesOf, resolveTarget, isPhoneJid, digitsOf } = require('./viewonce');
 const { statusStore } = require('./antidelete');
 
-const privacyPath = () => account.dataPath('status-privacy.json');
 // Par compte : file de publication et choix en attente
 const memory = account.local(() => ({ queue: Promise.resolve(), pendingSelector: null }));
 const PAUSE_MS = Number(process.env.REPOST_PAUSE_MS ?? 3000);
@@ -30,43 +29,18 @@ const HELP = [
     '.repost <contact> 2 derniers  |  premier  |  4  |  tous',
     '.bot reposte moi les deux derniers de <contact>',
     '.repost confidentialite : voir qui recevra',
-    '.repost sync : recharger contacts et confidentialité',
     'Le 1 est le plus ancien statut encore actif.'
 ].join('\n');
 
-const NO_PRIVACY = 'je n\'ai pas le réglage de confidentialité de tes statuts. Envoie .repost sync. Si ça ne suffit pas, ' +
-    'change le réglage sur ton téléphone (Statut > Confidentialité), remets-le comme tu veux, puis réessaie.';
+const NO_PRIVACY = 'je ne sais pas qui a le droit de voir tes statuts.\n' +
+    'Sur ton téléphone, ouvre la confidentialité de tes statuts (onglet Actus > ⋮ > Confidentialité des statuts), ' +
+    'choisis une autre option et valide, puis remets celle que tu veux et valide. Retape ensuite ta commande.';
+const NOT_CHECKED = 'je n\'arrive pas à vérifier auprès de WhatsApp que ton réglage de confidentialité est à jour. ' +
+    'Réessaie dans quelques minutes.';
 
 class Refusal extends Error { }
 const refuse = (reason) => { throw new Refusal(reason); };
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// ---------------------------------------------------------------------------
-// Confidentialité des statuts (événement settings.update de Baileys)
-// ---------------------------------------------------------------------------
-
-function handleSettingsUpdate(sock, update) {
-    if (update?.setting !== 'statusPrivacy') return;
-    const own = digitsOf(getOwnerJid(sock));
-    const mode = typeof update.value?.mode === 'number' ? update.value.mode : null;
-    try {
-        fs.mkdirSync(account.current().dataDir, { recursive: true });
-        fs.writeFileSync(privacyPath(), JSON.stringify({ account: own, mode, userJid: [...(update.value?.userJid || [])] }));
-    } catch (error) {
-        console.error('Confidentialité des statuts non enregistrée :', error.message);
-        fs.rmSync(privacyPath(), { force: true }); // surtout ne pas garder un ancien réglage
-    }
-}
-
-function loadPrivacy(sock) {
-    try {
-        const data = JSON.parse(fs.readFileSync(privacyPath(), 'utf8'));
-        const sameAccount = data.account && data.account === digitsOf(getOwnerJid(sock));
-        return sameAccount && Array.isArray(data.userJid) ? data : null;
-    } catch (_) {
-        return null;
-    }
-}
 
 const bare = (jid) => {
     const [user, server] = String(jid || '').split('@');
@@ -76,7 +50,9 @@ const isLid = (jid) => jid.endsWith('@lid');
 
 // Calcule statusJidList. En cas de doute sur une personne exclue, on écarte.
 async function audience(sock) {
-    const privacy = loadPrivacy(sock);
+    // Un changement fait sur le téléphone doit être pris en compte avant de publier
+    if (!await appSync.upToDate(sock)) refuse(NOT_CHECKED);
+    const privacy = appSync.loadPrivacy(sock);
     if (!privacy) refuse(NO_PRIVACY);
     if (![ALLOW_LIST, DENY_LIST, CONTACTS].includes(privacy.mode)) {
         refuse('tes statuts utilisent un réglage que je ne sais pas reproduire (amis proches ou liste personnalisée).');
@@ -93,7 +69,7 @@ async function audience(sock) {
     const candidates = privacy.mode === ALLOW_LIST ? privacy.userJid.map((jid) => [jid]) : book;
     if (!candidates.length) {
         refuse(privacy.mode === ALLOW_LIST ? 'ta liste « Partager uniquement avec » est vide.'
-            : 'je ne connais aucun de tes contacts. Envoie .repost sync.');
+            : 'je n\'ai reçu aucun de tes contacts pour l\'instant. Réessaie dans quelques minutes.');
     }
     const excluded = [...(privacy.mode === DENY_LIST ? privacy.userJid : []), ...blocked].map((jid) => [jid]);
     const owner = [getOwnerJid(sock), sock.user?.lid];
@@ -150,30 +126,22 @@ async function audience(sock) {
 }
 
 async function describePrivacy(sock) {
-    const privacy = loadPrivacy(sock);
-    if (!privacy) return `⚠️ ${NO_PRIVACY[0].toUpperCase()}${NO_PRIVACY.slice(1)}`;
+    await appSync.ensure(sock);
+    const { count } = await audience(sock);
+    const privacy = appSync.loadPrivacy(sock);
     const modes = {
         [CONTACTS]: 'Mes contacts',
         [DENY_LIST]: `Mes contacts sauf… (${privacy.userJid.length} exclus)`,
         [ALLOW_LIST]: `Partager uniquement avec… (${privacy.userJid.length})`
     };
-    const { count } = await audience(sock);
     return `🔒 Réglage de tes statuts : *${modes[privacy.mode] || 'non géré'}*\n.repost enverrait à ${count} contact(s).`;
 }
 
+// Ancienne commande, gardée pour le dépannage (absente de l'aide)
 async function sync(sock) {
-    // On repart de zéro : les contacts supprimés du téléphone sortent aussi du carnet
-    await sock.authState.keys.set({ 'app-state-sync-version': Object.fromEntries(ALL_WA_PATCH_NAMES.map((n) => [n, null])) });
-    const book = nameSearch.getContacts();
-    const before = book.splice(0);
-    try {
-        await sock.resyncAppState([...ALL_WA_PATCH_NAMES], true);
-        await pause(2000);
-    } finally {
-        if (!book.length) book.push(...before);
-    }
-    const privacy = loadPrivacy(sock) ? 'réglage de confidentialité connu' : 'réglage de confidentialité toujours inconnu';
-    return `🔄 ${book.length} contacts connus, ${privacy}.`;
+    await appSync.fullSync(sock);
+    const privacy = appSync.loadPrivacy(sock) ? 'réglage de confidentialité connu' : 'réglage de confidentialité inconnu';
+    return `🔄 ${nameSearch.getContacts().length} contacts connus, ${privacy}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -275,6 +243,7 @@ async function publish(sock, { name, entry }, jids) {
 function publishAll(sock, statuses) {
     const state = memory();
     const job = state.queue.then(async () => {
+        await appSync.ensure(sock); // une seule synchronisation silencieuse s'il manque quelque chose
         let published = 0;
         let count = 0;
         let skipped = 0;
@@ -407,7 +376,7 @@ async function handleRepostCommand(sock, message) {
     return true;
 }
 
-module.exports = { handleRepostCommand, handleSettingsUpdate, _internal: { parseCommand, splitArgs } };
+module.exports = { handleRepostCommand, _internal: { parseCommand, splitArgs } };
 
 module.exports.intercept = handleRepostCommand;
 
@@ -424,8 +393,7 @@ module.exports.help = [
             "En réponse à un statut : .repost",
             ".repost <contact> : son dernier statut",
             "dernier | 2 derniers | premier | 4 | tous",
-            ".repost confidentialite : voir qui recevra",
-            ".repost sync : recharger contacts et confidentialité"
+            ".repost confidentialite : voir qui recevra"
         ],
         "tip": "Un statut de groupe republié devient visible par tes contacts, pas seulement par le groupe.",
         "who": "owner"
