@@ -1,16 +1,18 @@
+require('dotenv').config();
+
 const settings = {
-  packname: 'Knight Bot',
-  author: '‎',
-  botName: "Knight Bot",
-  botOwner: 'Professor', // Your name
-  ownerNumber: '919876543210', //Set your number here without + symbol, just add country code & number without any space
-  giphyApiKey: 'qnl7ssQChTdPjsKta2Ax2LMaGXz303tq',
+  packname: 'MawuLabs Bot',
+  author: 'mawulabs',
+  botName: 'MawuLabs Bot',
+  botOwner: 'mawulabs',
+  ownerNumber: '22898324634', // indicatif + numéro, sans « + » ni espaces
+  groupLink: 'https://chat.whatsapp.com/IagVLtcUVJCAcFp3Xr4em0?s=cl&p=a&iam=2',
+  giphyApiKey: process.env.GIPHY_API_KEY || '',
   commandMode: "public",
-  maxStoreMessages: 20, 
+  maxStoreMessages: 20,
   storeWriteInterval: 10000,
-  description: "This is a bot for managing group commands and automating tasks.",
+  description: "Bot WhatsApp MawuLabs : gestion de groupes et commandes automatisées.",
   version: "3.0.6",
-  updateZipUrl: "https://github.com/mruniquehacker/Knightbot-MD/archive/refs/heads/main.zip",
 };
 
 module.exports = settings;

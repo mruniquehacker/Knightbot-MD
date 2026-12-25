@@ -1,7 +1,7 @@
 {
-  "name": "knightbot",
+  "name": "mawulabs-bot",
   "version": "1.0.0",
-  "description": "WhatsApp Bot",
+  "description": "MawuLabs Bot - bot WhatsApp",
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
@@ -12,14 +12,13 @@
     "start:fresh": "npm run reset-session && npm start",
     "install:panel": "npm install --legacy-peer-deps",
     "install:force": "npm install --force",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "docker:build": "docker build -t docker run -e SESSION_ID=$SESSION_ID knightbot"
+    "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [
     "whatsapp-bot"
   ],
-  "author": "",
-  "license": "ISC",
+  "author": "mawulabs",
+  "license": "MIT",
   "dependencies": {
     "@adiwajshing/keyed-db": "^0.2.4",
     "@ffmpeg/ffmpeg": "^0.12.15",
