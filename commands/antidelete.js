@@ -7,9 +7,9 @@ const path = require('path');
 const crypto = require('crypto');
 const { Transform } = require('stream');
 const { pipeline } = require('stream/promises');
-const { downloadContentFromMessage, normalizeMessageContent, extractMessageContent, proto } = require('@whiskeysockets/baileys');
+const { downloadContentFromMessage, extractMessageContent, proto } = require('@whiskeysockets/baileys');
 const nameSearch = require('../lib/nameSearch');
-const { shapeOf } = require('../lib/soundSticker');
+const { unwrap, shapeOf } = require('../lib/messageContent');
 const {
     getOwnerJid, getGroupName, resolvePhone, formatGmt, toNumber,
     identitiesOf, findRule, resolveTarget, isPhoneJid, digitsOf
@@ -20,6 +20,7 @@ const storeDir = () => account.dataPath('sup-store');
 // Mémoire de chaque compte
 const memory = account.local(() => ({ indexes: {}, pending: new Map() }));
 const STATUS_JID = 'status@broadcast';
+const GROUP_STATUS = ['groupStatusMessage', 'groupStatusMessageV2'];
 
 const HOUR = 3600 * 1000;
 const MB = 1024 * 1024;
@@ -164,31 +165,6 @@ const IGNORED = ['messageContextInfo', 'senderKeyDistributionMessage', 'protocol
     'secretEncryptedMessage', 'encEventResponseMessage', 'encCommentMessage',
     'fastRatchetKeySenderKeyDistributionMessage', 'statusLinkPreviewMetadata', 'statusStickerInteractionMessage'];
 
-// Retire les emballages (éphémère, vue unique, associatedChildMessage...) jusqu'au vrai contenu
-function unwrap(message) {
-    let content = normalizeMessageContent(message);
-    // emballages que Baileys ne connaît pas encore (sticker Lottie...)
-    for (let depth = 0; depth < 5 && content; depth++) {
-        // un emballage contient un message (orderMessage.message, lui, n'est qu'un texte)
-        const wrapper = Object.keys(content).find((k) => !IGNORED.includes(k) && typeof content[k]?.message === 'object'
-            && content[k].message);
-        if (!wrapper) break;
-        content = normalizeMessageContent(content[wrapper].message);
-    }
-    return content;
-}
-
-// Lien avec un autre message : élément d'album, ou autre version (HD) d'une photo ou d'une vidéo
-function associationOf(message) {
-    let content = message;
-    for (let depth = 0; depth < 8 && content; depth++) {
-        const link = content.messageContextInfo?.messageAssociation;
-        if (link?.parentMessageKey?.id) return { type: link.associationType, parentId: link.parentMessageKey.id };
-        content = Object.values(content).find((value) => value?.message)?.message;
-    }
-    return null;
-}
-
 const LINK = proto.MessageAssociation.AssociationType;
 // Versions meilleures : elles remplacent le média de la fiche
 const BETTER_VERSIONS = [LINK.HD_IMAGE_DUAL_UPLOAD, LINK.HD_VIDEO_DUAL_UPLOAD, LINK.STREAMED_HD_VIDEO_DUAL_UPLOAD,
@@ -212,7 +188,7 @@ const NOT_RECOVERED = '⚠️ Contenu non récupéré';
 // -> { type, text, extra, media?, technical? } ou null si ce n'est pas un vrai message
 function describeContent(message) {
     // les modèles et boutons sont ramenés à leur photo, vidéo ou texte
-    const content = extractMessageContent(unwrap(message));
+    const content = extractMessageContent(unwrap(message).content);
     if (!content) return null;
     const key = Object.keys(content).find((k) => content[k] !== undefined && content[k] !== null && !IGNORED.includes(k));
     if (!key) return null;
@@ -394,16 +370,17 @@ async function sendEntry(sock, kind, name, stored, head) {
 // Réception
 // ---------------------------------------------------------------------------
 
-async function storeIncoming(sock, message, described, association) {
+async function storeIncoming(sock, message, described, association, groupStatus) {
     const key = message.key;
-    const isStatus = key.remoteJid === STATUS_JID;
+    // un statut de groupe arrive dans le groupe, mais suit les réglages des statuts
+    const isStatus = key.remoteJid === STATUS_JID || groupStatus;
     const isGroup = key.remoteJid.endsWith('@g.us');
     const kind = isStatus ? 'statuses' : 'messages';
 
     const sender = isStatus || isGroup ? [key.participant, key.participantAlt] : [key.remoteJid, key.remoteJidAlt];
     const senderIds = sender.filter(Boolean);
     if (!senderIds.length) return;
-    const chatIds = isStatus ? [] : isGroup ? [key.remoteJid] : senderIds;
+    const chatIds = isGroup ? [key.remoteJid] : isStatus ? [] : senderIds;
 
     const time = (toNumber(message.messageTimestamp) * 1000) || Date.now();
     if (Date.now() - time > KINDS[kind].ttl) return;
@@ -432,7 +409,7 @@ async function storeIncoming(sock, message, described, association) {
     }
 
     const origin = {
-        time, received: Date.now(), isStatus, senderIds, chatIds,
+        time, received: Date.now(), isStatus, groupStatus: groupStatus || undefined, senderIds, chatIds,
         group: isGroup ? key.remoteJid : null,
         pushName: (message.pushName || '').trim(),
         phone: await resolvePhone(sock, key, isStatus || isGroup)
@@ -465,11 +442,23 @@ async function storeIncoming(sock, message, described, association) {
 
     if (save && !entry.saved && entry.type !== 'album' && indexOf(kind).has(name)) {
         const label = LABELS[entry.type] ? ` (${LABELS[entry.type]})` : '';
-        const head = await header(sock, `💾 *Statut sauvegardé*${label}`, entry);
+        const head = await header(sock, `💾 *${statusName(entry)} sauvegardé*${label}`, entry);
         await sendEntry(sock, kind, name, entry, head);
         entry.saved = true;
         writeEntry(kind, name, entry);
     }
+}
+
+const statusName = (entry) => (entry.groupStatus ? 'Statut de groupe' : 'Statut');
+
+// Fiche d'un message ou d'un statut ; suit le renvoi d'une version HD vers la version normale
+function findEntry(kind, id) {
+    const name = nameOf(id);
+    const entry = readEntry(kind, name);
+    if (!entry) return null;
+    if (!entry.alias) return { kind, name, entry };
+    const target = readEntry(kind, entry.alias);
+    return target ? { kind, name: entry.alias, entry: target } : null;
 }
 
 // Envoie dans le self-chat un contenu qui vient d'être supprimé
@@ -484,7 +473,7 @@ async function forwardDeleted(sock, kind, name, entry, deletion) {
         return;
     }
     const labels = [LABELS[entry.type], entry.album ? 'album' : null].filter(Boolean).join(', ');
-    const title = `${isStatus ? '🗑️ *Statut supprimé*' : '🗑️ *Message supprimé*'}${labels ? ` (${labels})` : ''}`;
+    const title = `🗑️ *${isStatus ? statusName(entry) : 'Message'} supprimé*${labels ? ` (${labels})` : ''}`;
     const head = await header(sock, title, entry, deletion.at, deletion.by);
     await sendEntry(sock, kind, name, entry, head);
     removeEntry(kind, name);
@@ -492,21 +481,18 @@ async function forwardDeleted(sock, kind, name, entry, deletion) {
 
 async function handleRevocation(sock, message, target) {
     const key = message.key;
-    const isStatus = key.remoteJid === STATUS_JID;
     const isGroup = key.remoteJid.endsWith('@g.us');
-    const kind = isStatus ? 'statuses' : 'messages';
-    let name = nameOf(target.id);
-    let entry = readEntry(kind, name);
-    if (entry?.alias) { // la suppression vise la version HD
-        name = entry.alias;
-        entry = readEntry(kind, name);
-    }
-    if (!entry) return; // jamais reçu, ou déjà envoyé avec son autre version ou son album
+    // dans un groupe, la suppression peut viser un message ou un statut de groupe
+    const found = key.remoteJid === STATUS_JID ? findEntry('statuses', target.id)
+        : findEntry('messages', target.id) || (isGroup ? findEntry('statuses', target.id) : null);
+    if (!found) return; // jamais reçu, ou déjà envoyé avec son autre version ou son album
+    const { kind, name, entry } = found;
 
     // la suppression doit venir de la même discussion (ou du même auteur pour un statut)
-    const origin = await identitiesOf(sock, isStatus ? [key.participant, key.participantAlt]
+    const byAuthor = key.remoteJid === STATUS_JID;
+    const origin = await identitiesOf(sock, byAuthor ? [key.participant, key.participantAlt]
         : isGroup ? [key.remoteJid] : [key.remoteJid, key.remoteJidAlt]);
-    const expected = await identitiesOf(sock, isStatus ? entry.senderIds : entry.chatIds);
+    const expected = await identitiesOf(sock, byAuthor ? entry.senderIds : entry.chatIds);
     if (!origin.some((id) => expected.includes(id))) return;
 
     const deletion = { at: toNumber(message.messageTimestamp) || Date.now() / 1000, by: null };
@@ -553,7 +539,8 @@ function handleUpsert(sock, { messages }) {
         if (key.remoteJid.endsWith('@broadcast') && key.remoteJid !== STATUS_JID) continue;
 
         const queue = key.remoteJid === STATUS_JID ? `${STATUS_JID}:${key.participant}` : key.remoteJid;
-        const protocol = unwrap(message.message)?.protocolMessage;
+        const { content, wrappers, association } = unwrap(message.message);
+        const protocol = content?.protocolMessage;
         if (protocol) {
             if (protocol.type === 0 && protocol.key?.id) {
                 jobs.push(inOrder(queue, () => handleRevocation(sock, message, protocol.key)));
@@ -562,12 +549,14 @@ function handleUpsert(sock, { messages }) {
         }
         // lus tout de suite : le message est modifié ensuite par le traitement des commandes
         const described = describeContent(message.message);
-        if (described?.type === 'sticker') {
+        if (!described) continue;
+        const groupStatus = wrappers.some((wrapper) => GROUP_STATUS.includes(wrapper));
+        if (described.type === 'unknown') console.log(`[sup] type inconnu, structure reçue : ${shapeOf(message.message)}`);
+        if (described.type === 'sticker') {
             const shape = shapeOf(message.message);
             if (described.sound || shape.includes('audioStickerMessage')) console.log(`[sticker avec son] structure reçue : ${shape}`);
         }
-        const association = associationOf(message.message);
-        if (described) jobs.push(inOrder(queue, () => storeIncoming(sock, message, described, association)));
+        jobs.push(inOrder(queue, () => storeIncoming(sock, message, described, association, groupStatus)));
     }
     return Promise.all(jobs);
 }

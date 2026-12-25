@@ -1,7 +1,8 @@
 const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
-const { downloadContentFromMessage, normalizeMessageContent } = require('@whiskeysockets/baileys');
+const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
+const { unwrap } = require('../lib/messageContent');
 const nameSearch = require('../lib/nameSearch');
 
 // ---------------------------------------------------------------------------
@@ -137,18 +138,11 @@ async function describeOrigin(sock, message) {
 
 // Retrouve la photo / vidéo / vocal / sticker en vue unique, qu'il soit emballé dans
 // un viewOnceMessage* (ancien format) ou marqué viewOnce: true (format récent).
-// Tous les emballages sont traversés (éphémère, associatedChildMessage, sticker avec son...).
+// Tous les emballages sont traversés (lib/messageContent.js).
 function extractViewOnceMedia(rawMessage) {
-    let content = rawMessage;
-    let viaWrapper = false;
-
-    for (let depth = 0; depth < 8 && content; depth++) {
-        const wrapper = Object.keys(content).find((k) => typeof content[k]?.message === 'object' && content[k].message);
-        if (!wrapper) break;
-        if (wrapper.startsWith('viewOnceMessage')) viaWrapper = true;
-        content = content[wrapper].message;
-    }
+    const { content, wrappers } = unwrap(rawMessage);
     if (!content) return null;
+    const viaWrapper = wrappers.some((wrapper) => wrapper.startsWith('viewOnceMessage'));
 
     const sticker = content.stickerMessage;
     if (sticker && (viaWrapper || sticker.audioMessage?.viewOnce)) return { type: 'sticker', message: sticker };
@@ -555,7 +549,7 @@ async function viewonceCommand(sock, chatId, message, userMessage = '.vv') {
     }
 
     const quoted = message.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-    const quotedContent = normalizeMessageContent(quoted);
+    const quotedContent = unwrap(quoted).content;
     const media = quotedContent?.imageMessage
         ? { type: 'image', message: quotedContent.imageMessage }
         : quotedContent?.videoMessage
