@@ -16,21 +16,12 @@ const channelInfo = {
 
 // Path to store auto status configuration
 const configPath = path.join(__dirname, '../data/autoStatus.json');
-const statusReactionEmojis = [
-    '❤️', '🧡', '💛', '💚', '💙', '💜', '🖤', '🤍', '🤎',
-    '💕', '💞', '💓', '💗', '💖', '💘', '💝', '♥️', '❣️',
-    '😍', '🥰', '😘', '😚', '😙', '😊', '☺️', '😇', '🤩',
-    '😂', '🤣', '😄', '😆', '🙂', '🙃', '😉', '😎', '🤗',
-    '🔥', '✨', '🌟', '⭐', '🎉', '🎊', '👏', '🙌', '👍',
-    '🌈', '☀️', '🌻', '🌸', '🌺', '🍀', '🦋', '🐻', '🐶'
-];
-let reactionEmojiIndex = 0;
 
 // Initialize config file if it doesn't exist
 if (!fs.existsSync(configPath)) {
     fs.writeFileSync(configPath, JSON.stringify({ 
         enabled: false, 
-        reactOn: false 
+        reactOn: false
     }));
 }
 
@@ -53,9 +44,8 @@ async function autoStatusCommand(sock, chatId, msg, args) {
         // If no arguments, show current status
         if (!args || args.length === 0) {
             const status = config.enabled ? 'enabled' : 'disabled';
-            const reactStatus = config.reactOn ? 'enabled' : 'disabled';
             await sock.sendMessage(chatId, { 
-                text: `🔄 *Auto Status Settings*\n\n📱 *Auto Status View:* ${status}\n💫 *Status Reactions:* ${reactStatus}\n\n*Commands:*\n.autostatus on - Enable auto status view\n.autostatus off - Disable auto status view\n.autostatus react on - Enable rotating status reactions\n.autostatus react off - Disable status reactions`,
+                text: `🔄 *Auto Status Settings*\n\n📱 *Auto Status View:* ${status}\n\n*Commands:*\n.autostatus on - Enable auto status view\n.autostatus off - Disable auto status view`,
                 ...channelInfo
             });
             return;
@@ -79,40 +69,15 @@ async function autoStatusCommand(sock, chatId, msg, args) {
                 ...channelInfo
             });
         } else if (command === 'react') {
-            // Handle react subcommand
-            if (!args[1]) {
-                await sock.sendMessage(chatId, { 
-                    text: '❌ Please specify on/off for reactions!\nUse: .autostatus react on/off',
-                    ...channelInfo
-                });
-                return;
-            }
-            
-            const reactCommand = args[1].toLowerCase();
-            if (reactCommand === 'on') {
-                config.reactOn = true;
-                reactionEmojiIndex = 0;
-                fs.writeFileSync(configPath, JSON.stringify(config));
-                await sock.sendMessage(chatId, { 
-                    text: `💫 Status reactions have been enabled!\nBot will rotate through ${statusReactionEmojis.length} emojis.`,
-                    ...channelInfo
-                });
-            } else if (reactCommand === 'off') {
-                config.reactOn = false;
-                fs.writeFileSync(configPath, JSON.stringify(config));
-                await sock.sendMessage(chatId, { 
-                    text: '❌ Status reactions have been disabled!\nBot will no longer react to status updates.',
-                    ...channelInfo
-                });
-            } else {
-                await sock.sendMessage(chatId, { 
-                    text: '❌ Invalid reaction command! Use: .autostatus react on/off',
-                    ...channelInfo
-                });
-            }
+            config.reactOn = false;
+            fs.writeFileSync(configPath, JSON.stringify(config));
+            await sock.sendMessage(chatId, {
+                text: '✅ Status reactions are disabled. The bot will only view statuses.',
+                ...channelInfo
+            });
         } else {
             await sock.sendMessage(chatId, { 
-                text: '❌ Invalid command! Use:\n.autostatus on/off - Enable/disable auto status view\n.autostatus react on/off - Enable/disable status reactions',
+                text: '❌ Invalid command! Use:\n.autostatus on/off - Enable/disable auto status view',
                 ...channelInfo
             });
         }
@@ -137,56 +102,6 @@ function isAutoStatusEnabled() {
     }
 }
 
-// Function to check if status reactions are enabled
-function isStatusReactionEnabled() {
-    try {
-        const config = JSON.parse(fs.readFileSync(configPath));
-        return config.reactOn;
-    } catch (error) {
-        console.error('Error checking status reaction config:', error);
-        return false;
-    }
-}
-
-function getNextStatusReactionEmoji() {
-    const emoji = statusReactionEmojis[reactionEmojiIndex];
-    reactionEmojiIndex = (reactionEmojiIndex + 1) % statusReactionEmojis.length;
-    return emoji;
-}
-
-// Function to react to status using proper method
-async function reactToStatus(sock, statusKey) {
-    try {
-        if (!isStatusReactionEnabled()) {
-            return;
-        }
-
-        // Use the proper relayMessage method for status reactions
-        await sock.relayMessage(
-            'status@broadcast',
-            {
-                reactionMessage: {
-                    key: {
-                        remoteJid: 'status@broadcast',
-                        id: statusKey.id,
-                        participant: statusKey.participant || statusKey.remoteJid,
-                        fromMe: false
-                    },
-                    text: getNextStatusReactionEmoji()
-                }
-            },
-            {
-                messageId: statusKey.id,
-                statusJidList: [statusKey.remoteJid, statusKey.participant || statusKey.remoteJid]
-            }
-        );
-        
-        // Removed success log - only keep errors
-    } catch (error) {
-        console.error('❌ Error reacting to status:', error.message);
-    }
-}
-
 // Function to handle status updates
 async function handleStatusUpdate(sock, status) {
     try {
@@ -203,12 +118,6 @@ async function handleStatusUpdate(sock, status) {
             if (msg.key && msg.key.remoteJid === 'status@broadcast') {
                 try {
                     await sock.readMessages([msg.key]);
-                    const sender = msg.key.participant || msg.key.remoteJid;
-                    
-                    // React to status if enabled
-                    await reactToStatus(sock, msg.key);
-                    
-                    // Removed success log - only keep errors
                 } catch (err) {
                     if (err.message?.includes('rate-overlimit')) {
                         console.log('⚠️ Rate limit hit, waiting before retrying...');
@@ -226,12 +135,6 @@ async function handleStatusUpdate(sock, status) {
         if (status.key && status.key.remoteJid === 'status@broadcast') {
             try {
                 await sock.readMessages([status.key]);
-                const sender = status.key.participant || status.key.remoteJid;
-                
-                // React to status if enabled
-                await reactToStatus(sock, status.key);
-                
-                // Removed success log - only keep errors
             } catch (err) {
                 if (err.message?.includes('rate-overlimit')) {
                     console.log('⚠️ Rate limit hit, waiting before retrying...');
@@ -248,12 +151,6 @@ async function handleStatusUpdate(sock, status) {
         if (status.reaction && status.reaction.key.remoteJid === 'status@broadcast') {
             try {
                 await sock.readMessages([status.reaction.key]);
-                const sender = status.reaction.key.participant || status.reaction.key.remoteJid;
-                
-                // React to status if enabled
-                await reactToStatus(sock, status.reaction.key);
-                
-                // Removed success log - only keep errors
             } catch (err) {
                 if (err.message?.includes('rate-overlimit')) {
                     console.log('⚠️ Rate limit hit, waiting before retrying...');
