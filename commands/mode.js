@@ -1,6 +1,7 @@
+const account = require('../lib/account');
 const fs = require('fs');
 
-const FILE = './data/messageCount.json';
+const file = () => account.dataPath('messageCount.json');
 const USAGE = 'Usage: .mode public/private\n\nExample:\n.mode public - Allow everyone to use bot\n.mode private - Restrict to owner only';
 
 // .mode public : tout le monde peut utiliser le bot ; .mode private : le propriétaire seul
@@ -8,7 +9,7 @@ async function modeCommand(c) {
     const reply = (text) => c.sock.sendMessage(c.chatId, { text }, { quoted: c.message });
     let data;
     try {
-        data = JSON.parse(fs.readFileSync(FILE));
+        data = JSON.parse(fs.readFileSync(file()));
     } catch (error) {
         console.error('Error reading access mode:', error);
         c.skipReaction = true;
@@ -23,7 +24,7 @@ async function modeCommand(c) {
 
     try {
         data.isPublic = action === 'public';
-        fs.writeFileSync(FILE, JSON.stringify(data, null, 2));
+        fs.writeFileSync(file(), JSON.stringify(data, null, 2));
         await c.sock.sendMessage(c.chatId, { text: `Bot is now in *${action}* mode` });
     } catch (error) {
         console.error('Error updating access mode:', error);

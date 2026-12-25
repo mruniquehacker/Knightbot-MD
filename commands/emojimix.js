@@ -48,8 +48,8 @@ async function emojimixCommand(sock, chatId, msg) {
         }
 
         // Generate random filenames with escaped paths
-        const tempFile = path.join(tmpDir, `temp_${Date.now()}.png`).replace(/\\/g, '/');
-        const outputFile = path.join(tmpDir, `sticker_${Date.now()}.webp`).replace(/\\/g, '/');
+        const tempFile = path.join(tmpDir, `temp_${crypto.randomUUID()}.png`).replace(/\\/g, '/');
+        const outputFile = path.join(tmpDir, `sticker_${crypto.randomUUID()}.webp`).replace(/\\/g, '/');
 
         // Download and save the image
         const imageResponse = await fetch(imageUrl);

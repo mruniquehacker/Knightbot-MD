@@ -95,8 +95,8 @@ async function stickerTelegramCommand(sock, chatId, msg) {
                     const imageBuffer = await imageResponse.buffer();
 
                     // Generate temp file paths
-                    const tempInput = path.join(tmpDir, `temp_${Date.now()}_${i}`);
-                    const tempOutput = path.join(tmpDir, `sticker_${Date.now()}_${i}.webp`);
+                    const tempInput = path.join(tmpDir, `temp_${crypto.randomUUID()}_${i}`);
+                    const tempOutput = path.join(tmpDir, `sticker_${crypto.randomUUID()}_${i}.webp`);
 
                     // Write media to temp file
                     fs.writeFileSync(tempInput, imageBuffer);

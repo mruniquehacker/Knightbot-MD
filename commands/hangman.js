@@ -1,13 +1,14 @@
+const account = require('../lib/account');
 const fs = require('fs');
 
 const words = ['javascript', 'bot', 'hangman', 'whatsapp', 'nodejs'];
-let hangmanGames = {};
+const gamesOf = account.local(() => ({})); // parties en cours, par compte
 
 function startHangman(sock, chatId) {
     const word = words[Math.floor(Math.random() * words.length)];
     const maskedWord = '_ '.repeat(word.length).trim();
 
-    hangmanGames[chatId] = {
+    gamesOf()[chatId] = {
         word,
         maskedWord: maskedWord.split(' '),
         guessedLetters: [],
@@ -19,12 +20,12 @@ function startHangman(sock, chatId) {
 }
 
 function guessLetter(sock, chatId, letter) {
-    if (!hangmanGames[chatId]) {
+    if (!gamesOf()[chatId]) {
         sock.sendMessage(chatId, { text: 'No game in progress. Start a new game with .hangman' });
         return;
     }
 
-    const game = hangmanGames[chatId];
+    const game = gamesOf()[chatId];
     const { word, guessedLetters, maskedWord, maxWrongGuesses } = game;
 
     if (guessedLetters.includes(letter)) {
@@ -44,7 +45,7 @@ function guessLetter(sock, chatId, letter) {
 
         if (!maskedWord.includes('_')) {
             sock.sendMessage(chatId, { text: `Congratulations! You guessed the word: ${word}` });
-            delete hangmanGames[chatId];
+            delete gamesOf()[chatId];
         }
     } else {
         game.wrongGuesses += 1;
@@ -52,7 +53,7 @@ function guessLetter(sock, chatId, letter) {
 
         if (game.wrongGuesses >= maxWrongGuesses) {
             sock.sendMessage(chatId, { text: `Game over! The word was: ${word}` });
-            delete hangmanGames[chatId];
+            delete gamesOf()[chatId];
         }
     }
 }

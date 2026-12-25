@@ -1,9 +1,10 @@
+const account = require('../lib/account');
 const fs = require('fs');
 const isAdmin = require('../lib/isAdmin');
-const { isSudo } = require('../lib/index');
+const isAccountOwner = require('../lib/isOwner');
 
 async function banCommand(sock, chatId, message) {
-    // Restrict in groups to admins; in private to owner/sudo
+    // Restrict in groups to admins; in private to the owner
     const isGroup = chatId.endsWith('@g.us');
     if (isGroup) {
         const senderId = message.key.participant || message.key.remoteJid;
@@ -18,9 +19,8 @@ async function banCommand(sock, chatId, message) {
         }
     } else {
         const senderId = message.key.participant || message.key.remoteJid;
-        const senderIsSudo = await isSudo(senderId);
-        if (!message.key.fromMe && !senderIsSudo) {
-            await sock.sendMessage(chatId, { text: 'Only owner/sudo can use .ban in private chat' }, { quoted: message });
+        if (!message.key.fromMe && !await isAccountOwner(senderId, sock, chatId)) {
+            await sock.sendMessage(chatId, { text: 'Only the owner can use .ban in private chat' }, { quoted: message });
             return;
         }
     }
@@ -53,10 +53,10 @@ async function banCommand(sock, chatId, message) {
 
     try {
         // Add user to banned list
-        const bannedUsers = JSON.parse(fs.readFileSync('./data/banned.json'));
+        const bannedUsers = JSON.parse(fs.readFileSync(account.dataPath('banned.json')));
         if (!bannedUsers.includes(userToBan)) {
             bannedUsers.push(userToBan);
-            fs.writeFileSync('./data/banned.json', JSON.stringify(bannedUsers, null, 2));
+            fs.writeFileSync(account.dataPath('banned.json'), JSON.stringify(bannedUsers, null, 2));
             
             await sock.sendMessage(chatId, { 
                 text: `Successfully banned @${userToBan.split('@')[0]}!`,
@@ -79,8 +79,8 @@ module.exports = banCommand;
 module.exports.commands = [{
     name: 'ban', botAdmin: true, senderAdmin: true,
     run: async (c) => {
-        if (!c.isGroup && !c.fromMe && !c.isSudo) {
-            return c.sock.sendMessage(c.chatId, { text: 'Only owner/sudo can use .ban in private chat.' }, { quoted: c.message });
+        if (!c.isGroup && !c.isOwner) {
+            return c.sock.sendMessage(c.chatId, { text: 'Only the owner can use .ban in private chat.' }, { quoted: c.message });
         }
         await banCommand(c.sock, c.chatId, c.message);
     }

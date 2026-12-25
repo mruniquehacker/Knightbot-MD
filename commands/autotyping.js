@@ -3,26 +3,27 @@
  * Autotyping Command - Shows fake typing status
  */
 
+const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
-const isOwnerOrSudo = require('../lib/isOwner');
+const isAccountOwner = require('../lib/isOwner');
 
 // Path to store the configuration
-const configPath = path.join(__dirname, '..', 'data', 'autotyping.json');
+const configPath = () => account.dataPath('autotyping.json');
 
 // Initialize configuration file if it doesn't exist
 function initConfig() {
-    if (!fs.existsSync(configPath)) {
-        fs.writeFileSync(configPath, JSON.stringify({ enabled: false }, null, 2));
+    if (!fs.existsSync(configPath())) {
+        fs.writeFileSync(configPath(), JSON.stringify({ enabled: false }, null, 2));
     }
-    return JSON.parse(fs.readFileSync(configPath));
+    return JSON.parse(fs.readFileSync(configPath()));
 }
 
 // Toggle autotyping feature
 async function autotypingCommand(sock, chatId, message) {
     try {
         const senderId = message.key.participant || message.key.remoteJid;
-        const isOwner = await isOwnerOrSudo(senderId, sock, chatId);
+        const isOwner = await isAccountOwner(senderId, sock, chatId);
         
         if (!message.key.fromMe && !isOwner) {
             await sock.sendMessage(chatId, {
@@ -58,7 +59,7 @@ async function autotypingCommand(sock, chatId, message) {
         }
         
         // Save updated configuration
-        fs.writeFileSync(configPath, JSON.stringify(config, null, 2));
+        fs.writeFileSync(configPath(), JSON.stringify(config, null, 2));
         
         // Send confirmation message
         await sock.sendMessage(chatId, {

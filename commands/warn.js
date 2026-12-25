@@ -1,21 +1,14 @@
+const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
 const isAdmin = require('../lib/isAdmin');
 
-// Define paths
-const databaseDir = path.join(process.cwd(), 'data');
-const warningsPath = path.join(databaseDir, 'warnings.json');
+const warningsPath = () => account.dataPath('warnings.json');
 
 // Initialize warnings file if it doesn't exist
 function initializeWarningsFile() {
-    // Create database directory if it doesn't exist
-    if (!fs.existsSync(databaseDir)) {
-        fs.mkdirSync(databaseDir, { recursive: true });
-    }
-    
-    // Create warnings.json if it doesn't exist
-    if (!fs.existsSync(warningsPath)) {
-        fs.writeFileSync(warningsPath, JSON.stringify({}), 'utf8');
+    if (!fs.existsSync(warningsPath())) {
+        fs.writeFileSync(warningsPath(), JSON.stringify({}), 'utf8');
     }
 }
 
@@ -82,7 +75,7 @@ async function warnCommand(sock, chatId, senderId, mentionedJids, message) {
             // Read warnings, create empty object if file is empty
             let warnings = {};
             try {
-                warnings = JSON.parse(fs.readFileSync(warningsPath, 'utf8'));
+                warnings = JSON.parse(fs.readFileSync(warningsPath(), 'utf8'));
             } catch (error) {
                 warnings = {};
             }
@@ -92,7 +85,7 @@ async function warnCommand(sock, chatId, senderId, mentionedJids, message) {
             if (!warnings[chatId][userToWarn]) warnings[chatId][userToWarn] = 0;
             
             warnings[chatId][userToWarn]++;
-            fs.writeFileSync(warningsPath, JSON.stringify(warnings, null, 2));
+            fs.writeFileSync(warningsPath(), JSON.stringify(warnings, null, 2));
 
             const warningMessage = `*『 WARNING ALERT 』*\n\n` +
                 `👤 *Warned User:* @${userToWarn.split('@')[0]}\n` +
@@ -112,7 +105,7 @@ async function warnCommand(sock, chatId, senderId, mentionedJids, message) {
 
                 await sock.groupParticipantsUpdate(chatId, [userToWarn], "remove");
                 delete warnings[chatId][userToWarn];
-                fs.writeFileSync(warningsPath, JSON.stringify(warnings, null, 2));
+                fs.writeFileSync(warningsPath(), JSON.stringify(warnings, null, 2));
                 
                 const kickMessage = `*『 AUTO-KICK 』*\n\n` +
                     `@${userToWarn.split('@')[0]} has been removed from the group after receiving 3 warnings! ⚠️`;

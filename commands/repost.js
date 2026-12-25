@@ -1,6 +1,7 @@
 // .repost : republie sur MON statut un statut déjà enregistré par le bot (24 h).
 // Règle principale : sans certitude sur la confidentialité de mes statuts, on ne publie rien.
 // Aucun message n'est envoyé à l'auteur ; toutes les réponses vont dans le self-chat.
+const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
 const { ALL_WA_PATCH_NAMES } = require('@whiskeysockets/baileys');
@@ -8,8 +9,9 @@ const nameSearch = require('../lib/nameSearch');
 const { getOwnerJid, identitiesOf, resolveTarget, isPhoneJid, digitsOf } = require('./viewonce');
 const { statusStore } = require('./antidelete');
 
-const DATA_DIR = process.env.SUP_DATA_DIR || path.join(__dirname, '..', 'data');
-const PRIVACY_PATH = path.join(DATA_DIR, 'status-privacy.json');
+const privacyPath = () => account.dataPath('status-privacy.json');
+// Par compte : file de publication et choix en attente
+const memory = account.local(() => ({ queue: Promise.resolve(), pendingSelector: null }));
 const PAUSE_MS = Number(process.env.REPOST_PAUSE_MS ?? 3000);
 const DEFAULT_BACKGROUND = '#1F2C34';
 const CHOICE_MS = 5 * 60 * 1000;
@@ -44,20 +46,20 @@ const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function handleSettingsUpdate(sock, update) {
     if (update?.setting !== 'statusPrivacy') return;
-    const account = digitsOf(getOwnerJid(sock));
+    const own = digitsOf(getOwnerJid(sock));
     const mode = typeof update.value?.mode === 'number' ? update.value.mode : null;
     try {
-        fs.mkdirSync(DATA_DIR, { recursive: true });
-        fs.writeFileSync(PRIVACY_PATH, JSON.stringify({ account, mode, userJid: [...(update.value?.userJid || [])] }));
+        fs.mkdirSync(account.current().dataDir, { recursive: true });
+        fs.writeFileSync(privacyPath(), JSON.stringify({ account: own, mode, userJid: [...(update.value?.userJid || [])] }));
     } catch (error) {
         console.error('Confidentialité des statuts non enregistrée :', error.message);
-        fs.rmSync(PRIVACY_PATH, { force: true }); // surtout ne pas garder un ancien réglage
+        fs.rmSync(privacyPath(), { force: true }); // surtout ne pas garder un ancien réglage
     }
 }
 
 function loadPrivacy(sock) {
     try {
-        const data = JSON.parse(fs.readFileSync(PRIVACY_PATH, 'utf8'));
+        const data = JSON.parse(fs.readFileSync(privacyPath(), 'utf8'));
         const sameAccount = data.account && data.account === digitsOf(getOwnerJid(sock));
         return sameAccount && Array.isArray(data.userJid) ? data : null;
     } catch (_) {
@@ -268,10 +270,10 @@ async function publish(sock, { name, entry }, jids) {
     await post({ text: `🎵 ${credit}` }, { backgroundColor: background });
 }
 
-let queue = Promise.resolve(); // deux commandes ne publient pas en même temps
-
+// deux commandes d'un même compte ne publient pas en même temps
 function publishAll(sock, statuses) {
-    const job = queue.then(async () => {
+    const state = memory();
+    const job = state.queue.then(async () => {
         let published = 0;
         let count = 0;
         let skipped = 0;
@@ -297,7 +299,7 @@ function publishAll(sock, statuses) {
         if (failures.length) lines.push(`❌ ${failures.length} non publié(s) : ${[...new Set(failures)].join(' ; ')}`);
         return lines.join('\n');
     });
-    queue = job.catch(() => { });
+    state.queue = job.catch(() => { });
     return job;
 }
 
@@ -305,9 +307,8 @@ function publishAll(sock, statuses) {
 // Commande
 // ---------------------------------------------------------------------------
 
-let pendingSelector = null; // sélection demandée quand plusieurs contacts correspondent
-
 async function run(sock, message, command) {
+    const state = memory();
     const quotedId = message.message?.extendedTextMessage?.contextInfo?.stanzaId;
 
     if (command.args === '') {
@@ -328,19 +329,20 @@ async function run(sock, message, command) {
         ({ target, selector } = splitArgs(command.args));
 
         // ".repost 2" après une liste de plusieurs contacts
-        const waiting = pendingSelector && Date.now() - pendingSelector.at < CHOICE_MS;
-        if (!target && selector?.kind === 'index' && waiting) [target, selector] = [String(selector.n), pendingSelector.selector];
-        else if (waiting && /^\d{1,2}$/.test(target)) selector ||= pendingSelector.selector;
+        // sélection demandée quand plusieurs contacts correspondent
+        const waiting = state.pendingSelector && Date.now() - state.pendingSelector.at < CHOICE_MS;
+        if (!target && selector?.kind === 'index' && waiting) [target, selector] = [String(selector.n), state.pendingSelector.selector];
+        else if (waiting && /^\d{1,2}$/.test(target)) selector ||= state.pendingSelector.selector;
     }
     if (!target) return HELP;
     selector ||= { kind: 'last', n: 1 };
 
     const found = await resolveTarget(sock, message, target, '', { command: '.repost', peopleOnly: true });
     if (found.error) {
-        pendingSelector = { selector, at: Date.now() };
+        state.pendingSelector = { selector, at: Date.now() };
         return found.error;
     }
-    pendingSelector = null;
+    state.pendingSelector = null;
 
     const list = await statusesOf(sock, found.ids);
     if (!list.length) return `❌ Aucun statut actif enregistré pour ${found.label}.`;

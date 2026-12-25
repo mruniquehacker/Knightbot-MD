@@ -1,5 +1,6 @@
 // Traitement des messages : modération, puis commandes.
 // Les commandes ne sont pas listées ici : lib/commandLoader.js les charge depuis commands/.
+const account = require('./lib/account');
 const fs = require('fs');
 const path = require('path');
 
@@ -27,8 +28,7 @@ setInterval(() => {
 
 const settings = require('./settings');
 const { isBanned } = require('./lib/isBanned');
-const { isSudo } = require('./lib/index');
-const isOwnerOrSudo = require('./lib/isOwner');
+const isAccountOwner = require('./lib/isOwner');
 const { loadCommands, runCommand } = require('./lib/commandLoader');
 const { addCommandReaction } = require('./lib/reactions');
 const { Antilink } = require('./lib/antilink');
@@ -59,16 +59,16 @@ const commands = loadCommands();
 // Mode public (tout le monde) ou privé (propriétaire seul), réglé par .mode
 function isPublicMode() {
     try {
-        const data = JSON.parse(fs.readFileSync('./data/messageCount.json'));
+        const data = JSON.parse(fs.readFileSync(account.dataPath('messageCount.json')));
         if (typeof data.isPublic === 'boolean') return data.isPublic;
     } catch (error) {
         console.error('Error checking access mode:', error);
     }
-    return true;
+    return false; // dans le doute, mode privé
 }
 
 // Tout ce qu'une commande peut utiliser
-function buildContext(sock, message, senderId, rights) {
+function buildContext(sock, message, senderId, isSenderOwner) {
     const chatId = message.key.remoteJid;
     const content = message.message;
     const rawText = (content.conversation?.trim() ||
@@ -85,8 +85,7 @@ function buildContext(sock, message, senderId, rights) {
         isGroup: chatId.endsWith('@g.us'),
         rawText, userMessage,
         fromMe: !!message.key.fromMe,
-        isSudo: rights.isSudo,
-        isOwner: !!(message.key.fromMe || rights.isOwnerOrSudo),
+        isOwner: !!(message.key.fromMe || isSenderOwner),
         isSenderAdmin: false,
         isBotAdmin: false,
         quoted: contextInfo?.quotedMessage,
@@ -170,17 +169,14 @@ async function handleMessages(sock, messageUpdate) {
         }
 
         const senderId = message.key.participant || message.key.remoteJid;
-        const rights = {
-            isSudo: await isSudo(senderId),
-            isOwnerOrSudo: await isOwnerOrSudo(senderId, sock, chatId)
-        };
+        const isSenderOwner = await isAccountOwner(senderId, sock, chatId);
         if (await handleButton(sock, message)) return;
 
-        const ctx = buildContext(sock, message, senderId, rights);
+        const ctx = buildContext(sock, message, senderId, isSenderOwner);
         const { userMessage, isGroup } = ctx;
 
         if (userMessage.startsWith('.')) {
-            console.log(`📝 Command used in ${isGroup ? 'group' : 'private'}: ${userMessage}`);
+            console.log(`📝 [${account.current().number}] Command used in ${isGroup ? 'group' : 'private'}: ${userMessage}`);
         }
         const isPublic = isPublicMode();
 
@@ -207,7 +203,7 @@ async function handleMessages(sock, messageUpdate) {
         }
 
         // Blocage des messages privés (.pmblocker)
-        if (!isGroup && !message.key.fromMe && !rights.isSudo) {
+        if (!isGroup && !ctx.isOwner) {
             try {
                 const pmState = readPmBlockerState();
                 if (pmState.enabled) {

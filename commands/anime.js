@@ -26,8 +26,8 @@ async function sendAnimu(sock, chatId, message, type) {
         if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
         const inputExt = isAnimated ? 'gif' : 'jpg';
-        const input = path.join(tmpDir, `animu_${Date.now()}.${inputExt}`);
-        const output = path.join(tmpDir, `animu_${Date.now()}.webp`);
+        const input = path.join(tmpDir, `animu_${crypto.randomUUID()}.${inputExt}`);
+        const output = path.join(tmpDir, `animu_${crypto.randomUUID()}.webp`);
         fs.writeFileSync(input, mediaBuffer);
 
         const ffmpegCmd = isAnimated 

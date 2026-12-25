@@ -6,7 +6,7 @@ Groupe : https://chat.whatsapp.com/IagVLtcUVJCAcFp3Xr4em0?s=cl&p=a&iam=2
 
 ## Prérequis
 
-- Node.js 20 ou plus récent
+- Node.js 22.13 ou plus récent
 - ffmpeg
 - yt-dlp (pour `.play`, `.video`, etc.)
 
@@ -23,6 +23,22 @@ Au premier lancement, un QR code s'affiche : WhatsApp > Appareils connectés > C
 Pour relier avec un code à 8 caractères : `node index.js --pairing-code`.
 
 La commande `.menu` liste les commandes.
+
+## Plusieurs comptes
+
+Chaque numéro a son dossier `accounts/<numéro>/` (session, réglages, fichiers). Rien n'est partagé entre comptes.
+
+```bash
+node index.js --add 22890000000                  # ajoute un compte, liaison par QR code
+node index.js --add 22890000000 --pairing-code   # liaison par code à 8 caractères
+node index.js                                    # démarre tous les comptes
+```
+
+Arrête le bot avant `--add`. Un nouveau compte est en mode privé (`.mode public` pour l'ouvrir).
+
+Les comptes sont répartis en processus de 25 (`ACCOUNTS_PER_PROCESS`), démarrés à 3 secondes d'intervalle (`START_DELAY_MS`).
+
+Tu avais déjà un dossier `session/` ? Copie-le une fois : `node migrer.js`.
 
 ## Ajouter une commande
 

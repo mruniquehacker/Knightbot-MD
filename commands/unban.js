@@ -1,10 +1,11 @@
+const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
 const isAdmin = require('../lib/isAdmin');
-const { isSudo } = require('../lib/index');
+const isAccountOwner = require('../lib/isOwner');
 
 async function unbanCommand(sock, chatId, message) {
-    // Restrict in groups to admins; in private to owner/sudo
+    // Restrict in groups to admins; in private to the owner
     const isGroup = chatId.endsWith('@g.us');
     if (isGroup) {
         const senderId = message.key.participant || message.key.remoteJid;
@@ -19,9 +20,8 @@ async function unbanCommand(sock, chatId, message) {
         }
     } else {
         const senderId = message.key.participant || message.key.remoteJid;
-        const senderIsSudo = await isSudo(senderId);
-        if (!message.key.fromMe && !senderIsSudo) {
-            await sock.sendMessage(chatId, { text: 'Only owner/sudo can use .unban in private chat' }, { quoted: message });
+        if (!message.key.fromMe && !await isAccountOwner(senderId, sock, chatId)) {
+            await sock.sendMessage(chatId, { text: 'Only the owner can use .unban in private chat' }, { quoted: message });
             return;
         }
     }
@@ -44,11 +44,11 @@ async function unbanCommand(sock, chatId, message) {
     }
 
     try {
-        const bannedUsers = JSON.parse(fs.readFileSync('./data/banned.json'));
+        const bannedUsers = JSON.parse(fs.readFileSync(account.dataPath('banned.json')));
         const index = bannedUsers.indexOf(userToUnban);
         if (index > -1) {
             bannedUsers.splice(index, 1);
-            fs.writeFileSync('./data/banned.json', JSON.stringify(bannedUsers, null, 2));
+            fs.writeFileSync(account.dataPath('banned.json'), JSON.stringify(bannedUsers, null, 2));
             
             await sock.sendMessage(chatId, { 
                 text: `Successfully unbanned ${userToUnban.split('@')[0]}!`,
@@ -71,8 +71,8 @@ module.exports = unbanCommand;
 module.exports.commands = [{
     name: 'unban', botAdmin: true, senderAdmin: true,
     run: async (c) => {
-        if (!c.isGroup && !c.fromMe && !c.isSudo) {
-            return c.sock.sendMessage(c.chatId, { text: 'Only owner/sudo can use .unban in private chat.' }, { quoted: c.message });
+        if (!c.isGroup && !c.isOwner) {
+            return c.sock.sendMessage(c.chatId, { text: 'Only the owner can use .unban in private chat.' }, { quoted: c.message });
         }
         await unbanCommand(c.sock, c.chatId, c.message);
     }

@@ -56,8 +56,8 @@ async function stickerCommand(sock, chatId, message) {
         }
 
         // Generate temp file paths
-        const tempInput = path.join(tmpDir, `temp_${Date.now()}`);
-        const tempOutput = path.join(tmpDir, `sticker_${Date.now()}.webp`);
+        const tempInput = path.join(tmpDir, `temp_${crypto.randomUUID()}`);
+        const tempOutput = path.join(tmpDir, `sticker_${crypto.randomUUID()}.webp`);
 
         // Write media to temp file
         fs.writeFileSync(tempInput, mediaBuffer);
@@ -87,7 +87,7 @@ async function stickerCommand(sock, chatId, message) {
         // If animated and output is too large, re-encode with harsher settings similar to stickercrop
         if (isAnimated && webpBuffer.length > 1000 * 1024) {
             try {
-                const tempOutput2 = path.join(tmpDir, `sticker_fallback_${Date.now()}.webp`);
+                const tempOutput2 = path.join(tmpDir, `sticker_fallback_${crypto.randomUUID()}.webp`);
                 // Detect large source to decide compression level
                 const fileSizeKB = mediaBuffer.length / 1024;
                 const isLargeFile = fileSizeKB > 5000; // 5MB
@@ -109,7 +109,7 @@ async function stickerCommand(sock, chatId, message) {
         // If animated and output is too large, re-encode with harsher settings similar to stickercrop
         if (isAnimated && webpBuffer.length > 1000 * 1024) {
             try {
-                const tempOutput2 = path.join(tmpDir, `sticker_fallback_${Date.now()}.webp`);
+                const tempOutput2 = path.join(tmpDir, `sticker_fallback_${crypto.randomUUID()}.webp`);
                 // Detect large source to decide compression level
                 const fileSizeKB = mediaBuffer.length / 1024;
                 const isLargeFile = fileSizeKB > 5000; // 5MB
@@ -152,7 +152,7 @@ async function stickerCommand(sock, chatId, message) {
         // Final safety: if still too large, make a tiny 320/256px pass
         if (isAnimated && finalBuffer.length > 900 * 1024) {
             try {
-                const tempOutput3 = path.join(tmpDir, `sticker_small_${Date.now()}.webp`);
+                const tempOutput3 = path.join(tmpDir, `sticker_small_${crypto.randomUUID()}.webp`);
                 const smallCmd = `ffmpeg -y -i "${tempInput}" -t 2 -vf "scale=320:320:force_original_aspect_ratio=decrease,fps=8,pad=320:320:(ow-iw)/2:(oh-ih)/2:color=#00000000" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 30 -compression_level 6 -b:v 80k -max_muxing_queue_size 1024 "${tempOutput3}"`;
                 await new Promise((resolve, reject) => {
                     exec(smallCmd, (error) => error ? reject(error) : resolve());

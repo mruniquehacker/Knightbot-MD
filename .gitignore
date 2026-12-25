@@ -11,6 +11,9 @@ baileys_store.json
 # Session files
 session/
 
+# Comptes (sessions et données)
+accounts/
+
 # Environment variables
 .env
 

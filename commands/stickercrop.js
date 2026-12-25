@@ -56,8 +56,8 @@ async function stickercropCommand(sock, chatId, message) {
         }
 
         // Generate temp file paths
-        const tempInput = path.join(tmpDir, `temp_${Date.now()}`);
-        const tempOutput = path.join(tmpDir, `crop_${Date.now()}.webp`);
+        const tempInput = path.join(tmpDir, `temp_${crypto.randomUUID()}`);
+        const tempOutput = path.join(tmpDir, `crop_${crypto.randomUUID()}.webp`);
 
         // Write media to temp file
         fs.writeFileSync(tempInput, mediaBuffer);
@@ -175,8 +175,8 @@ async function stickercropFromBuffer(inputBuffer, isAnimated) {
     const tmpDir = path.join(process.cwd(), 'tmp');
     if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
-    const tempInput = path.join(tmpDir, `cropbuf_${Date.now()}`);
-    const tempOutput = path.join(tmpDir, `cropbuf_out_${Date.now()}.webp`);
+    const tempInput = path.join(tmpDir, `cropbuf_${crypto.randomUUID()}`);
+    const tempOutput = path.join(tmpDir, `cropbuf_out_${crypto.randomUUID()}.webp`);
 
     fs.writeFileSync(tempInput, inputBuffer);
 

@@ -1,3 +1,4 @@
+const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
 const axios = require('axios');
@@ -5,7 +6,7 @@ const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 
 function loadState() {
 	try {
-		const raw = fs.readFileSync(path.join(__dirname, '..', 'data', 'mention.json'), 'utf8');
+		const raw = fs.readFileSync(account.dataPath('mention.json'), 'utf8');
         const state = JSON.parse(raw);
         // If using the built-in default asset, treat it as no custom asset and default to text "Hi"
         if (state && typeof state.assetPath === 'string' && state.assetPath.endsWith('assets/mention_default.webp')) {
@@ -18,8 +19,12 @@ function loadState() {
 	}
 }
 
+const assetFile = (assetPath) => assetPath.startsWith('assets/')
+    ? path.join(__dirname, '..', assetPath)
+    : account.dataPath(assetPath);
+
 function saveState(state) {
-	fs.writeFileSync(path.join(__dirname, '..', 'data', 'mention.json'), JSON.stringify(state, null, 2));
+	fs.writeFileSync(account.dataPath('mention.json'), JSON.stringify(state, null, 2));
 }
 
 async function ensureDefaultSticker(state) {
@@ -117,7 +122,7 @@ async function handleMentionDetection(sock, chatId, message) {
 			await sock.sendMessage(chatId, { text: 'Hi' }, { quoted: message });
 			return;
 		}
-		const assetPath = path.join(__dirname, '..', state.assetPath);
+		const assetPath = assetFile(state.assetPath);
         // If configured asset does not exist, send plain text "Hi" as a safe default
         if (!fs.existsSync(assetPath)) {
             await sock.sendMessage(chatId, { text: 'Hi' }, { quoted: message });
@@ -151,7 +156,7 @@ async function handleMentionDetection(sock, chatId, message) {
 }
 
 async function mentionToggleCommand(sock, chatId, message, args, isOwner) {
-	if (!isOwner) return sock.sendMessage(chatId, { text: 'Only Owner or Sudo can use this command.' }, { quoted: message });
+	if (!isOwner) return sock.sendMessage(chatId, { text: 'Only the owner can use this command.' }, { quoted: message });
 	const onoff = (args || '').trim().toLowerCase();
 	if (!onoff || !['on','off'].includes(onoff)) {
 		return sock.sendMessage(chatId, { text: 'Usage: .mention on|off' }, { quoted: message });
@@ -163,7 +168,7 @@ async function mentionToggleCommand(sock, chatId, message, args, isOwner) {
 }
 
 async function setMentionCommand(sock, chatId, message, isOwner) {
-	if (!isOwner) return sock.sendMessage(chatId, { text: 'Only Owner or Sudo can use this command.' }, { quoted: message });
+	if (!isOwner) return sock.sendMessage(chatId, { text: 'Only the owner can use this command.' }, { quoted: message });
 	const ctx = message.message?.extendedTextMessage?.contextInfo;
 	const qMsg = ctx?.quotedMessage;
 	if (!qMsg) return sock.sendMessage(chatId, { text: 'Reply to a message or media (sticker/image/video/audio/document).' }, { quoted: message });
@@ -221,40 +226,19 @@ async function setMentionCommand(sock, chatId, message, isOwner) {
 	else if (type === 'text') ext = 'txt';
 
     // Remove previous custom asset(s): keep only one mention_custom.*
-    const stateBefore = loadState();
-    try {
-        const assetsDir = path.join(__dirname, '..', 'assets');
-        if (fs.existsSync(assetsDir)) {
-            const files = fs.readdirSync(assetsDir);
-            for (const f of files) {
-                if (f.startsWith('mention_custom.')) {
-                    // delete all; we'll write the new one below
-                    try { fs.unlinkSync(path.join(assetsDir, f)); } catch {}
-                }
-            }
-        }
-        // Also delete previous path if it was not under mention_custom.* and not default
-        if (stateBefore.assetPath && stateBefore.assetPath.startsWith('assets/') &&
-            !stateBefore.assetPath.endsWith('mention_default.webp')) {
-            const prevPath = path.join(__dirname, '..', stateBefore.assetPath);
-            if (fs.existsSync(prevPath)) {
-                try { fs.unlinkSync(prevPath); } catch {}
-            }
-        }
-    } catch (e) {
-        console.warn('cleanup previous assets failed:', e?.message || e);
+    for (const f of fs.readdirSync(account.current().dataDir)) {
+        if (f.startsWith('mention_custom.')) fs.rmSync(account.dataPath(f), { force: true });
     }
 
-    // Save into assets (only one file will exist afterwards)
+    // Save into the account folder
     const outName = `mention_custom.${ext}`;
-    const outPath = path.join(__dirname, '..', 'assets', outName);
-	try { fs.writeFileSync(outPath, buf); } catch (e) {
+	try { fs.writeFileSync(account.dataPath(outName), buf); } catch (e) {
 		console.error('write error', e);
 		return sock.sendMessage(chatId, { text: 'Failed to save file.' }, { quoted: message });
 	}
 
 	const state = loadState();
-	state.assetPath = path.join('assets', outName);
+	state.assetPath = outName;
 	state.type = type;
 	if (type === 'audio') state.mimetype = mimetype;
 	if (type === 'audio') state.ptt = ptt;
@@ -266,6 +250,6 @@ async function setMentionCommand(sock, chatId, message, isOwner) {
 module.exports = { handleMentionDetection, mentionToggleCommand, setMentionCommand };
 
 module.exports.commands = [
-    { name: 'mention', needsArgs: true, run: (c) => mentionToggleCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1).join(' '), c.fromMe || c.isSudo) },
-    { name: 'setmention', noArgs: true, run: (c) => setMentionCommand(c.sock, c.chatId, c.message, c.fromMe || c.isSudo) }
+    { name: 'mention', needsArgs: true, run: (c) => mentionToggleCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1).join(' '), c.isOwner) },
+    { name: 'setmention', noArgs: true, run: (c) => setMentionCommand(c.sock, c.chatId, c.message, c.isOwner) }
 ];

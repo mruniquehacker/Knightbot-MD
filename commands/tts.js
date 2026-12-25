@@ -8,7 +8,7 @@ async function ttsCommand(sock, chatId, text, message, language = 'en') {
         return;
     }
 
-    const fileName = `tts-${Date.now()}.mp3`;
+    const fileName = `tts-${crypto.randomUUID()}.mp3`;
     const filePath = path.join(__dirname, '..', 'assets', fileName);
 
     const gtts = new gTTS(text, language);

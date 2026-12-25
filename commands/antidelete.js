@@ -1,6 +1,7 @@
 // Messages supprimés (.sup), statuts supprimés (.statutsup) et sauvegarde des statuts (.statutsave).
 // Tout arrive dans la discussion du bot avec lui-même.
 // Aucun statut n'est marqué comme vu ici (jamais de readMessages).
+const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -13,9 +14,10 @@ const {
     identitiesOf, findRule, resolveTarget, isPhoneJid, digitsOf
 } = require('./viewonce');
 
-const DATA_DIR = process.env.SUP_DATA_DIR || path.join(__dirname, '..', 'data');
-const CONFIG_PATH = path.join(DATA_DIR, 'sup.json');
-const STORE_DIR = path.join(DATA_DIR, 'sup-store');
+const configPath = () => account.dataPath('sup.json');
+const storeDir = () => account.dataPath('sup-store');
+// Mémoire de chaque compte
+const memory = account.local(() => ({ indexes: {}, pending: new Map() }));
 const STATUS_JID = 'status@broadcast';
 
 const HOUR = 3600 * 1000;
@@ -27,7 +29,7 @@ const KINDS = {
 const MAX_MEDIA_BYTES = 100 * MB; // au-delà, seul le texte est gardé
 
 // ---------------------------------------------------------------------------
-// Réglages : data/sup.json
+// Réglages : sup.json du compte
 // ---------------------------------------------------------------------------
 
 const FEATURES = {
@@ -39,7 +41,7 @@ const FEATURES = {
 function loadConfig() {
     let data = {};
     try {
-        data = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+        data = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
     } catch (error) {
         if (error.code !== 'ENOENT') console.error('Réglages .sup illisibles :', error.message);
     }
@@ -54,8 +56,8 @@ function loadConfig() {
 }
 
 function saveConfig(config) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
+    fs.mkdirSync(account.current().dataDir, { recursive: true });
+    fs.writeFileSync(configPath(), JSON.stringify(config, null, 2));
 }
 
 // Priorité : règle du contact, puis règle de la discussion, puis réglage général.
@@ -72,15 +74,14 @@ async function isEnabled(sock, name, senderJids, chatJids = []) {
 // Stockage sur disque : un fichier .json par message, plus .bin pour le média
 // ---------------------------------------------------------------------------
 
-const indexes = {}; // kind -> Map(nom -> { time, size })
-
 const nameOf = (id) => crypto.createHash('sha1').update(String(id)).digest('hex');
-const fileOf = (kind, name, ext) => path.join(STORE_DIR, kind, `${name}.${ext}`);
+const fileOf = (kind, name, ext) => path.join(storeDir(), kind, `${name}.${ext}`);
 const sizeOf = (file) => { try { return fs.statSync(file).size; } catch (_) { return 0; } };
 
 function indexOf(kind) {
+    const { indexes } = memory(); // kind -> Map(nom -> { time, size })
     if (indexes[kind]) return indexes[kind];
-    const dir = path.join(STORE_DIR, kind);
+    const dir = path.join(storeDir(), kind);
     fs.mkdirSync(dir, { recursive: true });
     const index = new Map();
     for (const file of fs.readdirSync(dir)) {
@@ -145,11 +146,11 @@ function readEntry(kind, name) {
     }
 }
 
-setInterval(() => {
+setInterval(() => account.forEach(() => {
     for (const kind of Object.keys(KINDS)) {
         try { prune(kind); } catch (error) { console.error('Nettoyage .sup échoué :', error.message); }
     }
-}, 10 * 60 * 1000).unref();
+}), 10 * 60 * 1000).unref();
 
 // ---------------------------------------------------------------------------
 // Lecture du contenu d'un message
@@ -392,9 +393,8 @@ async function handleRevocation(sock, message, target) {
 
 // Les opérations sur un même message passent l'une après l'autre : une suppression
 // qui arrive pendant le téléchargement attend qu'il soit terminé.
-const pending = new Map();
-
 function inOrder(id, task) {
+    const { pending } = memory();
     const next = (pending.get(id) || Promise.resolve())
         .then(task)
         .catch((error) => console.error('Erreur .sup / statuts :', error.message))

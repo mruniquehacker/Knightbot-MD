@@ -1,18 +1,19 @@
+const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
 
-const dataFilePath = path.join(__dirname, '..', 'data', 'messageCount.json');
+const dataFilePath = () => account.dataPath('messageCount.json');
 
 function loadMessageCounts() {
-    if (fs.existsSync(dataFilePath)) {
-        const data = fs.readFileSync(dataFilePath);
+    if (fs.existsSync(dataFilePath())) {
+        const data = fs.readFileSync(dataFilePath());
         return JSON.parse(data);
     }
     return {};
 }
 
 function saveMessageCounts(messageCounts) {
-    fs.writeFileSync(dataFilePath, JSON.stringify(messageCounts, null, 2));
+    fs.writeFileSync(dataFilePath(), JSON.stringify(messageCounts, null, 2));
 }
 
 function incrementMessageCount(groupId, userId) {

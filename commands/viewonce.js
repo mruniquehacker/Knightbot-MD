@@ -1,3 +1,4 @@
+const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
@@ -12,18 +13,21 @@ const nameSearch = require('../lib/nameSearch');
 //   - la date et l'heure (GMT+0)
 // ---------------------------------------------------------------------------
 
-const unavailableNoticeSent = new Set();
-const inFlightIds = new Set();
-const groupNameCache = new Map();
+// Mémoire de chaque compte : deux comptes d'un même groupe reçoivent les mêmes identifiants
+const memory = account.local(() => ({
+    unavailableNoticeSent: new Set(),
+    inFlightIds: new Set(),
+    groupNameCache: new Map(),
+    resendRequested: new Set(), // vues uniques pour lesquelles on a demandé un renvoi au téléphone
+    recoveredIds: new Set(),    // vues uniques dont le média a bien été reçu
+    pendingChoices: new Map()   // par commande : liste proposée quand un nom correspond à plusieurs cibles
+}));
 const GROUP_CACHE_MS = 10 * 60 * 1000;
-
-const resendRequested = new Set(); // vues uniques pour lesquelles on a demandé un renvoi au téléphone
-const recoveredIds = new Set();    // vues uniques dont le média a bien été reçu
 const RESEND_WAIT_MS = 15000;      // attente de la réponse du téléphone avant d'avertir
 
 const TYPE_LABELS = { image: 'photo', video: 'vidéo', audio: 'vocal' };
 
-const CONFIG_PATH = path.join(__dirname, '..', 'data', 'viewonce.json');
+const configPath = () => account.dataPath('viewonce.json');
 
 // Ajoute à un Set en limitant sa taille (les plus anciens sont oubliés)
 function remember(set, value, max = 500) {
@@ -38,6 +42,7 @@ function getOwnerJid(sock) {
 }
 
 async function notifyOwnerOnce(sock, messageId, text) {
+    const { unavailableNoticeSent } = memory();
     if (!messageId || unavailableNoticeSent.has(messageId)) return;
     const ownerJid = getOwnerJid(sock);
     if (!ownerJid) return console.error('Impossible de prévenir le propriétaire : JID du bot introuvable.');
@@ -99,6 +104,7 @@ async function resolvePhone(sock, key, isGroup) {
 }
 
 async function getGroupName(sock, groupJid) {
+    const { groupNameCache } = memory();
     const cached = groupNameCache.get(groupJid);
     if (cached && Date.now() - cached.at < GROUP_CACHE_MS) return cached.name;
     try {
@@ -158,14 +164,14 @@ function extractViewOnceMedia(rawMessage) {
 }
 
 // --- Réglages (.vv on / off) -------------------------------------------------
-// data/viewonce.json : { enabled: true, rules: [{ scope, ids, on, label }] }
+// viewonce.json du compte : { enabled: true, rules: [{ scope, ids, on, label }] }
 //   scope 'contact' = un numéro (coupé ou activé partout)
 //   scope 'chat'    = une discussion ou un groupe (commande "ici")
 // Priorité : règle du contact, puis règle de la discussion, puis réglage général.
 
 function loadConfig() {
     try {
-        const data = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+        const data = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
         return { enabled: data.enabled !== false, rules: Array.isArray(data.rules) ? data.rules : [] };
     } catch (error) {
         if (error.code !== 'ENOENT') console.error('Réglages vue unique illisibles :', error.message);
@@ -174,8 +180,8 @@ function loadConfig() {
 }
 
 function saveConfig(config) {
-    fs.mkdirSync(path.dirname(CONFIG_PATH), { recursive: true });
-    fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
+    fs.mkdirSync(path.dirname(configPath()), { recursive: true });
+    fs.writeFileSync(configPath(), JSON.stringify(config, null, 2));
 }
 
 // Retire le numéro d'appareil : 228..:12@s.whatsapp.net -> 228..@s.whatsapp.net
@@ -246,7 +252,6 @@ function describeSettings(config) {
     return lines.join('\n');
 }
 
-const pendingChoices = new Map(); // par commande : liste proposée quand un nom correspond à plusieurs cibles
 const CHOICE_MS = 5 * 60 * 1000;
 
 const contactPhone = (ids) => {
@@ -319,6 +324,7 @@ async function resolveTarget(sock, message, target, action, { command = '.vv', p
     }
 
     // ".vv off 2" : choix dans la dernière liste proposée
+    const { pendingChoices } = memory();
     const choices = pendingChoices.get(command);
     if (/^\d{1,2}$/.test(target) && choices && Date.now() - choices.at < CHOICE_MS) {
         return choices.targets[Number(target) - 1] || { error: 'Ce numéro n\'est pas dans la liste.' };
@@ -411,6 +417,7 @@ async function handleAutoViewOnce(sock, message) {
 
     const media = extractViewOnceMedia(message.message);
     if (!media && !message.key.isViewOnce) return;
+    const { resendRequested, recoveredIds, inFlightIds } = memory();
 
     // Coupé par .vv off (général, numéro ou discussion) : on ne fait rien
     if (!(await isAutoEnabled(sock, message))) return;

@@ -1,9 +1,10 @@
+const account = require('../lib/account');
 const axios = require('axios');
 
-let triviaGames = {};
+const gamesOf = account.local(() => ({})); // parties en cours, par compte
 
 async function startTrivia(sock, chatId) {
-    if (triviaGames[chatId]) {
+    if (gamesOf()[chatId]) {
         sock.sendMessage(chatId, { text: 'A trivia game is already in progress!' });
         return;
     }
@@ -12,14 +13,14 @@ async function startTrivia(sock, chatId) {
         const response = await axios.get('https://opentdb.com/api.php?amount=1&type=multiple');
         const questionData = response.data.results[0];
 
-        triviaGames[chatId] = {
+        gamesOf()[chatId] = {
             question: questionData.question,
             correctAnswer: questionData.correct_answer,
             options: [...questionData.incorrect_answers, questionData.correct_answer].sort(),
         };
 
         sock.sendMessage(chatId, {
-            text: `Trivia Time!\n\nQuestion: ${triviaGames[chatId].question}\nOptions:\n${triviaGames[chatId].options.join('\n')}`
+            text: `Trivia Time!\n\nQuestion: ${gamesOf()[chatId].question}\nOptions:\n${gamesOf()[chatId].options.join('\n')}`
         });
     } catch (error) {
         sock.sendMessage(chatId, { text: 'Error fetching trivia question. Try again later.' });
@@ -27,12 +28,12 @@ async function startTrivia(sock, chatId) {
 }
 
 function answerTrivia(sock, chatId, answer) {
-    if (!triviaGames[chatId]) {
+    if (!gamesOf()[chatId]) {
         sock.sendMessage(chatId, { text: 'No trivia game is in progress.' });
         return;
     }
 
-    const game = triviaGames[chatId];
+    const game = gamesOf()[chatId];
 
     if (answer.toLowerCase() === game.correctAnswer.toLowerCase()) {
         sock.sendMessage(chatId, { text: `Correct! The answer is ${game.correctAnswer}` });
@@ -40,7 +41,7 @@ function answerTrivia(sock, chatId, answer) {
         sock.sendMessage(chatId, { text: `Wrong! The correct answer was ${game.correctAnswer}` });
     }
 
-    delete triviaGames[chatId];
+    delete gamesOf()[chatId];
 }
 
 module.exports = { startTrivia, answerTrivia };

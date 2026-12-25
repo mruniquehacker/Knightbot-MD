@@ -1,9 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const isOwnerOrSudo = require('../lib/isOwner');
+const isAccountOwner = require('../lib/isOwner');
 
 // Function to clear a single directory
-function clearDirectory(dirPath) {
+function clearDirectory(dirPath, minAgeMs = 0) {
     try {
         if (!fs.existsSync(dirPath)) {
             return { success: false, message: `Directory does not exist: ${dirPath}` };
@@ -14,6 +14,7 @@ function clearDirectory(dirPath) {
             try {
                 const filePath = path.join(dirPath, file);
                 const stat = fs.lstatSync(filePath);
+                if (Date.now() - stat.mtimeMs < minAgeMs) continue;
                 if (stat.isDirectory()) {
                     fs.rmSync(filePath, { recursive: true, force: true });
                 } else {
@@ -33,12 +34,12 @@ function clearDirectory(dirPath) {
 }
 
 // Function to clear both tmp and temp directories
-async function clearTmpDirectory() {
+async function clearTmpDirectory(minAgeMs = 0) {
     const tmpDir = path.join(process.cwd(), 'tmp');
     const tempDir = path.join(process.cwd(), 'temp');
     const results = [];
-    results.push(clearDirectory(tmpDir));
-    results.push(clearDirectory(tempDir));
+    results.push(clearDirectory(tmpDir, minAgeMs));
+    results.push(clearDirectory(tempDir, minAgeMs));
     // Combine results
     const success = results.every(r => r.success);
     const totalDeleted = results.reduce((sum, r) => sum + (r.count || 0), 0);
@@ -50,7 +51,7 @@ async function clearTmpDirectory() {
 async function clearTmpCommand(sock, chatId, msg) {
     try {
         const senderId = msg.key.participant || msg.key.remoteJid;
-        const isOwner = await isOwnerOrSudo(senderId, sock, chatId);
+        const isOwner = await isAccountOwner(senderId, sock, chatId);
         
         if (!msg.key.fromMe && !isOwner) {
             await sock.sendMessage(chatId, { 
@@ -79,10 +80,13 @@ async function clearTmpCommand(sock, chatId, msg) {
     }
 }
 
+// Le nettoyage automatique laisse les fichiers récents : un autre compte peut s'en servir
+const AUTO_CLEAR_AGE_MS = 60 * 60 * 1000;
+
 // Start automatic clearing every 6 hours
 function startAutoClear() {
     // Run immediately on startup
-    clearTmpDirectory().then(result => {
+    clearTmpDirectory(AUTO_CLEAR_AGE_MS).then(result => {
         if (!result.success) {
             console.error(`[Auto Clear] ${result.message}`);
         }
@@ -91,7 +95,7 @@ function startAutoClear() {
 
     // Set interval for every 6 hours
     setInterval(async () => {
-        const result = await clearTmpDirectory();
+        const result = await clearTmpDirectory(AUTO_CLEAR_AGE_MS);
         if (!result.success) {
             console.error(`[Auto Clear] ${result.message}`);
         }
@@ -105,5 +109,5 @@ startAutoClear();
 module.exports = clearTmpCommand;
 
 module.exports.commands = [
-    { name: 'cleartmp', noArgs: true, access: 'owner', run: (c) => clearTmpCommand(c.sock, c.chatId, c.message) }
+    { name: 'cleartmp', noArgs: true, access: 'server', run: (c) => clearTmpCommand(c.sock, c.chatId, c.message) }
 ];

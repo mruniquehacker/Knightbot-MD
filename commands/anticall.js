@@ -1,11 +1,12 @@
+const account = require('../lib/account');
 const fs = require('fs');
 
-const ANTICALL_PATH = './data/anticall.json';
+const anticallPath = () => account.dataPath('anticall.json');
 
 function readState() {
     try {
-        if (!fs.existsSync(ANTICALL_PATH)) return { enabled: false };
-        const raw = fs.readFileSync(ANTICALL_PATH, 'utf8');
+        if (!fs.existsSync(anticallPath())) return { enabled: false };
+        const raw = fs.readFileSync(anticallPath(), 'utf8');
         const data = JSON.parse(raw || '{}');
         return { enabled: !!data.enabled };
     } catch {
@@ -15,8 +16,7 @@ function readState() {
 
 function writeState(enabled) {
     try {
-        if (!fs.existsSync('./data')) fs.mkdirSync('./data', { recursive: true });
-        fs.writeFileSync(ANTICALL_PATH, JSON.stringify({ enabled: !!enabled }, null, 2));
+        fs.writeFileSync(anticallPath(), JSON.stringify({ enabled: !!enabled }, null, 2));
     } catch {}
 }
 
@@ -43,7 +43,7 @@ module.exports = { anticallCommand, readState };
 
 module.exports.commands = [
     { name: 'anticall', run: (c) => {
-        if (!c.isOwner) return c.sock.sendMessage(c.chatId, { text: 'Only owner/sudo can use anticall.' }, { quoted: c.message });
+        if (!c.isOwner) return c.sock.sendMessage(c.chatId, { text: 'Only the owner can use anticall.' }, { quoted: c.message });
         return anticallCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1).join(' '));
     } }
 ];

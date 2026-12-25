@@ -1,22 +1,15 @@
+const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
-const isOwnerOrSudo = require('../lib/isOwner');
+const isAccountOwner = require('../lib/isOwner');
 
-// Path to store auto status configuration
-const configPath = path.join(__dirname, '../data/autoStatus.json');
-
-// Initialize config file if it doesn't exist
-if (!fs.existsSync(configPath)) {
-    fs.writeFileSync(configPath, JSON.stringify({ 
-        enabled: false, 
-        reactOn: false 
-    }));
-}
+// Path to store auto status configuration (créé avec le compte)
+const configPath = () => account.dataPath('autoStatus.json');
 
 async function autoStatusCommand(sock, chatId, msg, args) {
     try {
         const senderId = msg.key.participant || msg.key.remoteJid;
-        const isOwner = await isOwnerOrSudo(senderId, sock, chatId);
+        const isOwner = await isAccountOwner(senderId, sock, chatId);
         
         if (!msg.key.fromMe && !isOwner) {
             await sock.sendMessage(chatId, { 
@@ -26,7 +19,7 @@ async function autoStatusCommand(sock, chatId, msg, args) {
         }
 
         // Read current config
-        let config = JSON.parse(fs.readFileSync(configPath));
+        let config = JSON.parse(fs.readFileSync(configPath()));
 
         // If no arguments, show current status
         if (!args || args.length === 0) {
@@ -43,13 +36,13 @@ async function autoStatusCommand(sock, chatId, msg, args) {
         
         if (command === 'on') {
             config.enabled = true;
-            fs.writeFileSync(configPath, JSON.stringify(config));
+            fs.writeFileSync(configPath(), JSON.stringify(config));
             await sock.sendMessage(chatId, { 
                 text: '✅ Auto status view has been enabled!\nBot will now automatically view all contact statuses.'
             });
         } else if (command === 'off') {
             config.enabled = false;
-            fs.writeFileSync(configPath, JSON.stringify(config));
+            fs.writeFileSync(configPath(), JSON.stringify(config));
             await sock.sendMessage(chatId, { 
                 text: '❌ Auto status view has been disabled!\nBot will no longer automatically view statuses.'
             });
@@ -65,13 +58,13 @@ async function autoStatusCommand(sock, chatId, msg, args) {
             const reactCommand = args[1].toLowerCase();
             if (reactCommand === 'on') {
                 config.reactOn = true;
-                fs.writeFileSync(configPath, JSON.stringify(config));
+                fs.writeFileSync(configPath(), JSON.stringify(config));
                 await sock.sendMessage(chatId, { 
                     text: '💫 Status reactions have been enabled!\nBot will now react to status updates.'
                 });
             } else if (reactCommand === 'off') {
                 config.reactOn = false;
-                fs.writeFileSync(configPath, JSON.stringify(config));
+                fs.writeFileSync(configPath(), JSON.stringify(config));
                 await sock.sendMessage(chatId, { 
                     text: '❌ Status reactions have been disabled!\nBot will no longer react to status updates.'
                 });
@@ -97,7 +90,7 @@ async function autoStatusCommand(sock, chatId, msg, args) {
 // Function to check if auto status is enabled
 function isAutoStatusEnabled() {
     try {
-        const config = JSON.parse(fs.readFileSync(configPath));
+        const config = JSON.parse(fs.readFileSync(configPath()));
         return config.enabled;
     } catch (error) {
         console.error('Error checking auto status config:', error);
@@ -108,7 +101,7 @@ function isAutoStatusEnabled() {
 // Function to check if status reactions are enabled
 function isStatusReactionEnabled() {
     try {
-        const config = JSON.parse(fs.readFileSync(configPath));
+        const config = JSON.parse(fs.readFileSync(configPath()));
         return config.reactOn;
     } catch (error) {
         console.error('Error checking status reaction config:', error);

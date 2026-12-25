@@ -1,405 +1,146 @@
 /**
- * Knight Bot - A WhatsApp Bot
+ * MawuLabs Bot
  * Copyright (c) 2024 Professor
- * 
+ *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the MIT License.
- * 
+ *
  * Credits:
  * - Baileys Library by @adiwajshing
  * - Pair Code implementation inspired by TechGod143 & DGXEON
  */
-require('./settings')
-const { Boom } = require('@hapi/boom')
-const fs = require('fs')
-const chalk = require('chalk')
-const FileType = require('file-type')
-const path = require('path')
-const axios = require('axios')
-const { handleMessages, handleGroupParticipantUpdate, handleStatus } = require('./main');
-const PhoneNumber = require('awesome-phonenumber')
-const { imageToWebp, videoToWebp, writeExifImg, writeExifVid } = require('./lib/exif')
-const { smsg, isUrl, generateMessageTag, getBuffer, getSizeMedia, fetch, await, sleep, reSize } = require('./lib/myfunc')
-const {
-    default: makeWASocket,
-    useMultiFileAuthState,
-    DisconnectReason,
-    fetchLatestBaileysVersion,
-    generateForwardMessageContent,
-    prepareWAMessageMedia,
-    generateWAMessageFromContent,
-    generateMessageID,
-    downloadContentFromMessage,
-    jidDecode,
-    proto,
-    jidNormalizedUser,
-    makeCacheableSignalKeyStore,
-    delay,
-    Browsers
-} = require("@whiskeysockets/baileys")
-const NodeCache = require("node-cache")
-// Using a lightweight persisted store instead of makeInMemoryStore (compat across versions)
-const pino = require("pino")
-const readline = require("readline")
-const { parsePhoneNumber } = require("libphonenumber-js")
-const { PHONENUMBER_MCC } = require('@whiskeysockets/baileys/lib/Utils/generics')
-const { rmSync, existsSync } = require('fs')
-const { join } = require('path')
+// Superviseur : répartit les comptes entre des processus et les relance s'ils tombent.
+//   node index.js                        démarre tous les comptes
+//   node index.js --add 22890000000      ajoute un compte et le relie (QR code)
+//   node index.js --pairing-code         liaison par code à 8 caractères au lieu du QR code
+const fs = require('fs');
+const path = require('path');
+const readline = require('readline');
+const { fork } = require('child_process');
+const PhoneNumber = require('awesome-phonenumber');
+const settings = require('./settings');
+const account = require('./lib/account');
 
-// Import lightweight store
-const store = require('./lib/lightweight_store')
+const PER_PROCESS = Number(process.env.ACCOUNTS_PER_PROCESS) || 25;
+const START_DELAY_MS = Number(process.env.START_DELAY_MS ?? 3000);
+const lockFile = () => path.join(account.root(), '.lock');
 
-// Initialize store
-store.readFromFile()
-const settings = require('./settings')
-setInterval(() => store.writeToFile(), settings.storeWriteInterval || 10000)
+function fail(message) {
+    console.error(message);
+    process.exit(1);
+}
 
-// Memory optimization - Force garbage collection if available
-setInterval(() => {
-    if (global.gc) {
-        global.gc()
-        console.log('🧹 Garbage collection completed')
+function parseNumber(text) {
+    const number = String(text || '').replace(/[\s()+.-]/g, '');
+    const wellFormed = /^\d{8,15}$/.test(number);
+    // un compte déjà enregistré n'est pas revalidé
+    if (!wellFormed || (!account.info(number) && !PhoneNumber('+' + number).isValid())) {
+        fail(`Numéro invalide : « ${text} ». Donne l'indicatif puis le numéro, par exemple 22890123456.`);
     }
-}, 60_000) // every 1 minute
+    return number;
+}
 
-// Memory monitoring. RSS can exceed 400 MB during normal startup, so report
-// high usage without killing the bot and triggering an endless restart loop.
-const memoryWarningMb = Number(process.env.MEMORY_WARNING_MB) || 400
-let memoryWarningActive = false
-setInterval(() => {
-    const used = process.memoryUsage().rss / 1024 / 1024
-    if (used > memoryWarningMb && !memoryWarningActive) {
-        console.warn(`RAM usage is high (${Math.round(used)} MB; warning threshold ${memoryWarningMb} MB).`)
-        memoryWarningActive = true
-    } else if (used <= memoryWarningMb) {
-        memoryWarningActive = false
+const ask = (text) => new Promise((resolve) => {
+    if (!process.stdin.isTTY) return resolve('');
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    rl.question(text, (answer) => { rl.close(); resolve(answer.trim()); });
+});
+
+// Deux bots sur les mêmes sessions se déconnecteraient l'un l'autre
+function lock() {
+    fs.mkdirSync(account.root(), { recursive: true });
+    try {
+        const pid = Number(fs.readFileSync(lockFile(), 'utf8'));
+        if (pid && pid !== process.pid) {
+            process.kill(pid, 0); // lève une erreur si ce processus n'existe plus
+            fail(`Le bot tourne déjà (processus ${pid}). Arrête-le d'abord.`);
+        }
+    } catch (error) {
+        if (!['ENOENT', 'ESRCH'].includes(error.code)) throw error;
     }
-}, 30_000) // check every 30 seconds
+    fs.writeFileSync(lockFile(), String(process.pid));
+    process.on('exit', () => { try { fs.rmSync(lockFile(), { force: true }); } catch (_) { } });
+}
 
-global.botname = settings.botName
-global.themeemoji = "•"
-// Par défaut : liaison par QR code (affiché dans le terminal).
-// Pour lier par code à 8 caractères : node index.js --pairing-code
-const pairingCode = process.argv.includes("--pairing-code")
-const useMobile = process.argv.includes("--mobile")
-
-// Only create readline interface if we're in an interactive environment
-const rl = process.stdin.isTTY ? readline.createInterface({ input: process.stdin, output: process.stdout }) : null
-const question = (text) => {
-    if (rl) {
-        return new Promise((resolve) => rl.question(text, resolve))
-    } else {
-        // In non-interactive environment, use ownerNumber from settings
-        return Promise.resolve(settings.ownerNumber)
+// Un compte déconnecté ou mal relié repart d'une session neuve ; l'ancienne est conservée
+function setAside(number) {
+    const suffix = `.ancienne-${Date.now()}`;
+    for (const file of ['session.db', 'session.db-wal', 'session.db-shm']) {
+        const full = path.join(account.dirOf(number), file);
+        if (fs.existsSync(full)) fs.renameSync(full, full.replace('session.db', `session.db${suffix}`));
     }
 }
 
+async function prepareAccounts() {
+    const args = process.argv.slice(2);
+    const addAt = args.indexOf('--add');
+    const toAdd = addAt >= 0 ? parseNumber(args[addAt + 1]) : null;
 
-async function startXeonBotInc() {
-    try {
-        let { version, isLatest } = await fetchLatestBaileysVersion()
-        const { state, saveCreds } = await useMultiFileAuthState(`./session`)
-        const msgRetryCounterCache = new NodeCache()
+    if (!account.list().length) {
+        if (fs.existsSync(path.join(__dirname, 'session', 'creds.json')) && !process.env.ACCOUNTS_DIR) {
+            fail('Une session existe déjà dans session/. Copie-la d\'abord dans accounts/ : node migrer.js');
+        }
+        const number = toAdd || parseNumber(await ask(`Numéro WhatsApp du bot [${settings.ownerNumber}] : `) || settings.ownerNumber);
+        account.prepare(number, { main: true });
+    } else if (toAdd) {
+        if (account.info(toAdd)?.disabled) {
+            setAside(toAdd);
+            account.saveInfo(toAdd, { disabled: null });
+        }
+        account.prepare(toAdd);
+    }
+    return { linkNumber: toAdd, pairingCode: args.includes('--pairing-code') };
+}
 
-        const XeonBotInc = makeWASocket({
-            version,
-            logger: pino({ level: 'silent' }),
-            printQRInTerminal: !pairingCode,
-            // WhatsApp currently withholds view-once media from web-class companions.
-            // Le profil navigateur (Ubuntu/Chrome) n'est utilisé que pour la toute première
-            // liaison par code de pairage (WhatsApp refuse ce code avec le profil Android).
-            // Une fois le compte enregistré (session existante), on repasse toujours au
-            // profil Android, même si le bot a été lancé avec --pairing-code ce jour-là.
-            browser: (pairingCode && !state.creds.registered) ? Browsers.ubuntu('Chrome') : Browsers.android('17'),
-            auth: {
-                creds: state.creds,
-                keys: makeCacheableSignalKeyStore(state.keys, pino({ level: "fatal" }).child({ level: "fatal" }))
-            },
-            markOnlineOnConnect: true,
-            generateHighQualityLinkPreview: true,
-            syncFullHistory: false,
-            getMessage: async (key) => {
-                let jid = jidNormalizedUser(key.remoteJid)
-                let msg = await store.loadMessage(jid, key.id)
-                return msg?.message || ""
-            },
-            msgRetryCounterCache,
-            defaultQueryTimeoutMs: 60000,
-            connectTimeoutMs: 60000,
-            keepAliveIntervalMs: 10000
-        })
+async function main() {
+    process.chdir(__dirname);
+    lock();
+    const { linkNumber, pairingCode } = await prepareAccounts();
 
-        // Save credentials when they update
-        XeonBotInc.ev.on('creds.update', saveCreds)
+    const numbers = account.list().filter((number) => {
+        const { disabled } = account.info(number);
+        if (disabled) console.log(`[${number}] désactivé (${disabled}) : ignoré.`);
+        return !disabled;
+    });
+    if (!numbers.length) fail('Aucun compte actif. Ajoute-en un : node index.js --add <numéro>');
 
-    store.bind(XeonBotInc.ev)
-    // Noms des contacts enregistrés, pour ".vv off <nom>"
-    require('./lib/nameSearch').bind(XeonBotInc.ev)
+    const workers = new Set();
+    let stopping = false;
 
-    // Messages supprimés et statuts : écouteur à part, pour voir tous les messages,
-    // statuts compris, même en mode privé
-    const antidelete = require('./commands/antidelete')
-    XeonBotInc.ev.on('messages.upsert', update => antidelete.handleUpsert(XeonBotInc, update))
-
-    // Confidentialité de mes statuts, nécessaire à .repost
-    const repost = require('./commands/repost')
-    XeonBotInc.ev.on('settings.update', update => repost.handleSettingsUpdate(XeonBotInc, update))
-
-    // Message handling
-    XeonBotInc.ev.on('messages.upsert', async chatUpdate => {
-        try {
-            const mek = chatUpdate.messages[0]
-            if (!mek.message && !mek.key?.isViewOnce) return
-            mek.message = (mek.message && Object.keys(mek.message)[0] === 'ephemeralMessage') ? mek.message.ephemeralMessage.message : mek.message
-            if (mek.key && mek.key.remoteJid === 'status@broadcast') {
-                await handleStatus(XeonBotInc, chatUpdate);
+    function launch(shard, delayMs, failures = 0) {
+        const options = JSON.stringify({ numbers: shard, linkNumber, pairingCode, delayMs });
+        const child = fork(path.join(__dirname, 'worker.js'), [options], { cwd: __dirname });
+        const startedAt = Date.now();
+        workers.add(child);
+        child.on('exit', (code, signal) => {
+            workers.delete(child);
+            if (stopping || code === 0) {
+                if (!workers.size && !restarts) process.exit(0);
                 return;
             }
-            // In private mode, only block non-group messages (allow groups for moderation)
-            // Note: XeonBotInc.public is not synced, so we check mode in main.js instead
-            // This check is kept for backward compatibility but mainly blocks DMs
-            if (!XeonBotInc.public && !mek.key.fromMe && chatUpdate.type === 'notify') {
-                const isGroup = mek.key?.remoteJid?.endsWith('@g.us')
-                if (!isGroup) return // Block DMs in private mode, but allow group messages
-            }
-            if (mek.key.id.startsWith('BAE5') && mek.key.id.length === 16) return
+            // plantage : ce processus seul est relancé, de plus en plus lentement
+            const next = Date.now() - startedAt > 10 * 60 * 1000 ? 1 : failures + 1;
+            const wait = Math.min(5 * 60 * 1000, 1000 * 2 ** next);
+            console.error(`Processus arrêté (${signal || code}). Relance dans ${wait / 1000} s.`);
+            restarts++;
+            setTimeout(() => { restarts--; launch(shard, 0, next); }, wait);
+        });
+    }
+    let restarts = 0;
 
-            // Clear message retry cache to prevent memory bloat
-            if (XeonBotInc?.msgRetryCounterCache) {
-                XeonBotInc.msgRetryCounterCache.clear()
-            }
-
-            try {
-                await handleMessages(XeonBotInc, chatUpdate, true)
-            } catch (err) {
-                console.error("Error in handleMessages:", err)
-                // Only try to send error message if we have a valid chatId
-                if (mek.key && mek.key.remoteJid) {
-                    await XeonBotInc.sendMessage(mek.key.remoteJid, {
-                        text: '❌ An error occurred while processing your message.'
-                    }).catch(console.error);
-                }
-            }
-        } catch (err) {
-            console.error("Error in messages.upsert:", err)
-        }
-    })
-
-    // Add these event handlers for better functionality
-    XeonBotInc.decodeJid = (jid) => {
-        if (!jid) return jid
-        if (/:\d+@/gi.test(jid)) {
-            let decode = jidDecode(jid) || {}
-            return decode.user && decode.server && decode.user + '@' + decode.server || jid
-        } else return jid
+    for (let i = 0; i < numbers.length; i += PER_PROCESS) {
+        // les processus démarrent l'un après l'autre, pas tous ensemble
+        launch(numbers.slice(i, i + PER_PROCESS), i * START_DELAY_MS);
     }
 
-    XeonBotInc.ev.on('contacts.update', update => {
-        for (let contact of update) {
-            let id = XeonBotInc.decodeJid(contact.id)
-            if (store && store.contacts) store.contacts[id] = { id, name: contact.notify }
-        }
-    })
-
-    XeonBotInc.getName = (jid, withoutContact = false) => {
-        id = XeonBotInc.decodeJid(jid)
-        withoutContact = XeonBotInc.withoutContact || withoutContact
-        let v
-        if (id.endsWith("@g.us")) return new Promise(async (resolve) => {
-            v = store.contacts[id] || {}
-            if (!(v.name || v.subject)) v = XeonBotInc.groupMetadata(id) || {}
-            resolve(v.name || v.subject || PhoneNumber('+' + id.replace('@s.whatsapp.net', '')).getNumber('international'))
-        })
-        else v = id === '0@s.whatsapp.net' ? {
-            id,
-            name: 'WhatsApp'
-        } : id === XeonBotInc.decodeJid(XeonBotInc.user.id) ?
-            XeonBotInc.user :
-            (store.contacts[id] || {})
-        return (withoutContact ? '' : v.name) || v.subject || v.verifiedName || PhoneNumber('+' + jid.replace('@s.whatsapp.net', '')).getNumber('international')
-    }
-
-    XeonBotInc.public = true
-
-    XeonBotInc.serializeM = (m) => smsg(XeonBotInc, m, store)
-
-    // Handle pairing code
-    if (pairingCode && !XeonBotInc.authState.creds.registered) {
-        if (useMobile) throw new Error('Cannot use pairing code with mobile api')
-
-        let phoneNumber
-        if (!!global.phoneNumber) {
-            phoneNumber = global.phoneNumber
-        } else {
-            phoneNumber = await question(chalk.bgBlack(chalk.greenBright(`Please type your WhatsApp number 😍\nFormat: 6281376552730 (without + or spaces) : `)))
-        }
-
-        // Clean the phone number - remove any non-digit characters
-        phoneNumber = phoneNumber.replace(/[^0-9]/g, '')
-
-        // Validate the phone number using awesome-phonenumber
-        const pn = require('awesome-phonenumber');
-        if (!pn('+' + phoneNumber).isValid()) {
-            console.log(chalk.red('Invalid phone number. Please enter your full international number (e.g., 15551234567 for US, 447911123456 for UK, etc.) without + or spaces.'));
-            process.exit(1);
-        }
-
-        setTimeout(async () => {
-            try {
-                let code = await XeonBotInc.requestPairingCode(phoneNumber)
-                code = code?.match(/.{1,4}/g)?.join("-") || code
-                console.log(chalk.black(chalk.bgGreen(`Your Pairing Code : `)), chalk.black(chalk.white(code)))
-                console.log(chalk.yellow(`\nPlease enter this code in your WhatsApp app:\n1. Open WhatsApp\n2. Go to Settings > Linked Devices\n3. Tap "Link a Device"\n4. Enter the code shown above`))
-            } catch (error) {
-                console.error('Error requesting pairing code:', error)
-                console.log(chalk.red('Failed to get pairing code. Please check your phone number and try again.'))
-            }
-        }, 3000)
-    }
-
-    // Connection handling
-    XeonBotInc.ev.on('connection.update', async (s) => {
-        const { connection, lastDisconnect, qr } = s
-        
-        if (qr && !pairingCode) {
-            console.log(chalk.yellow('📱 Scanne ce QR code : WhatsApp > Appareils connectés > Associer un appareil'))
-            require('qrcode-terminal').generate(qr, { small: true })
-        }
-        
-        if (connection === 'connecting') {
-            console.log(chalk.yellow('🔄 Connecting to WhatsApp...'))
-        }
-        
-        if (connection == "open") {
-            console.log(chalk.magenta(` `))
-            console.log(chalk.yellow(`🌿Connected to => ` + JSON.stringify(XeonBotInc.user, null, 2)))
-
-            try {
-                const botNumber = XeonBotInc.user.id.split(':')[0] + '@s.whatsapp.net';
-                await XeonBotInc.sendMessage(botNumber, {
-                    text: `🤖 Bot Connected Successfully!\n\n⏰ Time: ${new Date().toLocaleString()}\n✅ Status: Online and Ready!\n\n👥 Groupe : ${settings.groupLink}`
-                });
-            } catch (error) {
-                console.error('Error sending connection message:', error.message)
-            }
-
-            await delay(1999)
-            console.log(chalk.yellow(`\n\n                  ${chalk.bold.blue(`[ ${global.botname} ]`)}\n\n`))
-            console.log(chalk.cyan(`< ================================================== >`))
-            console.log(chalk.magenta(`\n${global.themeemoji || '•'} OWNER: ${settings.botOwner}`))
-            console.log(chalk.magenta(`${global.themeemoji || '•'} WA NUMBER: ${settings.ownerNumber}`))
-            console.log(chalk.magenta(`${global.themeemoji || '•'} GROUPE: ${settings.groupLink}`))
-            console.log(chalk.green(`${global.themeemoji || '•'} 🤖 Bot Connected Successfully! ✅`))
-            console.log(chalk.blue(`Bot Version: ${settings.version}`))
-        }
-        
-        if (connection === 'close') {
-            const shouldReconnect = (lastDisconnect?.error)?.output?.statusCode !== DisconnectReason.loggedOut
-            const statusCode = lastDisconnect?.error?.output?.statusCode
-            
-            console.log(chalk.red(`Connection closed due to ${lastDisconnect?.error}, reconnecting ${shouldReconnect}`))
-            
-            if (statusCode === DisconnectReason.loggedOut || statusCode === 401) {
-                try {
-                    rmSync('./session', { recursive: true, force: true })
-                    console.log(chalk.yellow('Session folder deleted. Please re-authenticate.'))
-                } catch (error) {
-                    console.error('Error deleting session:', error)
-                }
-                console.log(chalk.red('Session logged out. Please re-authenticate.'))
-            }
-            
-            if (shouldReconnect) {
-                console.log(chalk.yellow('Reconnecting...'))
-                await delay(5000)
-                startXeonBotInc()
-            }
-        }
-    })
-
-    // Track recently-notified callers to avoid spamming messages
-    const antiCallNotified = new Set();
-
-    // Anticall handler: block callers when enabled
-    XeonBotInc.ev.on('call', async (calls) => {
-        try {
-            const { readState: readAnticallState } = require('./commands/anticall');
-            const state = readAnticallState();
-            if (!state.enabled) return;
-            for (const call of calls) {
-                const callerJid = call.from || call.peerJid || call.chatId;
-                if (!callerJid) continue;
-                try {
-                    // First: attempt to reject the call if supported
-                    try {
-                        if (typeof XeonBotInc.rejectCall === 'function' && call.id) {
-                            await XeonBotInc.rejectCall(call.id, callerJid);
-                        } else if (typeof XeonBotInc.sendCallOfferAck === 'function' && call.id) {
-                            await XeonBotInc.sendCallOfferAck(call.id, callerJid, 'reject');
-                        }
-                    } catch {}
-
-                    // Notify the caller only once within a short window
-                    if (!antiCallNotified.has(callerJid)) {
-                        antiCallNotified.add(callerJid);
-                        setTimeout(() => antiCallNotified.delete(callerJid), 60000);
-                        await XeonBotInc.sendMessage(callerJid, { text: '📵 Anticall is enabled. Your call was rejected and you will be blocked.' });
-                    }
-                } catch {}
-                // Then: block after a short delay to ensure rejection and message are processed
-                setTimeout(async () => {
-                    try { await XeonBotInc.updateBlockStatus(callerJid, 'block'); } catch {}
-                }, 800);
-            }
-        } catch (e) {
-            // ignore
-        }
-    });
-
-    XeonBotInc.ev.on('group-participants.update', async (update) => {
-        await handleGroupParticipantUpdate(XeonBotInc, update);
-    });
-
-    XeonBotInc.ev.on('messages.upsert', async (m) => {
-        if (m.messages[0].key && m.messages[0].key.remoteJid === 'status@broadcast') {
-            await handleStatus(XeonBotInc, m);
-        }
-    });
-
-    XeonBotInc.ev.on('status.update', async (status) => {
-        await handleStatus(XeonBotInc, status);
-    });
-
-    XeonBotInc.ev.on('messages.reaction', async (status) => {
-        await handleStatus(XeonBotInc, status);
-    });
-
-    return XeonBotInc
-    } catch (error) {
-        console.error('Error in startXeonBotInc:', error)
-        await delay(5000)
-        startXeonBotInc()
-    }
+    const shutdown = (signal) => {
+        stopping = true;
+        for (const child of workers) child.kill(signal);
+        setTimeout(() => process.exit(0), 5000).unref();
+        if (!workers.size) process.exit(0);
+    };
+    process.on('SIGINT', () => shutdown('SIGINT'));
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-
-// Start the bot with error handling
-startXeonBotInc().catch(error => {
-    console.error('Fatal error:', error)
-    process.exit(1)
-})
-process.on('uncaughtException', (err) => {
-    console.error('Uncaught Exception:', err)
-})
-
-process.on('unhandledRejection', (err) => {
-    console.error('Unhandled Rejection:', err)
-})
-
-let file = require.resolve(__filename)
-fs.watchFile(file, () => {
-    fs.unwatchFile(file)
-    console.log(chalk.redBright(`Update ${__filename}`))
-    delete require.cache[file]
-    require(file)
-})
+main().catch((error) => fail(`Démarrage impossible : ${error.stack || error.message}`));

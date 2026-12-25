@@ -60,7 +60,7 @@ async function urlCommand(sock, chatId, message) {
 
         const tempDir = path.join(__dirname, '../temp');
         if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir, { recursive: true });
-        const tempPath = path.join(tempDir, `${Date.now()}${media.ext}`);
+        const tempPath = path.join(tempDir, `${crypto.randomUUID()}${media.ext}`);
         fs.writeFileSync(tempPath, media.buffer);
 
         let url = '';

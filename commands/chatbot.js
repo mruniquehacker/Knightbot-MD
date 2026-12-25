@@ -1,19 +1,20 @@
+const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
 const fetch = require('node-fetch');
 
-const USER_GROUP_DATA = path.join(__dirname, '../data/userGroupData.json');
+const userGroupData = () => account.dataPath('userGroupData.json');
 
-// In-memory storage for chat history and user info
-const chatMemory = {
+// In-memory storage for chat history and user info, one per account
+const chatMemoryOf = account.local(() => ({
     messages: new Map(), // Stores last 5 messages per user
     userInfo: new Map()  // Stores user information
-};
+}));
 
 // Load user group data
 function loadUserGroupData() {
     try {
-        return JSON.parse(fs.readFileSync(USER_GROUP_DATA));
+        return JSON.parse(fs.readFileSync(userGroupData()));
     } catch (error) {
         console.error('❌ Error loading user group data:', error.message);
         return { groups: [], chatbot: {} };
@@ -23,7 +24,7 @@ function loadUserGroupData() {
 // Save user group data
 function saveUserGroupData(data) {
     try {
-        fs.writeFileSync(USER_GROUP_DATA, JSON.stringify(data, null, 2));
+        fs.writeFileSync(userGroupData(), JSON.stringify(data, null, 2));
     } catch (error) {
         console.error('❌ Error saving user group data:', error.message);
     }
@@ -242,6 +243,7 @@ async function handleChatbotResponse(sock, chatId, message, userMessage, senderI
         }
 
         // Initialize user's chat memory if not exists
+        const chatMemory = chatMemoryOf();
         if (!chatMemory.messages.has(senderId)) {
             chatMemory.messages.set(senderId, []);
             chatMemory.userInfo.set(senderId, {});

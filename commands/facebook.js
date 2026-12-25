@@ -186,7 +186,7 @@ async function facebookCommand(sock, chatId, message) {
                 }
 
                 // Generate temp file path
-                const tempFile = path.join(tmpDir, `fb_${Date.now()}.mp4`);
+                const tempFile = path.join(tmpDir, `fb_${crypto.randomUUID()}.mp4`);
 
                 // Download the video
                 const videoResponse = await axios({

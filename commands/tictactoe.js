@@ -1,12 +1,13 @@
+const account = require('../lib/account');
 const TicTacToe = require('../lib/tictactoe');
 
-// Store games globally
-const games = {};
+// Parties en cours, par compte
+const gamesOf = account.local(() => ({}));
 
 async function tictactoeCommand(sock, chatId, senderId, text) {
     try {
         // Check if player is already in a game
-        if (Object.values(games).find(room => 
+        if (Object.values(gamesOf()).find(room => 
             room.id.startsWith('tictactoe') && 
             [room.game.playerX, room.game.playerO].includes(senderId)
         )) {
@@ -17,7 +18,7 @@ async function tictactoeCommand(sock, chatId, senderId, text) {
         }
 
         // Look for existing room
-        let room = Object.values(games).find(room => 
+        let room = Object.values(gamesOf()).find(room => 
             room.state === 'WAITING' && 
             (text ? room.name === text : true)
         );
@@ -80,7 +81,7 @@ ${arr.slice(6).join('')}
                 text: `⏳ *Waiting for opponent*\nType *.ttt ${text || ''}* to join!`
             });
 
-            games[room.id] = room;
+            gamesOf()[room.id] = room;
         }
 
     } catch (error) {
@@ -94,7 +95,7 @@ ${arr.slice(6).join('')}
 async function handleTicTacToeMove(sock, chatId, senderId, text) {
     try {
         // Find player's game
-        const room = Object.values(games).find(room => 
+        const room = Object.values(gamesOf()).find(room => 
             room.id.startsWith('tictactoe') && 
             [room.game.playerX, room.game.playerO].includes(senderId) && 
             room.state === 'PLAYING'
@@ -154,7 +155,7 @@ async function handleTicTacToeMove(sock, chatId, senderId, text) {
             });
             
             // Delete the game immediately after surrender
-            delete games[room.id];
+            delete gamesOf()[room.id];
             return;
         }
 
@@ -201,7 +202,7 @@ ${!winner && !isTie ? '• Type a number (1-9) to make your move\n• Type *surr
         }
 
         if (winner || isTie) {
-            delete games[room.id];
+            delete gamesOf()[room.id];
         }
 
     } catch (error) {

@@ -12,9 +12,9 @@ async function convertBufferToStickerWebp(inputBuffer, isAnimated, cropSquare) {
     const tmpDir = path.join(process.cwd(), 'tmp');
     if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
-    const tempInputBase = path.join(tmpDir, `igs_${Date.now()}_${Math.random().toString(36).slice(2)}`);
+    const tempInputBase = path.join(tmpDir, `igs_${crypto.randomUUID()}_${Math.random().toString(36).slice(2)}`);
     const tempInput = isAnimated ? `${tempInputBase}.mp4` : `${tempInputBase}.jpg`;
-    const tempOutput = path.join(tmpDir, `igs_out_${Date.now()}_${Math.random().toString(36).slice(2)}.webp`);
+    const tempOutput = path.join(tmpDir, `igs_out_${crypto.randomUUID()}_${Math.random().toString(36).slice(2)}.webp`);
 
     fs.writeFileSync(tempInput, inputBuffer);
 
@@ -70,7 +70,7 @@ async function convertBufferToStickerWebp(inputBuffer, isAnimated, cropSquare) {
     if (isAnimated && webpBuffer.length > 1000 * 1024) {
         try {
             // Re-encode with stronger compression
-            const tempOutput2 = path.join(tmpDir, `igs_out2_${Date.now()}_${Math.random().toString(36).slice(2)}.webp`);
+            const tempOutput2 = path.join(tmpDir, `igs_out2_${crypto.randomUUID()}_${Math.random().toString(36).slice(2)}.webp`);
             const harsherCmd = cropSquare
                 ? `ffmpeg -y -i "${tempInput}" -t 2 -vf "crop=min(iw\\,ih):min(iw\\,ih),scale=512:512,fps=8" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 30 -compression_level 6 -b:v 100k -max_muxing_queue_size 1024 "${tempOutput2}"`
                 : `ffmpeg -y -i "${tempInput}" -t 2 -vf "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000,fps=8" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 35 -compression_level 6 -b:v 100k -max_muxing_queue_size 1024 "${tempOutput2}"`;
@@ -103,7 +103,7 @@ async function convertBufferToStickerWebp(inputBuffer, isAnimated, cropSquare) {
     // Absolute final safety: if still too large, do a smaller-scale pass
     if (finalBuffer.length > 900 * 1024) {
         try {
-            const tempOutput3 = path.join(tmpDir, `igs_out3_${Date.now()}_${Math.random().toString(36).slice(2)}.webp`);
+            const tempOutput3 = path.join(tmpDir, `igs_out3_${crypto.randomUUID()}_${Math.random().toString(36).slice(2)}.webp`);
             const vfSmall = cropSquare
                 ? `crop=min(iw\\,ih):min(iw\\,ih),scale=320:320${isAnimated ? ',fps=8' : ''}`
                 : `scale=320:320:force_original_aspect_ratio=decrease,pad=320:320:(ow-iw)/2:(oh-ih)/2:color=#00000000${isAnimated ? ',fps=8' : ''}`;
@@ -274,8 +274,8 @@ async function forceMiniSticker(inputBuffer, isVideo, cropSquare) {
     const tmpDir = path.join(process.cwd(), 'tmp');
     if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
 
-    const tempInput = path.join(tmpDir, `mini_${Date.now()}.${isVideo ? 'mp4' : 'jpg'}`);
-    const tempOutput = path.join(tmpDir, `mini_out_${Date.now()}.webp`);
+    const tempInput = path.join(tmpDir, `mini_${crypto.randomUUID()}.${isVideo ? 'mp4' : 'jpg'}`);
+    const tempOutput = path.join(tmpDir, `mini_out_${crypto.randomUUID()}.webp`);
     fs.writeFileSync(tempInput, inputBuffer);
 
     const vf = cropSquare

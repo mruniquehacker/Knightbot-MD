@@ -1,12 +1,12 @@
 const fs = require('fs');
 const path = require('path');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
-const isOwnerOrSudo = require('../lib/isOwner');
+const isAccountOwner = require('../lib/isOwner');
 
 async function setProfilePicture(sock, chatId, msg) {
     try {
         const senderId = msg.key.participant || msg.key.remoteJid;
-        const isOwner = await isOwnerOrSudo(senderId, sock, chatId);
+        const isOwner = await isAccountOwner(senderId, sock, chatId);
         
         if (!msg.key.fromMe && !isOwner) {
             await sock.sendMessage(chatId, { 
@@ -47,7 +47,7 @@ async function setProfilePicture(sock, chatId, msg) {
             buffer = Buffer.concat([buffer, chunk]);
         }
 
-        const imagePath = path.join(tmpDir, `profile_${Date.now()}.jpg`);
+        const imagePath = path.join(tmpDir, `profile_${crypto.randomUUID()}.jpg`);
         
         // Save the image
         fs.writeFileSync(imagePath, buffer);

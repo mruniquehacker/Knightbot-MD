@@ -22,8 +22,8 @@ async function stickerCommand(sock, chatId, message) {
             buffer = Buffer.concat([buffer, chunk]);
         }
 
-        const tempInput = `./temp/temp_${Date.now()}.${type === 'imageMessage' ? 'jpg' : 'mp4'}`;
-        const tempOutput = `./temp/sticker_${Date.now()}.webp`;
+        const tempInput = `./temp/temp_${crypto.randomUUID()}.${type === 'imageMessage' ? 'jpg' : 'mp4'}`;
+        const tempOutput = `./temp/sticker_${crypto.randomUUID()}.webp`;
 
         // Create temp directory if it doesn't exist
         if (!fs.existsSync('./temp')) {

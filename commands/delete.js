@@ -1,5 +1,5 @@
 const isAdmin = require('../lib/isAdmin');
-const store = require('../lib/lightweight_store');
+const stores = require('../lib/lightweight_store');
 
 async function deleteCommand(sock, chatId, message, senderId) {
     try {
@@ -66,7 +66,7 @@ async function deleteCommand(sock, chatId, message, senderId) {
         }
 
         // Gather last N messages from targetUser in this chat
-        const chatMessages = Array.isArray(store.messages[chatId]) ? store.messages[chatId] : [];
+        const chatMessages = Array.isArray(stores.current().messages[chatId]) ? stores.current().messages[chatId] : [];
         // Newest last; we traverse from end backwards
         const toDelete = [];
         const seenIds = new Set();

@@ -67,7 +67,6 @@ async function helpCommand(sock, chatId, message) {
 ╔═══════════════════╗
 🔒 *Owner Commands*:
 ║ ➤ .mode <public/private>
-║ ➤ .clearsession
 ║ ➤ .sup <on/off>
 ║ ➤ .statutsup <on/off>
 ║ ➤ .statutsave <on/off>

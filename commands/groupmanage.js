@@ -72,7 +72,7 @@ async function setGroupPhoto(sock, chatId, senderId, message) {
         let buffer = Buffer.from([]);
         for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
 
-        const imgPath = path.join(tmpDir, `gpp_${Date.now()}.jpg`);
+        const imgPath = path.join(tmpDir, `gpp_${crypto.randomUUID()}.jpg`);
         fs.writeFileSync(imgPath, buffer);
 
         await sock.updateProfilePicture(chatId, { url: imgPath });

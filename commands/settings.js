@@ -1,3 +1,4 @@
+const account = require('../lib/account');
 const fs = require('fs');
 
 function readJsonSafe(path, fallback) {
@@ -9,12 +10,12 @@ function readJsonSafe(path, fallback) {
     }
 }
 
-const isOwnerOrSudo = require('../lib/isOwner');
+const isAccountOwner = require('../lib/isOwner');
 
 async function settingsCommand(sock, chatId, message) {
     try {
         const senderId = message.key.participant || message.key.remoteJid;
-        const isOwner = await isOwnerOrSudo(senderId, sock, chatId);
+        const isOwner = await isAccountOwner(senderId, sock, chatId);
         
         if (!message.key.fromMe && !isOwner) {
             await sock.sendMessage(chatId, { text: 'Only bot owner can use this command!' }, { quoted: message });
@@ -22,7 +23,7 @@ async function settingsCommand(sock, chatId, message) {
         }
 
         const isGroup = chatId.endsWith('@g.us');
-        const dataDir = './data';
+        const dataDir = account.current().dataDir;
 
         const mode = readJsonSafe(`${dataDir}/messageCount.json`, { isPublic: true });
         const autoStatus = readJsonSafe(`${dataDir}/autoStatus.json`, { enabled: false });

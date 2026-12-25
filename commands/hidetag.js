@@ -9,7 +9,7 @@ async function downloadMediaMessage(message, mediaType) {
     for await (const chunk of stream) {
         buffer = Buffer.concat([buffer, chunk]);
     }
-    const filePath = path.join(__dirname, '../temp/', `${Date.now()}.${mediaType}`);
+    const filePath = path.join(__dirname, '../temp/', `${crypto.randomUUID()}.${mediaType}`);
     fs.writeFileSync(filePath, buffer);
     return filePath;
 }

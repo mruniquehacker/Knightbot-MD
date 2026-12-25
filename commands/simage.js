@@ -27,8 +27,8 @@ const convertStickerToImage = async (sock, quotedMessage, chatId) => {
             return;
         }
 
-        const stickerFilePath = path.join(tempDir, `sticker_${Date.now()}.webp`);
-        const outputImagePath = path.join(tempDir, `converted_image_${Date.now()}.png`);
+        const stickerFilePath = path.join(tempDir, `sticker_${crypto.randomUUID()}.webp`);
+        const outputImagePath = path.join(tempDir, `converted_image_${crypto.randomUUID()}.png`);
 
         const stream = await downloadContentFromMessage(stickerMessage, 'sticker');
         let buffer = Buffer.from([]);

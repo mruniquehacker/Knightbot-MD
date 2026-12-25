@@ -1,12 +1,13 @@
+const account = require('../lib/account');
 const fs = require('fs');
-const isOwnerOrSudo = require('../lib/isOwner');
+const isAccountOwner = require('../lib/isOwner');
 
-const PMBLOCKER_PATH = './data/pmblocker.json';
+const pmblockerPath = () => account.dataPath('pmblocker.json');
 
 function readState() {
     try {
-        if (!fs.existsSync(PMBLOCKER_PATH)) return { enabled: false, message: '⚠️ Direct messages are blocked!\nYou cannot DM this bot. Please contact the owner in group chats only.' };
-        const raw = fs.readFileSync(PMBLOCKER_PATH, 'utf8');
+        if (!fs.existsSync(pmblockerPath())) return { enabled: false, message: '⚠️ Direct messages are blocked!\nYou cannot DM this bot. Please contact the owner in group chats only.' };
+        const raw = fs.readFileSync(pmblockerPath(), 'utf8');
         const data = JSON.parse(raw || '{}');
         return {
             enabled: !!data.enabled,
@@ -19,19 +20,18 @@ function readState() {
 
 function writeState(enabled, message) {
     try {
-        if (!fs.existsSync('./data')) fs.mkdirSync('./data', { recursive: true });
         const current = readState();
         const payload = {
             enabled: !!enabled,
             message: typeof message === 'string' && message.trim() ? message : current.message
         };
-        fs.writeFileSync(PMBLOCKER_PATH, JSON.stringify(payload, null, 2));
+        fs.writeFileSync(pmblockerPath(), JSON.stringify(payload, null, 2));
     } catch {}
 }
 
 async function pmblockerCommand(sock, chatId, message, args) {
     const senderId = message.key.participant || message.key.remoteJid;
-    const isOwner = await isOwnerOrSudo(senderId, sock, chatId);
+    const isOwner = await isAccountOwner(senderId, sock, chatId);
     
     if (!message.key.fromMe && !isOwner) {
         await sock.sendMessage(chatId, { text: 'Only bot owner can use this command!' }, { quoted: message });
