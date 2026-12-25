@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const nameSearch = require('../lib/nameSearch');
 const live = require('../lib/live');
+const { postStatus } = require('../lib/statusPost');
 const appSync = require('../lib/appSync');
 const { getOwnerJid, identitiesOf, resolveTarget, isPhoneJid, digitsOf } = require('./viewonce');
 const { statusStore } = require('./antidelete');
@@ -28,6 +29,7 @@ const HELP = [
     '.repost <contact> : son dernier statut',
     '.repost <contact> 2 derniers  |  premier  |  4  |  tous',
     '.bot reposte moi les deux derniers de <contact>',
+    '.repost oui : confirmer (rien ne part à ta liste sans ça)',
     '.repost confidentialite : voir qui recevra',
     'Le 1 est le plus ancien statut encore actif.'
 ].join('\n');
@@ -48,6 +50,11 @@ const bare = (jid) => {
 };
 const isLid = (jid) => jid.endsWith('@lid');
 
+// Un compte en @lid doit s'adresser à des @lid, sans mélange avec des numéros :
+// sinon WhatsApp refuse le statut (Baileys #2794, corrigé après la 7.3.0).
+const ownLid = (sock) => bare(sock.user?.lid);
+const ownJid = (sock) => ownLid(sock) || getOwnerJid(sock);
+
 // Calcule statusJidList. En cas de doute sur une personne exclue, on écarte.
 async function audience(sock) {
     // Un changement fait sur le téléphone doit être pris en compte avant de publier
@@ -65,11 +72,13 @@ async function audience(sock) {
         refuse('impossible de lire la liste des contacts bloqués. Réessaie dans un instant.');
     }
 
-    const book = nameSearch.getContacts().map((c) => c.ids);
+    // Seulement le répertoire du téléphone, pas tous les numéros que le bot a croisés
+    const known = nameSearch.getContacts();
+    const book = known.filter((c) => c.saved).map((c) => c.ids);
     const candidates = privacy.mode === ALLOW_LIST ? privacy.userJid.map((jid) => [jid]) : book;
     if (!candidates.length) {
         refuse(privacy.mode === ALLOW_LIST ? 'ta liste « Partager uniquement avec » est vide.'
-            : 'je n\'ai reçu aucun de tes contacts pour l\'instant. Réessaie dans quelques minutes.');
+            : 'je n\'ai pas encore reçu ton répertoire. Réessaie dans quelques minutes.');
     }
     const excluded = [...(privacy.mode === DENY_LIST ? privacy.userJid : []), ...blocked].map((jid) => [jid]);
     const owner = [getOwnerJid(sock), sock.user?.lid];
@@ -85,15 +94,17 @@ async function audience(sock) {
         const clean = ids.map(bare).filter(Boolean);
         clean.forEach((id) => parent.set(find(id), find(clean[0])));
     };
-    const everyone = [...book, ...candidates, ...excluded, owner];
+    const everyone = [...known.map((c) => c.ids), ...candidates, ...excluded, owner];
     everyone.forEach(join);
     const all = [...new Set(everyone.flat().map(bare).filter(Boolean))];
     const mapping = sock.signalRepository?.lidMapping;
     for (const [method, list] of [['getLIDsForPNs', all.filter(isPhoneJid)], ['getPNsForLIDs', all.filter(isLid)]]) {
-        try {
-            for (const pair of (list.length && await mapping?.[method](list)) || []) join([pair.pn, pair.lid]);
-        } catch (error) {
-            console.error('Correspondances numéro / @lid indisponibles :', error.message);
+        for (let i = 0; i < list.length; i += 500) { // par paquets : une demande géante échoue
+            try {
+                for (const pair of await mapping?.[method](list.slice(i, i + 500)) || []) join([pair.pn, pair.lid]);
+            } catch (error) {
+                console.error('Correspondances numéro / @lid indisponibles :', error.message);
+            }
         }
     }
 
@@ -114,27 +125,57 @@ async function audience(sock) {
     const needPhone = unmatched.some((root) => !has(root, isLid));
     const ownerRoot = find(bare(owner[0]));
 
-    const jids = [];
+    const jids = new Set();
     let skipped = 0;
+    let unreachable = 0;
     for (const root of candidateRoots) {
         if (excludedRoots.has(root) || root === ownerRoot) continue;
         if ((needLid && !has(root, isLid)) || (needPhone && !has(root, isPhoneJid))) { skipped++; continue; }
-        jids.push(members.get(root).find(isPhoneJid) || members.get(root)[0]);
+        const jid = members.get(root).find(ownLid(sock) ? isLid : isPhoneJid);
+        if (jid) jids.add(jid); else unreachable++;
     }
-    if (!jids.length) refuse('aucun destinataire autorisé par ton réglage de confidentialité.');
-    return { jids: [...jids, getOwnerJid(sock)], count: jids.length, skipped };
+    jids.delete(ownJid(sock));
+    if (!jids.size) refuse('aucun destinataire autorisé par ton réglage de confidentialité.');
+    // moi en dernier, pour que le statut apparaisse sur mon téléphone
+    return { jids: [...jids, ownJid(sock)], count: jids.size, skipped, unreachable };
 }
+
+// Pour le diagnostic : moi et un seul numéro
+async function testAudience(sock, digits) {
+    let jid = `${digits}@s.whatsapp.net`;
+    if (ownLid(sock)) {
+        const pairs = await sock.signalRepository?.lidMapping?.getLIDsForPNs([jid]);
+        jid = bare(pairs?.[0]?.lid);
+        if (!jid) refuse(`je ne trouve pas le compte WhatsApp du ${digits}. Vérifie le numéro et l'indicatif.`);
+    }
+    if (digits === digitsOf(getOwnerJid(sock)) || jid === ownJid(sock)) refuse('donne un autre numéro que le tien.');
+    return { jids: [jid, ownJid(sock)], count: 1, skipped: 0, unreachable: 0 };
+}
+
+// Pour le diagnostic : moi et les N premiers destinataires autorisés
+async function sizedAudience(sock, size) {
+    const list = await audience(sock);
+    const others = list.jids.slice(0, -1).slice(0, size);
+    return { ...list, jids: [...others, ownJid(sock)], count: others.length };
+}
+
+const notes = ({ skipped, unreachable }) => [
+    skipped ? `\nℹ️ ${skipped} contact(s) écarté(s) par prudence (identifiant incomplet).` : '',
+    unreachable ? `\nℹ️ ${unreachable} contact(s) sans compte WhatsApp trouvé.` : ''
+].join('');
 
 async function describePrivacy(sock) {
     await appSync.ensure(sock);
-    const { count } = await audience(sock);
+    const list = await audience(sock);
     const privacy = appSync.loadPrivacy(sock);
     const modes = {
         [CONTACTS]: 'Mes contacts',
         [DENY_LIST]: `Mes contacts sauf… (${privacy.userJid.length} exclus)`,
         [ALLOW_LIST]: `Partager uniquement avec… (${privacy.userJid.length})`
     };
-    return `🔒 Réglage de tes statuts : *${modes[privacy.mode] || 'non géré'}*\n.repost enverrait à ${count} contact(s).`;
+    const saved = nameSearch.getContacts().filter((c) => c.saved).length;
+    return `🔒 Réglage de tes statuts : *${modes[privacy.mode] || 'non géré'}*\n` +
+        `Répertoire : ${saved} contact(s).\n.repost enverrait à ${list.count} contact(s).${notes(list)}`;
 }
 
 // Ancienne commande, gardée pour le dépannage (absente de l'aide)
@@ -217,12 +258,12 @@ async function authorName(sock, entry) {
     return saved?.name || entry.pushName || 'un contact';
 }
 
-async function publish(sock, { name, entry }, jids) {
-    const credit = `repris chez ${await authorName(sock, entry)}`;
+async function publish(sock, { name, entry, test }, jids) {
+    const credit = test ? '' : `repris chez ${await authorName(sock, entry)}`;
     const caption = [entry.text, credit].filter(Boolean).join('\n\n');
     const extra = entry.extra || {};
     const background = extra.backgroundArgb || DEFAULT_BACKGROUND;
-    const post = (content, options = {}) => sock.sendMessage('status@broadcast', content, { statusJidList: jids, ...options });
+    const post = (content, options) => postStatus(sock, content, jids, options);
 
     if (entry.type === 'text') {
         return post({ text: caption }, { backgroundColor: background, ...(extra.font ? { font: extra.font } : {}) });
@@ -236,57 +277,97 @@ async function publish(sock, { name, entry }, jids) {
     }
     // Un statut audio n'a pas de légende : la mention part dans un statut texte juste après
     await post({ audio: media, ptt: true, mimetype: extra.mimetype || 'audio/ogg; codecs=opus' }, { backgroundColor: background });
-    await post({ text: `🎵 ${credit}` }, { backgroundColor: background });
+    try {
+        await post({ text: `🎵 ${credit}` }, { backgroundColor: background });
+    } catch (error) {
+        error.message = `le vocal est publié, mais pas sa mention : ${error.message}`;
+        throw error;
+    }
 }
 
 // deux commandes d'un même compte ne publient pas en même temps
-function publishAll(sock, statuses) {
+// recipients : les destinataires, recalculés avant chaque publication
+function publishAll(sock, statuses, recipients = () => audience(sock)) {
     const state = memory();
     const job = state.queue.then(async () => {
         await appSync.ensure(sock); // une seule synchronisation silencieuse s'il manque quelque chose
         let published = 0;
-        let count = 0;
-        let skipped = 0;
+        let last = null;
         const failures = [];
-        let cut = false;
+        let stopped = false;
         for (const [position, status] of statuses.entries()) {
             if (position) await pause(PAUSE_MS);
             const started = Date.now();
-            let recipients = null;
+            const seconds = () => Math.round((Date.now() - started) / 1000);
+            let list = null;
             try {
-                const current = statusStore.get(status.name); // supprimé ou expiré entre-temps ?
+                const current = status.test ? status.entry : statusStore.get(status.name); // supprimé ou expiré entre-temps ?
                 if (!current || current.revoked) throw new Error('supprimé ou expiré entre-temps');
-                const list = await audience(sock); // réglage relu avant chaque publication
-                recipients = list.count;
-                console.log(`[repost] publication vers ${recipients} contact(s)...`);
+                list = await recipients(); // réglage relu avant chaque publication
+                console.log(`[repost] envoi vers ${list.count} contact(s) + moi, en ${ownLid(sock) ? '@lid' : 'numéros'}` +
+                    ` (sans compte trouvé : ${list.unreachable}, écartés : ${list.skipped})...`);
                 await publish(sock, status, list.jids);
-                console.log(`[repost] publié en ${Math.round((Date.now() - started) / 1000)} s`);
+                console.log(`[repost] confirmé par WhatsApp en ${seconds()} s`);
                 published++;
-                ({ count, skipped } = list);
+                last = list;
             } catch (error) {
                 if (error instanceof Refusal && !published) throw error;
-                console.error(`Publication .repost échouée après ${Math.round((Date.now() - started) / 1000)} s` +
-                    `${recipients ? `, vers ${recipients} contact(s)` : ''} :`, error.message);
-                if (live.isCut(error)) {
-                    // la connexion est perdue : les statuts suivants échoueraient aussi.
-                    // Pas de nouvel essai automatique, pour ne jamais publier deux fois.
-                    cut = true;
-                    const left = statuses.length - position - 1;
-                    failures.push('connexion à WhatsApp coupée pendant l\'envoi. Vérifie tes statuts avant de réessayer' +
-                        (left ? ` (${left} autre(s) non tenté(s))` : ''));
-                    break;
-                }
-                failures.push(error.message);
+                console.error(`Publication .repost échouée après ${seconds()} s` +
+                    `${list ? `, vers ${list.count} contact(s)` : ''} :`, error.message);
+                // Pas de nouvel essai automatique, pour ne jamais publier deux fois
+                stopped = error.stop || live.isCut(error);
+                const left = statuses.length - position - 1;
+                const reason = live.isCut(error)
+                    ? 'connexion à WhatsApp coupée pendant l\'envoi. Vérifie tes statuts avant de réessayer'
+                    : error.message;
+                failures.push(reason + (stopped && left ? ` (${left} autre(s) non tenté(s))` : ''));
+                if (stopped) break;
             }
         }
         const lines = [];
-        if (published) lines.push(`✅ ${published} statut(s) republié(s), pour ${count} contact(s).`);
-        if (skipped) lines.push(`ℹ️ ${skipped} contact(s) écarté(s) par prudence (identifiant incomplet).`);
-        if (failures.length) lines.push(`❌ ${cut ? 'Publication interrompue' : `${failures.length} non publié(s)`} : ${[...new Set(failures)].join(' ; ')}`);
+        if (published) lines.push(`✅ ${published} statut(s) publié(s), confirmé(s) par WhatsApp, pour ${last.count} contact(s).${notes(last)}`);
+        if (failures.length) lines.push(`❌ ${stopped ? 'Publication interrompue' : `${failures.length} non publié(s)`} : ${[...new Set(failures)].join(' ; ')}`);
         return lines.join('\n');
     });
     state.queue = job.catch(() => { });
     return job;
+}
+
+// Rien ne part à toute la liste sans un « .repost oui »
+async function propose(sock, statuses) {
+    await appSync.ensure(sock);
+    const list = await audience(sock);
+    memory().waiting = { names: statuses.map((s) => s.name), at: Date.now() };
+    return `⏳ Rien n'est encore publié.\n${statuses.length} statut(s) pour *${list.count} contact(s)* de ton répertoire.` +
+        `${notes(list)}\nEnvoie *.repost oui* pour publier (valable 5 minutes).`;
+}
+
+function confirm(sock) {
+    const { waiting } = memory();
+    memory().waiting = null; // un « oui » ne publie qu'une fois
+    if (!waiting || Date.now() - waiting.at > CHOICE_MS) return '❌ Rien en attente. Relance ta commande .repost.';
+    const statuses = waiting.names.map((name) => ({ name, entry: statusStore.get(name) })).filter((s) => s.entry);
+    if (!statuses.length) return '❌ Ces statuts ont expiré ou ont été supprimés.';
+    return publishAll(sock, statuses);
+}
+
+// « .repost test <numéro> [<contact> ...] » et « .repost taille <N> » : essais à petite échelle
+async function probe(sock, message, digits, rest, size) {
+    const sample = () => [{
+        test: true,
+        entry: { type: 'text', text: `Test MawuLabs ${new Date().toLocaleTimeString('fr-FR')}`, extra: {} }
+    }];
+    let statuses = sample();
+    if (rest) {
+        let { target, selector } = splitArgs(rest.trim());
+        const found = await resolveTarget(sock, message, target, '', { command: '.repost', peopleOnly: true });
+        if (found.error) return found.error;
+        statuses = select(await statusesOf(sock, found.ids), selector || { kind: 'last', n: 1 });
+        if (!statuses.length) return `❌ Aucun statut actif enregistré pour ${found.label}.`;
+    }
+    const reply = await publishAll(sock, statuses,
+        digits ? () => testAudience(sock, digits) : () => sizedAudience(sock, size));
+    return `${reply}\n🔎 Vérifie qu'il apparaît dans tes statuts${digits ? ' et sur le téléphone de test' : ''}.`;
 }
 
 // ---------------------------------------------------------------------------
@@ -304,7 +385,7 @@ async function run(sock, message, command) {
             return '❌ Je n\'ai pas ce statut : plus de 24 h, supprimé par son auteur, ou non enregistré par le bot.';
         }
         if (!REPOSTABLE.includes(status.entry.type)) return '❌ Ce type de statut ne peut pas être republié.';
-        return publishAll(sock, [status]);
+        return propose(sock, [status]);
     }
 
     let { target, selector } = command;
@@ -312,6 +393,11 @@ async function run(sock, message, command) {
     if (command.args !== undefined) {
         if (/^(confidentialit[eé]|priv[eé]|privacy)$/i.test(command.args)) return describePrivacy(sock);
         if (/^sync$/i.test(command.args)) return sync(sock);
+        if (/^oui$/i.test(command.args)) return confirm(sock);
+        const test = command.args.match(/^test\s+\+?(\d{8,15})(?:\s+([\s\S]+))?$/i);
+        if (test) return probe(sock, message, test[1], test[2]);
+        const size = command.args.match(/^taille\s+(\d{1,5})$/i);
+        if (size && Number(size[1])) return probe(sock, message, null, null, Number(size[1]));
         ({ target, selector } = splitArgs(command.args));
 
         // ".repost 2" après une liste de plusieurs contacts
@@ -335,7 +421,7 @@ async function run(sock, message, command) {
     const chosen = select(list, selector);
     if (!chosen.length) return `❌ Il n'y a que ${list.length} statut(s) actif(s) pour ${found.label}.`;
 
-    const reply = await publishAll(sock, chosen);
+    const reply = await propose(sock, chosen);
     return selector.kind === 'last' && selector.n > list.length
         ? `${reply}\nℹ️ Seulement ${list.length} statut(s) actif(s) disponible(s).`
         : reply;
@@ -393,6 +479,7 @@ module.exports.help = [
             "En réponse à un statut : .repost",
             ".repost <contact> : son dernier statut",
             "dernier | 2 derniers | premier | 4 | tous",
+            ".repost oui : confirmer l’envoi",
             ".repost confidentialite : voir qui recevra"
         ],
         "tip": "Un statut de groupe republié devient visible par tes contacts, pas seulement par le groupe.",
