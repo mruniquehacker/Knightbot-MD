@@ -17,7 +17,6 @@ const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { fork } = require('child_process');
-const PhoneNumber = require('awesome-phonenumber');
 const settings = require('./settings');
 const account = require('./lib/account');
 
@@ -31,13 +30,8 @@ function fail(message) {
 }
 
 function parseNumber(text) {
-    const number = String(text || '').replace(/[\s()+.-]/g, '');
-    const wellFormed = /^\d{8,15}$/.test(number);
-    // un compte déjà enregistré n'est pas revalidé
-    if (!wellFormed || (!account.info(number) && !PhoneNumber('+' + number).isValid())) {
-        fail(`Numéro invalide : « ${text} ». Donne l'indicatif puis le numéro, par exemple 22890123456.`);
-    }
-    return number;
+    return account.readNumber(text)
+        || fail(`Numéro invalide : « ${text} ». Donne l'indicatif puis le numéro, par exemple 22890123456.`);
 }
 
 const ask = (text) => new Promise((resolve) => {
@@ -62,15 +56,6 @@ function lock() {
     process.on('exit', () => { try { fs.rmSync(lockFile(), { force: true }); } catch (_) { } });
 }
 
-// Un compte déconnecté ou mal relié repart d'une session neuve ; l'ancienne est conservée
-function setAside(number) {
-    const suffix = `.ancienne-${Date.now()}`;
-    for (const file of ['session.db', 'session.db-wal', 'session.db-shm']) {
-        const full = path.join(account.dirOf(number), file);
-        if (fs.existsSync(full)) fs.renameSync(full, full.replace('session.db', `session.db${suffix}`));
-    }
-}
-
 async function prepareAccounts() {
     const args = process.argv.slice(2);
     const addAt = args.indexOf('--add');
@@ -83,8 +68,9 @@ async function prepareAccounts() {
         const number = toAdd || parseNumber(await ask(`Numéro WhatsApp du bot [${settings.ownerNumber}] : `) || settings.ownerNumber);
         account.prepare(number, { main: true });
     } else if (toAdd) {
-        if (account.info(toAdd)?.disabled) {
-            setAside(toAdd);
+        const disabled = account.info(toAdd)?.disabled;
+        if (disabled) {
+            if (account.isSessionDead(disabled)) account.setAside(toAdd);
             account.saveInfo(toAdd, { disabled: null });
         }
         account.prepare(toAdd);
@@ -104,18 +90,40 @@ async function main() {
     });
     if (!numbers.length) fail('Aucun compte actif. Ajoute-en un : node index.js --add <numéro>');
 
-    const workers = new Set();
+    const shards = new Set(); // un processus et ses comptes
+    const requests = new Map(); // demandes .pair en cours : qui a demandé, qui s'en occupe
     let stopping = false;
+    let restarts = 0;
+    let nextRequest = 0;
+
+    const send = (child, message) => {
+        try {
+            if (child?.connected) child.send(message);
+        } catch (error) {
+            console.error('Message à un processus non envoyé :', error.message);
+        }
+    };
 
     function launch(shard, delayMs, failures = 0) {
-        const options = JSON.stringify({ numbers: shard, linkNumber, pairingCode, delayMs });
+        // un compte coupé entre-temps (.unpair) ne redémarre pas
+        shard.numbers = shard.numbers.filter((number) => !account.info(number)?.disabled);
+        const options = JSON.stringify({ numbers: shard.numbers, linkNumber, pairingCode, delayMs });
         const child = fork(path.join(__dirname, 'worker.js'), [options], { cwd: __dirname });
         const startedAt = Date.now();
-        workers.add(child);
+        shard.child = child;
+        shards.add(shard);
+        child.on('message', (message) => control(shard, message));
+        child.on('error', (error) => console.error('Processus injoignable :', error.message));
         child.on('exit', (code, signal) => {
-            workers.delete(child);
+            shard.child = null;
+            for (const [id, request] of requests) {
+                if (request.to !== shard) continue;
+                requests.delete(id);
+                send(request.from, { type: 'event', id: request.id, event: 'failed', reason: 'le processus du compte s\'est arrêté' });
+            }
             if (stopping || code === 0) {
-                if (!workers.size && !restarts) process.exit(0);
+                shards.delete(shard);
+                if (!shards.size && !restarts) process.exit(0);
                 return;
             }
             // plantage : ce processus seul est relancé, de plus en plus lentement
@@ -126,18 +134,58 @@ async function main() {
             setTimeout(() => { restarts--; launch(shard, 0, next); }, wait);
         });
     }
-    let restarts = 0;
+
+    // .pair et .unpair : demandes d'un processus, et réponses de celui qui s'en occupe
+    function control(shard, message) {
+        if (stopping) return;
+        if (message.type === 'event') {
+            const request = requests.get(message.id);
+            if (!request) return;
+            if (message.event !== 'code') requests.delete(message.id);
+            return send(request.from, { ...message, id: request.id });
+        }
+        if (message.type !== 'request') return;
+
+        const number = account.readNumber(message.number);
+        const answer = (event, reason) => send(shard.child, { type: 'event', id: message.id, event, reason });
+        if (!number) return answer('failed', 'numéro invalide');
+        const holder = [...shards].find((other) => other.numbers.includes(number));
+
+        if (message.action === 'unpair') {
+            const sheet = account.info(number);
+            if (!sheet) return answer('failed', 'ce numéro n\'a pas de compte');
+            if (sheet.main) return answer('failed', 'c\'est le compte principal');
+            if (sheet.disabled === 'unpaired' && !holder) return answer('already');
+            account.saveInfo(number, { disabled: 'unpaired' }); // reste coupé après un redémarrage
+            if (holder) {
+                holder.numbers = holder.numbers.filter((other) => other !== number);
+                send(holder.child, { type: 'stop', number });
+            }
+            console.log(`[${number}] coupé (.unpair). Sa session est gardée.`);
+            return answer('stopped');
+        }
+
+        if (message.action === 'pair') {
+            if (holder && !holder.child) return answer('failed', 'son processus redémarre, réessaie dans une minute');
+            let target = holder || [...shards].find((other) => other.child && other.numbers.length < PER_PROCESS);
+            if (!target) launch(target = { numbers: [] }, 0);
+            if (!target.numbers.includes(number)) target.numbers.push(number);
+            const id = ++nextRequest;
+            requests.set(id, { from: shard.child, id: message.id, to: target });
+            send(target.child, { type: 'pair', id, number });
+        }
+    }
 
     for (let i = 0; i < numbers.length; i += PER_PROCESS) {
         // les processus démarrent l'un après l'autre, pas tous ensemble
-        launch(numbers.slice(i, i + PER_PROCESS), i * START_DELAY_MS);
+        launch({ numbers: numbers.slice(i, i + PER_PROCESS) }, i * START_DELAY_MS);
     }
 
     const shutdown = (signal) => {
         stopping = true;
-        for (const child of workers) child.kill(signal);
+        for (const shard of shards) shard.child?.kill(signal);
         setTimeout(() => process.exit(0), 5000).unref();
-        if (!workers.size) process.exit(0);
+        if (![...shards].some((shard) => shard.child)) process.exit(0);
     };
     process.on('SIGINT', () => shutdown('SIGINT'));
     process.on('SIGTERM', () => shutdown('SIGTERM'));
