@@ -1,251 +1,137 @@
-const { ttdl } = require("ruhend-scraper");
-const axios = require('axios');
+// .tiktok / .tt <lien> : télécharge une vidéo TikTok. Remplace Siputzx/ttdl (scraping cassé) par yt-dlp.
+// TikTok ne propose pas de recherche globale fiable sans compte, mais yt-dlp sait lister les vidéos
+// d'une chaîne précise : .tiktok chaîne <nom> <mots-clés> (ou .tiktok @<nom> <mots-clés>) cherche
+// parmi les vidéos récentes de cette chaîne celle qui correspond le mieux aux mots-clés.
+const fs = require('fs');
+const { fetchInfo, downloadMedia, listChannelVideos, bestKeywordMatch } = require('../lib/ytdlp');
 
-// Store processed message IDs to prevent duplicates
-const processedMessages = new Set();
+const MAX_DURATION_SEC = 10 * 60;
+const CHANNEL_WORD = /^(cha[iî]ne|compte|profil|channel)$/i;
 
-async function tiktokCommand(sock, chatId, message) {
+const TIKTOK_PATTERN = /https?:\/\/(?:www\.|vm\.|vt\.|m\.)?tiktok\.com\/\S+/i;
+
+function commandArgs(message) {
+    const text = (message.message?.conversation || message.message?.extendedTextMessage?.text || '').trim();
+    return text.split(/\s+/).slice(1).join(' ').trim();
+}
+
+function extractLink(message) {
+    const text = (message.message?.conversation || message.message?.extendedTextMessage?.text || '').trim();
+    const match = text.match(TIKTOK_PATTERN);
+    return match ? match[0] : '';
+}
+
+// Reconnaît ".tiktok chaîne <nom> <mots...>", ".tiktok compte <nom> <mots...>", ".tiktok @<nom> <mots...>",
+// et, à défaut, ".tiktok <nom> <mots...>" tout court (le 1er mot = la chaîne) — TikTok n'ayant pas
+// de recherche globale, le premier mot est de toute façon traité comme une chaîne dans tous les cas.
+// Retourne null seulement s'il n'y a pas assez de mots pour désigner une chaîne.
+function parseChannelSearch(text) {
+    const tokens = text.split(/\s+/).filter(Boolean);
+    const used = new Set();
+    let handle = null;
+
+    const atIndex = tokens.findIndex((t) => t.startsWith('@') && t.length > 1);
+    if (atIndex >= 0) {
+        handle = tokens[atIndex];
+        used.add(atIndex);
+    } else {
+        const wordIndex = tokens.findIndex((t) => CHANNEL_WORD.test(t));
+        if (wordIndex >= 0 && tokens[wordIndex + 1]) {
+            handle = tokens[wordIndex + 1];
+            used.add(wordIndex);
+            used.add(wordIndex + 1);
+        } else if (tokens.length >= 1) {
+            // Pas de marqueur explicite : on prend le premier mot comme nom de chaîne.
+            handle = tokens[0];
+            used.add(0);
+        }
+    }
+    if (!handle) return null;
+
+    const cleanHandle = handle.replace(/^@/, '').replace(/[^\w.]/g, '');
+    if (!cleanHandle) return null;
+    const keywords = tokens.filter((_, i) => !used.has(i));
+    return { handle: cleanHandle, keywords };
+}
+
+async function downloadAndSend(sock, chatId, message, url, fallbackTitle) {
+    let info;
     try {
-        // Check if message has already been processed
-        if (processedMessages.has(message.key.id)) {
-            return;
-        }
-        
-        // Add message ID to processed set
-        processedMessages.add(message.key.id);
-        
-        // Clean up old message IDs after 5 minutes
-        setTimeout(() => {
-            processedMessages.delete(message.key.id);
-        }, 5 * 60 * 1000);
-
-        const text = message.message?.conversation || message.message?.extendedTextMessage?.text;
-        
-        if (!text) {
-            return await sock.sendMessage(chatId, { 
-                text: "Please provide a TikTok link for the video."
-            });
-        }
-
-        // Extract URL from command
-        const url = text.split(' ').slice(1).join(' ').trim();
-        
-        if (!url) {
-            return await sock.sendMessage(chatId, { 
-                text: "Please provide a TikTok link for the video."
-            });
-        }
-
-        // Check for various TikTok URL formats
-        const tiktokPatterns = [
-            /https?:\/\/(?:www\.)?tiktok\.com\//,
-            /https?:\/\/(?:vm\.)?tiktok\.com\//,
-            /https?:\/\/(?:vt\.)?tiktok\.com\//,
-            /https?:\/\/(?:www\.)?tiktok\.com\/@/,
-            /https?:\/\/(?:www\.)?tiktok\.com\/t\//
-        ];
-
-        const isValidUrl = tiktokPatterns.some(pattern => pattern.test(url));
-        
-        if (!isValidUrl) {
-            return await sock.sendMessage(chatId, { 
-                text: "That is not a valid TikTok link. Please provide a valid TikTok video link."
-            });
-        }
-
-        await sock.sendMessage(chatId, {
-            react: { text: '🔄', key: message.key }
-        });
-
-        try {
-            // Use only Siputzx API
-            const apiUrl = `https://api.siputzx.my.id/api/d/tiktok?url=${encodeURIComponent(url)}`;
-
-
-
-            let videoUrl = null;
-            let audioUrl = null;
-            let title = null;
-
-            // Call Siputzx API
-            try {
-                const response = await axios.get(apiUrl, { 
-                    timeout: 15000,
-                    headers: {
-                        'accept': '*/*',
-                        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-                    }
-                });
-                
-                if (response.data && response.data.status) {
-                    // Check if the API returned video data
-                    if (response.data.data) {
-                        // Check for urls array first (this is the main response format)
-                        if (response.data.data.urls && Array.isArray(response.data.data.urls) && response.data.data.urls.length > 0) {
-                            // Use the first URL from the urls array (usually HD quality)
-                            videoUrl = response.data.data.urls[0];
-                            title = response.data.data.metadata?.title || "TikTok Video";
-                        } else if (response.data.data.video_url) {
-                            videoUrl = response.data.data.video_url;
-                            title = response.data.data.metadata?.title || "TikTok Video";
-                        } else if (response.data.data.url) {
-                            videoUrl = response.data.data.url;
-                            title = response.data.data.metadata?.title || "TikTok Video";
-                        } else if (response.data.data.download_url) {
-                            videoUrl = response.data.data.download_url;
-                            title = response.data.data.metadata?.title || "TikTok Video";
-                        } else {
-                            throw new Error("No video URL found in Siputzx API response");
-                        }
-                    } else {
-                        throw new Error("No data field in Siputzx API response");
-                    }
-                } else {
-                    throw new Error("Invalid Siputzx API response");
-                }
-            } catch (apiError) {
-                console.error(`Siputzx API failed: ${apiError.message}`);
-            }
-
-            // If Siputzx API didn't work, try the original ttdl method
-            if (!videoUrl) {
-                try {
-                    let downloadData = await ttdl(url);
-                    if (downloadData && downloadData.data && downloadData.data.length > 0) {
-                        const mediaData = downloadData.data;
-                        for (let i = 0; i < Math.min(20, mediaData.length); i++) {
-                            const media = mediaData[i];
-                            const mediaUrl = media.url;
-
-                            // Check if URL ends with common video extensions
-                            const isVideo = /\.(mp4|mov|avi|mkv|webm)$/i.test(mediaUrl) || 
-                                          media.type === 'video';
-
-                            if (isVideo) {
-                                await sock.sendMessage(chatId, {
-                                    video: { url: mediaUrl },
-                                    mimetype: "video/mp4",
-                                    caption: "𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗗 𝗕𝗬 𝗞𝗡𝗜𝗚𝗛𝗧-𝗕𝗢𝗧"
-                                }, { quoted: message });
-                            } else {
-                                await sock.sendMessage(chatId, {
-                                    image: { url: mediaUrl },
-                                    caption: "𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗗 𝗕𝗬 𝗞𝗡𝗜𝗚𝗛𝗧-𝗕𝗢𝗧"
-                                }, { quoted: message });
-                            }
-                        }
-                        return;
-                    }
-                } catch (ttdlError) {
-                    console.error("ttdl fallback also failed:", ttdlError.message);
-                }
-            }
-
-            // Send the video if we got a URL from the APIs
-            if (videoUrl) {
-                try {
-                    // Download video as buffer
-                    const videoResponse = await axios.get(videoUrl, {
-                        responseType: 'arraybuffer',
-                        timeout: 60000,
-                        maxContentLength: 100 * 1024 * 1024, // 100MB limit
-                        headers: {
-                            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-                            'Accept': 'video/mp4,video/*,*/*;q=0.9',
-                            'Accept-Language': 'en-US,en;q=0.9',
-                            'Accept-Encoding': 'gzip, deflate, br',
-                            'Connection': 'keep-alive',
-                            'Referer': 'https://www.tiktok.com/'
-                        }
-                    });
-                    
-                    const videoBuffer = Buffer.from(videoResponse.data);
-                    
-                    // Validate video buffer
-                    if (videoBuffer.length === 0) {
-                        throw new Error("Video buffer is empty");
-                    }
-                    
-                    // Check if it's a valid video file (starts with video file signatures)
-                    const isValidVideo = videoBuffer.length > 1000 && (
-                        videoBuffer.toString('hex', 0, 4) === '000001ba' || // MP4
-                        videoBuffer.toString('hex', 0, 4) === '000001b3' || // MP4
-                        videoBuffer.toString('hex', 0, 8) === '0000001866747970' || // MP4
-                        videoBuffer.toString('hex', 0, 4) === '1a45dfa3' // WebM
-                    );
-                    
-                    if (!isValidVideo && videoBuffer.length < 10000) {
-                        const bufferText = videoBuffer.toString('utf8', 0, 200);
-                        if (bufferText.includes('error') || bufferText.includes('blocked') || bufferText.includes('403')) {
-                            throw new Error("Received error page instead of video");
-                        }
-                    }
-                    
-                    const caption = title ? `𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗗 𝗕𝗬 𝗞𝗡𝗜𝗚𝗛𝗧-𝗕𝗢𝗧\n\n📝 Title: ${title}` : "𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗗 𝗕𝗬 𝗞𝗡𝗜𝗚𝗛𝗧-𝗕𝗢𝗧";
-                    
-                    await sock.sendMessage(chatId, {
-                        video: videoBuffer,
-                        mimetype: "video/mp4",
-                        caption: caption
-                    }, { quoted: message });
-
-                    // If we have audio URL, download and send it as well
-                    if (audioUrl) {
-                        try {
-                            const audioResponse = await axios.get(audioUrl, {
-                                responseType: 'arraybuffer',
-                                timeout: 30000,
-                                headers: {
-                                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-                                }
-                            });
-                            
-                            const audioBuffer = Buffer.from(audioResponse.data);
-                            
-                            await sock.sendMessage(chatId, {
-                                audio: audioBuffer,
-                                mimetype: "audio/mp3",
-                                caption: "🎵 Audio from TikTok"
-                            }, { quoted: message });
-                        } catch (audioError) {
-                            console.error(`Failed to download audio: ${audioError.message}`);
-                        }
-                    }
-                    return;
-                } catch (downloadError) {
-                    console.error(`Failed to download video: ${downloadError.message}`);
-                    // Fallback to URL method
-                    try {
-                        const caption = title ? `𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗗 𝗕𝗬 𝗞𝗡𝗜𝗚𝗛𝗧-𝗕𝗢𝗧\n\n📝 Title: ${title}` : "𝗗𝗢𝗪𝗡𝗟𝗢𝗔𝗗𝗘𝗗 𝗕𝗬 𝗞𝗡𝗜𝗚𝗛𝗧-𝗕𝗢𝗧";
-                        
-                        await sock.sendMessage(chatId, {
-                            video: { url: videoUrl },
-                            mimetype: "video/mp4",
-                            caption: caption
-                        }, { quoted: message });
-                        return;
-                    } catch (urlError) {
-                        console.error(`URL method also failed: ${urlError.message}`);
-                    }
-                }
-            }
-
-            // If we reach here, no method worked
-            return await sock.sendMessage(chatId, { 
-                text: "❌ Failed to download TikTok video. All download methods failed. Please try again with a different link or check if the video is available."
-            },{ quoted: message });
-        } catch (error) {
-            console.error('Error in TikTok download:', error);
-            await sock.sendMessage(chatId, { 
-                text: "Failed to download the TikTok video. Please try again with a different link."
-            },{ quoted: message });
-        }
+        info = await fetchInfo(url);
     } catch (error) {
-        console.error('Error in TikTok command:', error);
-        await sock.sendMessage(chatId, { 
-            text: "An error occurred while processing the request. Please try again later."
-        },{ quoted: message });
+        await sock.sendMessage(chatId, { text: `❌ ${error.message}` }, { quoted: message });
+        return;
+    }
+
+    if (info.duration && info.duration > MAX_DURATION_SEC) {
+        await sock.sendMessage(chatId, { text: `❌ Cette vidéo dure ${Math.round(info.duration / 60)} min, trop long pour être envoyé.` }, { quoted: message });
+        return;
+    }
+
+    let result;
+    try {
+        result = await downloadMedia(info.webpage_url || url, { kind: 'video', maxHeight: 1080 });
+    } catch (error) {
+        await sock.sendMessage(chatId, { text: `❌ ${error.message}` }, { quoted: message });
+        return;
+    }
+
+    try {
+        const buffer = fs.readFileSync(result.filePath);
+        await sock.sendMessage(chatId, {
+            video: buffer,
+            mimetype: 'video/mp4',
+            caption: info.title || fallbackTitle ? `🎵 ${info.title || fallbackTitle}` : undefined
+        }, { quoted: message });
+    } catch (error) {
+        console.error('Envoi vidéo .tiktok échoué :', error);
+        await sock.sendMessage(chatId, { text: "❌ Le fichier n'a pas pu être envoyé." }, { quoted: message });
+    } finally {
+        result.cleanup();
     }
 }
 
-module.exports = tiktokCommand; 
+async function tiktokCommand(sock, chatId, message) {
+    const url = extractLink(message);
+    const search = url ? null : parseChannelSearch(commandArgs(message));
+
+    if (!url && !search) {
+        await sock.sendMessage(chatId, {
+            text: 'Donne un lien TikTok, ou cherche sur une chaîne précise :\n' +
+                '.tiktok chaîne <nom> <mots-clés>\n' +
+                'Exemple : .tiktok chaîne family tiakola speed\n' +
+                "(TikTok ne permet pas encore une recherche sur l'ensemble du site, seulement sur une chaîne nommée.)"
+        }, { quoted: message });
+        return;
+    }
+
+    try {
+        await sock.sendMessage(chatId, { react: { text: '🔄', key: message.key } });
+    } catch (_error) { /* non bloquant */ }
+
+    if (url) {
+        await downloadAndSend(sock, chatId, message, url);
+        return;
+    }
+
+    let videos;
+    try {
+        videos = await listChannelVideos(`https://www.tiktok.com/@${search.handle}`);
+    } catch (error) {
+        await sock.sendMessage(chatId, { text: `❌ ${error.message}` }, { quoted: message });
+        return;
+    }
+
+    const match = bestKeywordMatch(videos, search.keywords);
+    if (!match) {
+        await sock.sendMessage(chatId, {
+            text: `❌ Aucune vidéo de @${search.handle} ne correspond à « ${search.keywords.join(' ')} » parmi les plus récentes.`
+        }, { quoted: message });
+        return;
+    }
+
+    const videoUrl = match.url || match.webpage_url || `https://www.tiktok.com/@${search.handle}/video/${match.id}`;
+    await downloadAndSend(sock, chatId, message, videoUrl, match.title);
+}
+
+module.exports = tiktokCommand;

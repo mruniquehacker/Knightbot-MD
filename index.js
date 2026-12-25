@@ -34,7 +34,8 @@ const {
     proto,
     jidNormalizedUser,
     makeCacheableSignalKeyStore,
-    delay
+    delay,
+    Browsers
 } = require("@whiskeysockets/baileys")
 const NodeCache = require("node-cache")
 // Using a lightweight persisted store instead of makeInMemoryStore (compat across versions)
@@ -61,12 +62,17 @@ setInterval(() => {
     }
 }, 60_000) // every 1 minute
 
-// Memory monitoring - Restart if RAM gets too high
+// Memory monitoring. RSS can exceed 400 MB during normal startup, so report
+// high usage without killing the bot and triggering an endless restart loop.
+const memoryWarningMb = Number(process.env.MEMORY_WARNING_MB) || 400
+let memoryWarningActive = false
 setInterval(() => {
     const used = process.memoryUsage().rss / 1024 / 1024
-    if (used > 400) {
-        console.log('⚠️ RAM too high (>400MB), restarting bot...')
-        process.exit(1) // Panel will auto-restart
+    if (used > memoryWarningMb && !memoryWarningActive) {
+        console.warn(`RAM usage is high (${Math.round(used)} MB; warning threshold ${memoryWarningMb} MB).`)
+        memoryWarningActive = true
+    } else if (used <= memoryWarningMb) {
+        memoryWarningActive = false
     }
 }, 30_000) // check every 30 seconds
 
@@ -75,7 +81,9 @@ let owner = JSON.parse(fs.readFileSync('./data/owner.json'))
 
 global.botname = "KNIGHT BOT"
 global.themeemoji = "•"
-const pairingCode = !!phoneNumber || process.argv.includes("--pairing-code")
+// Par défaut : liaison par QR code (affiché dans le terminal).
+// Pour lier par code à 8 caractères : node index.js --pairing-code
+const pairingCode = process.argv.includes("--pairing-code")
 const useMobile = process.argv.includes("--mobile")
 
 // Only create readline interface if we're in an interactive environment
@@ -100,7 +108,12 @@ async function startXeonBotInc() {
             version,
             logger: pino({ level: 'silent' }),
             printQRInTerminal: !pairingCode,
-            browser: ["Ubuntu", "Chrome", "20.0.04"],
+            // WhatsApp currently withholds view-once media from web-class companions.
+            // Le profil navigateur (Ubuntu/Chrome) n'est utilisé que pour la toute première
+            // liaison par code de pairage (WhatsApp refuse ce code avec le profil Android).
+            // Une fois le compte enregistré (session existante), on repasse toujours au
+            // profil Android, même si le bot a été lancé avec --pairing-code ce jour-là.
+            browser: (pairingCode && !state.creds.registered) ? Browsers.ubuntu('Chrome') : Browsers.android('17'),
             auth: {
                 creds: state.creds,
                 keys: makeCacheableSignalKeyStore(state.keys, pino({ level: "fatal" }).child({ level: "fatal" })),
@@ -123,13 +136,24 @@ async function startXeonBotInc() {
         XeonBotInc.ev.on('creds.update', saveCreds)
 
     store.bind(XeonBotInc.ev)
+    // Noms des contacts enregistrés, pour ".vv off <nom>"
+    require('./lib/nameSearch').bind(XeonBotInc.ev)
+
+    // Messages supprimés et statuts : écouteur à part, pour voir tous les messages,
+    // statuts compris, même en mode privé
+    const antidelete = require('./commands/antidelete')
+    XeonBotInc.ev.on('messages.upsert', update => antidelete.handleUpsert(XeonBotInc, update))
+
+    // Confidentialité de mes statuts, nécessaire à .repost
+    const repost = require('./commands/repost')
+    XeonBotInc.ev.on('settings.update', update => repost.handleSettingsUpdate(XeonBotInc, update))
 
     // Message handling
     XeonBotInc.ev.on('messages.upsert', async chatUpdate => {
         try {
             const mek = chatUpdate.messages[0]
-            if (!mek.message) return
-            mek.message = (Object.keys(mek.message)[0] === 'ephemeralMessage') ? mek.message.ephemeralMessage.message : mek.message
+            if (!mek.message && !mek.key?.isViewOnce) return
+            mek.message = (mek.message && Object.keys(mek.message)[0] === 'ephemeralMessage') ? mek.message.ephemeralMessage.message : mek.message
             if (mek.key && mek.key.remoteJid === 'status@broadcast') {
                 await handleStatus(XeonBotInc, chatUpdate);
                 return;
@@ -249,8 +273,9 @@ async function startXeonBotInc() {
     XeonBotInc.ev.on('connection.update', async (s) => {
         const { connection, lastDisconnect, qr } = s
         
-        if (qr) {
-            console.log(chalk.yellow('📱 QR Code generated. Please scan with WhatsApp.'))
+        if (qr && !pairingCode) {
+            console.log(chalk.yellow('📱 Scanne ce QR code : WhatsApp > Appareils connectés > Associer un appareil'))
+            require('qrcode-terminal').generate(qr, { small: true })
         }
         
         if (connection === 'connecting') {

@@ -1,26 +1,569 @@
+const fs = require('fs');
+const path = require('path');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
+const nameSearch = require('../lib/nameSearch');
 
-async function viewonceCommand(sock, chatId, message) {
-    // Extract quoted imageMessage or videoMessage from your structure
-    const quoted = message.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-    const quotedImage = quoted?.imageMessage;
-    const quotedVideo = quoted?.videoMessage;
+// ---------------------------------------------------------------------------
+// Envoi automatique des vues uniques
+// Chaque vue unique reçue (photo, vidéo, vocal) est renvoyée dans la discussion
+// du bot avec lui-même, accompagnée d'un message indiquant :
+//   - le contact (nom + numéro)
+//   - le groupe (si le message vient d'un groupe)
+//   - la date et l'heure (GMT+0)
+// ---------------------------------------------------------------------------
 
-    if (quotedImage && quotedImage.viewOnce) {
-        // Download and send the image
-        const stream = await downloadContentFromMessage(quotedImage, 'image');
-        let buffer = Buffer.from([]);
-        for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-        await sock.sendMessage(chatId, { image: buffer, fileName: 'media.jpg', caption: quotedImage.caption || '' }, { quoted: message });
-    } else if (quotedVideo && quotedVideo.viewOnce) {
-        // Download and send the video
-        const stream = await downloadContentFromMessage(quotedVideo, 'video');
-        let buffer = Buffer.from([]);
-        for await (const chunk of stream) buffer = Buffer.concat([buffer, chunk]);
-        await sock.sendMessage(chatId, { video: buffer, fileName: 'media.mp4', caption: quotedVideo.caption || '' }, { quoted: message });
-    } else {
-        await sock.sendMessage(chatId, { text: '❌ Please reply to a view-once image or video.' }, { quoted: message });
+const unavailableNoticeSent = new Set();
+const inFlightIds = new Set();
+const groupNameCache = new Map();
+const GROUP_CACHE_MS = 10 * 60 * 1000;
+
+const resendRequested = new Set(); // vues uniques pour lesquelles on a demandé un renvoi au téléphone
+const recoveredIds = new Set();    // vues uniques dont le média a bien été reçu
+const RESEND_WAIT_MS = 15000;      // attente de la réponse du téléphone avant d'avertir
+
+const TYPE_LABELS = { image: 'photo', video: 'vidéo', audio: 'vocal' };
+
+const CONFIG_PATH = path.join(__dirname, '..', 'data', 'viewonce.json');
+
+// Ajoute à un Set en limitant sa taille (les plus anciens sont oubliés)
+function remember(set, value, max = 500) {
+    if (!value) return;
+    set.add(value);
+    if (set.size > max) set.delete(set.values().next().value);
+}
+
+function getOwnerJid(sock) {
+    const accountId = String(sock.user?.id || '').split(':')[0].split('@')[0];
+    return accountId ? `${accountId}@s.whatsapp.net` : null;
+}
+
+async function notifyOwnerOnce(sock, messageId, text) {
+    if (!messageId || unavailableNoticeSent.has(messageId)) return;
+    const ownerJid = getOwnerJid(sock);
+    if (!ownerJid) return console.error('Impossible de prévenir le propriétaire : JID du bot introuvable.');
+
+    unavailableNoticeSent.add(messageId);
+    if (unavailableNoticeSent.size > 300) {
+        unavailableNoticeSent.delete(unavailableNoticeSent.values().next().value);
+    }
+    await sock.sendMessage(ownerJid, { text });
+}
+
+// --- Outils ----------------------------------------------------------------
+
+function toNumber(value) {
+    if (value && typeof value.toNumber === 'function') return value.toNumber(); // objet Long
+    return Number(value) || 0;
+}
+
+// 21/12/2026 à 08:27:15 (GMT+0)
+function formatGmt(timestampSeconds) {
+    const seconds = toNumber(timestampSeconds) || Math.floor(Date.now() / 1000);
+    const d = new Date(seconds * 1000);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getUTCDate())}/${p(d.getUTCMonth() + 1)}/${d.getUTCFullYear()} à ` +
+        `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}:${p(d.getUTCSeconds())} (GMT+0)`;
+}
+
+function digitsOf(jid) {
+    return String(jid || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+}
+
+function isPhoneJid(jid) {
+    return typeof jid === 'string' && jid.endsWith('@s.whatsapp.net');
+}
+
+function isLidJid(jid) {
+    return typeof jid === 'string' && jid.endsWith('@lid');
+}
+
+// Avec Baileys 7, l'expéditeur peut être un identifiant masqué (@lid) qui n'est
+// PAS un numéro de téléphone. On cherche le vrai numéro, sinon on renvoie null.
+async function resolvePhone(sock, key, isGroup) {
+    const candidates = isGroup
+        ? [key.participant, key.participantAlt]
+        : [key.remoteJid, key.remoteJidAlt];
+
+    for (const jid of candidates) {
+        if (isPhoneJid(jid)) return `+${digitsOf(jid)}`;
+    }
+
+    const lid = candidates.find(isLidJid);
+    if (lid) {
+        try {
+            const pn = await sock.signalRepository?.lidMapping?.getPNForLID(lid);
+            if (pn) return `+${digitsOf(pn)}`;
+        } catch (_) { /* on affichera "numéro masqué" */ }
+    }
+    return null;
+}
+
+async function getGroupName(sock, groupJid) {
+    const cached = groupNameCache.get(groupJid);
+    if (cached && Date.now() - cached.at < GROUP_CACHE_MS) return cached.name;
+    try {
+        const metadata = await sock.groupMetadata(groupJid);
+        const name = metadata?.subject || 'Groupe sans nom';
+        groupNameCache.set(groupJid, { name, at: Date.now() });
+        return name;
+    } catch (_) {
+        return cached?.name || 'Groupe inconnu';
     }
 }
 
-module.exports = viewonceCommand; 
+// Lignes "Contact / Groupe / Date" communes à la légende et aux avis d'erreur
+async function describeOrigin(sock, message) {
+    const key = message.key || {};
+    const chatJid = key.remoteJid || '';
+    const isGroup = chatJid.endsWith('@g.us');
+
+    const phone = await resolvePhone(sock, key, isGroup);
+    const name = (message.pushName || '').trim();
+    const phoneText = phone || 'numéro masqué par WhatsApp';
+    const contact = name ? `${name} (${phoneText})` : phoneText;
+
+    const lines = [`👤 *Contact :* ${contact}`];
+    if (isGroup) lines.push(`👥 *Groupe :* ${await getGroupName(sock, chatJid)}`);
+    else lines.push('💬 *Discussion privée*');
+    lines.push(`🕒 *Date :* ${formatGmt(message.messageTimestamp)}`);
+    return lines.join('\n');
+}
+
+// Retrouve la photo / vidéo / vocal en vue unique, qu'elle soit emballée dans
+// un viewOnceMessage* (ancien format) ou marquée viewOnce: true (format récent).
+function extractViewOnceMedia(rawMessage) {
+    let content = rawMessage;
+    let viaWrapper = false;
+
+    for (let depth = 0; depth < 5 && content; depth++) {
+        if (content.ephemeralMessage?.message) {
+            content = content.ephemeralMessage.message;
+            continue;
+        }
+        const wrapper = content.viewOnceMessage || content.viewOnceMessageV2 || content.viewOnceMessageV2Extension;
+        if (wrapper?.message) {
+            content = wrapper.message;
+            viaWrapper = true;
+            continue;
+        }
+        break;
+    }
+    if (!content) return null;
+
+    for (const [type, prop] of [['image', 'imageMessage'], ['video', 'videoMessage'], ['audio', 'audioMessage']]) {
+        const msg = content[prop];
+        if (msg && (viaWrapper || msg.viewOnce)) return { type, message: msg };
+    }
+    return null;
+}
+
+// --- Réglages (.vv on / off) -------------------------------------------------
+// data/viewonce.json : { enabled: true, rules: [{ scope, ids, on, label }] }
+//   scope 'contact' = un numéro (coupé ou activé partout)
+//   scope 'chat'    = une discussion ou un groupe (commande "ici")
+// Priorité : règle du contact, puis règle de la discussion, puis réglage général.
+
+function loadConfig() {
+    try {
+        const data = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
+        return { enabled: data.enabled !== false, rules: Array.isArray(data.rules) ? data.rules : [] };
+    } catch (error) {
+        if (error.code !== 'ENOENT') console.error('Réglages vue unique illisibles :', error.message);
+        return { enabled: true, rules: [] };
+    }
+}
+
+function saveConfig(config) {
+    fs.mkdirSync(path.dirname(CONFIG_PATH), { recursive: true });
+    fs.writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
+}
+
+// Retire le numéro d'appareil : 228..:12@s.whatsapp.net -> 228..@s.whatsapp.net
+function normalizeJid(jid) {
+    const [user, server] = String(jid || '').split('@');
+    return user && server ? `${user.split(':')[0]}@${server}` : null;
+}
+
+// Tous les identifiants connus d'une personne ou d'un groupe (numéro ET @lid)
+async function identitiesOf(sock, jids) {
+    const ids = new Set();
+    for (const raw of jids) {
+        const jid = normalizeJid(raw);
+        if (!jid) continue;
+        ids.add(jid);
+        try {
+            const mapping = sock.signalRepository?.lidMapping;
+            const other = isLidJid(jid) ? await mapping?.getPNForLID(jid)
+                : isPhoneJid(jid) ? await mapping?.getLIDForPN(jid)
+                    : null;
+            if (other) ids.add(normalizeJid(other));
+        } catch (_) { /* correspondance inconnue : on garde l'identifiant reçu */ }
+    }
+    return [...ids];
+}
+
+function findRule(config, scope, ids) {
+    return config.rules.find((rule) => rule.scope === scope && rule.ids.some((id) => ids.includes(id)));
+}
+
+async function isAutoEnabled(sock, message) {
+    const config = loadConfig();
+    if (!config.rules.length) return config.enabled;
+
+    const key = message.key;
+    const isGroup = String(key.remoteJid || '').endsWith('@g.us');
+    const sender = isGroup ? [key.participant, key.participantAlt] : [key.remoteJid, key.remoteJidAlt];
+    const chat = isGroup ? [key.remoteJid] : [key.remoteJid, key.remoteJidAlt];
+
+    const contactRule = findRule(config, 'contact', await identitiesOf(sock, sender));
+    if (contactRule) return contactRule.on;
+    const chatRule = findRule(config, 'chat', await identitiesOf(sock, chat));
+    if (chatRule) return chatRule.on;
+    return config.enabled;
+}
+
+const HELP_TEXT = [
+    '⚙️ *Vues uniques : commandes*',
+    '.vv on  /  .vv off : tout activer ou couper',
+    '.vv off godwin : par nom de contact ou de groupe (même approximatif)',
+    '.vv off 22890123456 : par numéro',
+    '.vv off https://chat.whatsapp.com/... : par lien de groupe',
+    '.vv off ici : la discussion ou le groupe actuel',
+    '.vv reset <cible> : retirer l\'exception',
+    '.vv liste : voir les réglages',
+    '.vv sync : recharger les noms des contacts',
+    '.vv seul, en réponse à une vue unique : la récupérer'
+].join('\n');
+
+function describeSettings(config) {
+    const state = (on) => (on ? '✅ activé' : '❌ coupé');
+    const lines = ['⚙️ *Vues uniques : réglages*', `Envoi automatique général : ${state(config.enabled)}`];
+    if (!config.rules.length) lines.push('Aucune exception.');
+    else {
+        lines.push('', '*Exceptions :*');
+        for (const rule of config.rules) lines.push(`• ${rule.label} : ${state(rule.on)}`);
+    }
+    return lines.join('\n');
+}
+
+const pendingChoices = new Map(); // par commande : liste proposée quand un nom correspond à plusieurs cibles
+const CHOICE_MS = 5 * 60 * 1000;
+
+const contactPhone = (ids) => {
+    const pn = ids.find(isPhoneJid);
+    return pn ? `+${digitsOf(pn)}` : 'numéro masqué';
+};
+
+async function contactTarget(sock, entry) {
+    const ids = await identitiesOf(sock, entry.ids);
+    return { scope: 'contact', ids, label: `👤 ${entry.name} (${contactPhone(ids)})` };
+}
+
+function groupTarget(jid, subject) {
+    return { scope: 'chat', ids: [jid], label: `👥 ${subject || 'Groupe sans nom'}` };
+}
+
+// Cherche un nom parmi les contacts enregistrés ET les groupes du compte
+async function findByName(sock, query, peopleOnly = false) {
+    const items = nameSearch.getContacts().map((entry) => ({ name: entry.name, contact: entry }));
+    let groupsFailed = false;
+    try {
+        const groups = peopleOnly ? {} : await sock.groupFetchAllParticipating();
+        for (const group of Object.values(groups || {})) {
+            items.push({ name: group.subject || '', group });
+        }
+    } catch (error) {
+        groupsFailed = true;
+        console.error('Liste des groupes indisponible :', error.message);
+    }
+
+    const targets = [];
+    for (const item of nameSearch.search(query, items)) {
+        if (item.contact) targets.push(await contactTarget(sock, item.contact));
+        else {
+            const target = groupTarget(item.group.id, item.group.subject);
+            const count = item.group.participants?.length;
+            targets.push(count ? { ...target, detail: ` (${count} membres)` } : target);
+        }
+    }
+    return { targets, groupsFailed };
+}
+
+// Transforme ce que l'utilisateur a tapé en une cible, ou en un message d'explication
+// command : nom affiché dans les réponses ; peopleOnly : les groupes sont refusés (statuts)
+async function resolveTarget(sock, message, target, action, { command = '.vv', peopleOnly = false } = {}) {
+    if (['ici', 'here'].includes(target.toLowerCase())) {
+        const chatJid = message.key.remoteJid;
+        const isGroup = String(chatJid).endsWith('@g.us');
+        const ids = await identitiesOf(sock, isGroup ? [chatJid] : [chatJid, message.key.remoteJidAlt]);
+        const own = await identitiesOf(sock, [getOwnerJid(sock), sock.user?.lid]);
+        if (ids.some((id) => own.includes(id))) {
+            return { error: '"ici" ne sert à rien dans ta discussion avec toi-même. Donne un nom ou un numéro, ou tape la commande dans le groupe ou la discussion visée.' };
+        }
+        if (isGroup && peopleOnly) return { error: 'Les statuts se règlent par contact, pas par groupe.' };
+        if (isGroup) return groupTarget(chatJid, await getGroupName(sock, chatJid));
+        if (chatJid === 'status@broadcast') return { error: 'Donne un nom ou un numéro.' };
+        const pn = ids.find(isPhoneJid);
+        return { scope: peopleOnly ? 'contact' : 'chat', ids, label: `💬 Discussion avec ${pn ? '+' + digitsOf(pn) : 'un contact (numéro masqué)'}` };
+    }
+
+    const link = target.match(/chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9_-]{10,})/i);
+    if (link && peopleOnly) return { error: 'Les statuts se règlent par contact, pas par groupe.' };
+    if (link) {
+        try {
+            const info = await sock.groupGetInviteInfo(link[1]);
+            return groupTarget(info.id, info.subject);
+        } catch (_) {
+            return { error: 'Lien de groupe invalide ou expiré.' };
+        }
+    }
+
+    // ".vv off 2" : choix dans la dernière liste proposée
+    const choices = pendingChoices.get(command);
+    if (/^\d{1,2}$/.test(target) && choices && Date.now() - choices.at < CHOICE_MS) {
+        return choices.targets[Number(target) - 1] || { error: 'Ce numéro n\'est pas dans la liste.' };
+    }
+
+    if (/^[\d\s+().-]+$/.test(target)) {
+        const digits = target.replace(/\D/g, '');
+        if (digits.length >= 10 && digits.length <= 15) {
+            const ids = await identitiesOf(sock, [`${digits}@s.whatsapp.net`]);
+            const saved = nameSearch.getContacts().find((c) => c.ids.some((id) => ids.includes(id)));
+            return { scope: 'contact', ids, label: `👤 ${saved ? `${saved.name} (+${digits})` : '+' + digits}` };
+        }
+        // un nom de groupe peut n'être fait que de chiffres : on continue avec la recherche par nom
+    }
+
+    const { targets, groupsFailed } = await findByName(sock, target, peopleOnly);
+    if (targets.length === 1) return targets[0];
+    if (!targets.length) {
+        const hints = [`Aucun contact${peopleOnly ? '' : ' ni groupe'} trouvé pour « ${target} ».`];
+        if (/^[\d\s+().-]+$/.test(target)) hints.push('Pour un numéro, ajoute l\'indicatif, par exemple 22890123456.');
+        if (!nameSearch.getContacts().length) hints.push('Je n\'ai encore aucun nom de contact : tape .vv sync puis réessaie.');
+        if (groupsFailed) hints.push('La liste des groupes est indisponible, réessaie dans un instant.');
+        return { error: hints.join('\n') };
+    }
+
+    const shown = targets.slice(0, 15);
+    pendingChoices.set(command, { targets: shown, at: Date.now() });
+    const lines = shown.map((t, i) => `${i + 1}. ${t.label}${t.detail || ''}`);
+    const more = targets.length > shown.length ? `\n… et ${targets.length - shown.length} autres : précise le nom.` : '';
+    return { error: `Plusieurs résultats pour « ${target} » :\n${lines.join('\n')}${more}\n\nChoisis avec : ${[command, action, 1].filter(Boolean).join(' ')}` };
+}
+
+async function syncContacts(sock) {
+    // On oublie la version déjà synchronisée pour que WhatsApp renvoie tous les contacts
+    await sock.authState.keys.set({ 'app-state-sync-version': { critical_unblock_low: null } });
+    await sock.resyncAppState(['critical_unblock_low'], true);
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    const total = nameSearch.getContacts().length;
+    return total
+        ? `🔄 ${total} contacts enregistrés connus.`
+        : '⚠️ Aucun nom de contact reçu. Supprime le dossier session, relance le bot et relie-le, puis réessaie.';
+}
+
+// Exécute ".vv <arguments>" et renvoie le texte de la réponse
+async function applySettingsCommand(sock, message, args) {
+    const tokens = args.split(/\s+/).filter(Boolean);
+    const first = tokens[0].toLowerCase();
+    if (tokens.length === 1 && ['liste', 'list', 'statut', 'status'].includes(first)) {
+        return describeSettings(loadConfig());
+    }
+    if (tokens.length === 1 && first === 'sync') return syncContacts(sock);
+
+    // L'action est le premier mot (".vv off godwin") ou le dernier (".vv godwin off")
+    const actions = ['on', 'off', 'reset'];
+    let action, rest;
+    if (actions.includes(first)) [action, rest] = [first, tokens.slice(1)];
+    else if (actions.includes(tokens[tokens.length - 1].toLowerCase())) {
+        [action, rest] = [tokens[tokens.length - 1].toLowerCase(), tokens.slice(0, -1)];
+    } else return HELP_TEXT;
+    const target = rest.join(' ');
+
+    if (!target) {
+        if (action === 'reset') return HELP_TEXT;
+        const config = loadConfig();
+        config.enabled = action === 'on';
+        saveConfig(config);
+        return `${config.enabled ? '✅ Envoi automatique activé.' : '❌ Envoi automatique coupé.'}` +
+            (config.rules.length ? '\nLes exceptions restent valables (.vv liste).' : '');
+    }
+
+    const found = await resolveTarget(sock, message, target, action);
+    if (found.error) return found.error;
+    const { scope, ids, label } = found;
+
+    // La dernière commande remplace toute règle précédente sur la même cible
+    const config = loadConfig();
+    config.rules = config.rules.filter((rule) => !rule.ids.some((id) => ids.includes(id)));
+    if (action !== 'reset') config.rules.push({ scope, ids, on: action === 'on', label });
+    saveConfig(config);
+
+    if (action === 'reset') return `↩️ Exception retirée pour ${label}. Le réglage général s'applique (${config.enabled ? 'activé' : 'coupé'}).`;
+    return `${action === 'on' ? '✅ Activé' : '❌ Coupé'} pour ${label}.`;
+}
+
+// --- Gestionnaire automatique ----------------------------------------------
+
+async function handleAutoViewOnce(sock, message) {
+    // On ignore les messages envoyés par le propriétaire lui-même
+    if (!message?.key || message.key.fromMe) return;
+
+    const media = extractViewOnceMedia(message.message);
+    if (!media && !message.key.isViewOnce) return;
+
+    // Coupé par .vv off (général, numéro ou discussion) : on ne fait rien
+    if (!(await isAutoEnabled(sock, message))) return;
+
+    if (!media) {
+        // WhatsApp a signalé une vue unique mais n'a pas transmis le média à cet appareil.
+        // 1) On demande au téléphone de renvoyer le contenu (comme le fait .vv, où c'est
+        //    le téléphone qui fournit le média). S'il répond, le message revient ici avec
+        //    le média et part par le chemin normal ci-dessous.
+        // 2) Si rien n'arrive au bout de RESEND_WAIT_MS, on prévient dans le self-chat.
+        if (message.key.isViewOnce) {
+            const id = message.key.id;
+            if (!id || resendRequested.has(id)) return; // déjà demandé : pas de boucle
+            remember(resendRequested, id);
+
+            const k = message.key;
+            if (typeof sock.requestPlaceholderResend === 'function') {
+                sock.requestPlaceholderResend(
+                    { remoteJid: k.remoteJid, fromMe: k.fromMe, id: k.id, participant: k.participant },
+                    message
+                ).catch((err) => console.error('Demande de renvoi de la vue unique échouée :', err?.message || err));
+            }
+
+            const timer = setTimeout(async () => {
+                if (recoveredIds.has(id)) return; // le téléphone a répondu : tout va bien
+                try {
+                    const origin = await describeOrigin(sock, message);
+                    await notifyOwnerOnce(sock, id,
+                        '⚠️ *Vue unique non récupérable*\n' +
+                        'WhatsApp n\'a pas transmis le média à ce bot, et le téléphone ne l\'a pas renvoyé non plus.\n\n' +
+                        origin + '\n\n' +
+                        'Si cela arrive à chaque fois : supprime le dossier session, relance le bot, relie-le de nouveau, puis teste avec une nouvelle vue unique.');
+                } catch (err) {
+                    console.error('Avis de vue unique non récupérable échoué :', err);
+                }
+            }, RESEND_WAIT_MS);
+            if (timer.unref) timer.unref();
+        }
+        return;
+    }
+
+    remember(recoveredIds, message.key.id);
+
+    // Anti-doublon (WhatsApp peut livrer deux fois le même message)
+    const dedupId = `${message.key.remoteJid}:${message.key.id}`;
+    if (inFlightIds.has(dedupId)) return;
+    inFlightIds.add(dedupId);
+    if (inFlightIds.size > 500) inFlightIds.delete(inFlightIds.values().next().value);
+
+    try {
+        const ownerJid = getOwnerJid(sock);
+        if (!ownerJid) throw new Error('JID du compte du bot indisponible.');
+
+        const stream = await downloadContentFromMessage(media.message, media.type);
+        const chunks = [];
+        for await (const chunk of stream) chunks.push(chunk);
+        const buffer = Buffer.concat(chunks);
+
+        const origin = await describeOrigin(sock, message);
+        const originalCaption = (media.message.caption || '').trim();
+        const info = `📩 *Vue unique reçue* (${TYPE_LABELS[media.type]})\n${origin}` +
+            (originalCaption ? `\n📝 *Légende :* ${originalCaption}` : '');
+
+        if (media.type === 'audio') {
+            // Un vocal n'a pas de légende : on envoie l'info puis le vocal
+            await sock.sendMessage(ownerJid, { text: info });
+            await sock.sendMessage(ownerJid, {
+                audio: buffer,
+                mimetype: media.message.mimetype || 'audio/ogg; codecs=opus',
+                ptt: !!media.message.ptt
+            });
+        } else if (media.type === 'video') {
+            await sock.sendMessage(ownerJid, {
+                video: buffer,
+                mimetype: media.message.mimetype || 'video/mp4',
+                caption: info
+            });
+        } else {
+            await sock.sendMessage(ownerJid, { image: buffer, caption: info });
+        }
+    } catch (error) {
+        inFlightIds.delete(dedupId); // permet une nouvelle tentative si WhatsApp renvoie le message
+        console.error('Envoi automatique de la vue unique échoué :', error);
+        try {
+            const origin = await describeOrigin(sock, message);
+            await notifyOwnerOnce(sock, message.key?.id,
+                '⚠️ *Vue unique reçue mais téléchargement impossible*\n\n' + origin + '\n\n' +
+                'Teste avec une nouvelle vue unique. Si ça persiste, supprime le dossier session et relie le bot.');
+        } catch (_) { /* rien de plus à faire */ }
+    }
+}
+
+// --- Commande .vv ----------------------------------------------------------
+// ".vv" seul : récupération manuelle (inchangée). ".vv ..." : réglages.
+
+async function viewonceCommand(sock, chatId, message, userMessage = '.vv') {
+    let args = userMessage.slice(3).trim();
+    if (args) {
+        // main.js met le texte en minuscules : on relit l'original (les liens y sont sensibles)
+        const original = (message.message?.conversation || message.message?.extendedTextMessage?.text || '').trim();
+        const match = original.match(/^\.\s*vv\s+([\s\S]+)$/i);
+        if (match) args = match[1].trim();
+        // Réglages réservés au propriétaire (compte lié au bot). La réponse part dans
+        // le self-chat pour ne rien afficher dans la discussion visée.
+        if (!message.key.fromMe) return;
+        const ownerJid = getOwnerJid(sock);
+        if (!ownerJid) return console.error('JID du compte du bot indisponible.');
+        let reply;
+        try {
+            reply = await applySettingsCommand(sock, message, args);
+        } catch (error) {
+            console.error('Commande .vv échouée :', error);
+            reply = '⚠️ Réglage non enregistré. Regarde le terminal du bot.';
+        }
+        return sock.sendMessage(ownerJid, { text: reply });
+    }
+
+    const quoted = message.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+    const quotedContent = quoted?.viewOnceMessageV2?.message
+        || quoted?.viewOnceMessageV2Extension?.message
+        || quoted?.viewOnceMessage?.message
+        || quoted;
+    const media = quotedContent?.imageMessage
+        ? { type: 'image', message: quotedContent.imageMessage }
+        : quotedContent?.videoMessage
+            ? { type: 'video', message: quotedContent.videoMessage }
+            : null;
+
+    if (!media) {
+        return sock.sendMessage(chatId, { text: 'Please reply to a view-once image or video.' }, { quoted: message });
+    }
+
+    try {
+        const stream = await downloadContentFromMessage(media.message, media.type);
+        const chunks = [];
+        for await (const chunk of stream) chunks.push(chunk);
+        await sock.sendMessage(chatId, {
+            [media.type]: Buffer.concat(chunks),
+            fileName: media.type === 'image' ? 'media.jpg' : 'media.mp4',
+            caption: media.message.caption || ''
+        }, { quoted: message });
+    } catch (error) {
+        console.error('View-once command failed:', error);
+        await sock.sendMessage(chatId, {
+            text: 'WhatsApp did not provide a valid download path for that media.'
+        }, { quoted: message });
+    }
+}
+
+module.exports = viewonceCommand;
+module.exports.handleAutoViewOnce = handleAutoViewOnce;
+// Réutilisés par commands/antidelete.js
+Object.assign(module.exports, {
+    getOwnerJid, getGroupName, resolvePhone, formatGmt, toNumber,
+    identitiesOf, findRule, resolveTarget, isPhoneJid, digitsOf
+});

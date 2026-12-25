@@ -109,7 +109,8 @@ const { simpCommand } = require('./commands/simp');
 const { stupidCommand } = require('./commands/stupid');
 const stickerTelegramCommand = require('./commands/stickertelegram');
 const textmakerCommand = require('./commands/textmaker');
-const { handleAntideleteCommand, handleMessageRevocation, storeMessage } = require('./commands/antidelete');
+const { handleSupCommand } = require('./commands/antidelete');
+const { handleRepostCommand } = require('./commands/repost');
 const clearTmpCommand = require('./commands/cleartmp');
 const setProfilePicture = require('./commands/setpp');
 const { setGroupDescription, setGroupName, setGroupPhoto } = require('./commands/groupmanage');
@@ -163,28 +164,35 @@ const channelInfo = {
 };
 
 async function handleMessages(sock, messageUpdate, printLog) {
+    let chatId;
     try {
         const { messages, type } = messageUpdate;
         if (type !== 'notify') return;
 
         const message = messages[0];
-        if (!message?.message) return;
+        if (!message) return;
+        chatId = message.key?.remoteJid;
+
+        if (!message.message) {
+            await viewOnceCommand.handleAutoViewOnce(sock, message);
+            return;
+        }
+
+        // Automatically send incoming view-once media to the connected bot account.
+        await viewOnceCommand.handleAutoViewOnce(sock, message);
 
         // Handle autoread functionality
         await handleAutoread(sock, message);
 
-        // Store message for antidelete feature
-        if (message.message) {
-            storeMessage(sock, message);
-        }
+        // Suppressions : traitées par commands/antidelete.js (écouteur dans index.js)
+        if (message.message?.protocolMessage?.type === 0) return;
 
-        // Handle message revocation
-        if (message.message?.protocolMessage?.type === 0) {
-            await handleMessageRevocation(sock, message);
-            return;
-        }
+        // .sup / .statutsup / .statutsave / ".bot enregistre les statuts de ..."
+        if (await handleSupCommand(sock, message)) return;
 
-        const chatId = message.key.remoteJid;
+        // .repost : sortie immédiate, pour n'envoyer ni réaction ni "écrit..." dans la discussion
+        if (await handleRepostCommand(sock, message)) return;
+
         const senderId = message.key.participant || message.key.remoteJid;
         const isGroup = chatId.endsWith('@g.us');
         const senderIsSudo = await isSudo(senderId);
@@ -295,6 +303,16 @@ async function handleMessages(sock, messageUpdate, printLog) {
             } catch (e) { }
         }
 
+        // Reconnaissance (limitée) du langage naturel : ".bot joue-moi <titre>" / ".bot joue-nous <titre>"
+        // appelle directement .play. Le préfixe ".bot" est obligatoire pour éviter qu'une phrase
+        // ordinaire dans une discussion ("on joue ça ce soir ?") ne soit prise pour une commande.
+        // Ce n'est pas le futur mécanisme général par mots-clés, juste ce cas précis demandé.
+        const playPhrase = rawText.match(/^\.bot\s+joue[\s-]?(?:moi|nous)\b[\s:,-]*(.+)/i);
+        if (playPhrase && playPhrase[1].trim() && (isPublic || isOwnerOrSudoCheck)) {
+            await songCommand(sock, chatId, message, playPhrase[1].trim());
+            return;
+        }
+
         // Then check for command prefix
         if (!userMessage.startsWith('.')) {
             // Show typing indicator if autotyping is enabled
@@ -322,7 +340,7 @@ async function handleMessages(sock, messageUpdate, printLog) {
         const isAdminCommand = adminCommands.some(cmd => userMessage.startsWith(cmd));
 
         // List of owner commands
-        const ownerCommands = ['.mode', '.autostatus', '.antidelete', '.cleartmp', '.setpp', '.clearsession', '.areact', '.autoreact', '.autotyping', '.autoread', '.pmblocker'];
+        const ownerCommands = ['.mode', '.autostatus', '.cleartmp', '.setpp', '.clearsession', '.areact', '.autoreact', '.autotyping', '.autoread', '.pmblocker'];
         const isOwnerCommand = ownerCommands.some(cmd => userMessage.startsWith(cmd));
 
         let isSenderAdmin = false;
@@ -821,8 +839,10 @@ async function handleMessages(sock, messageUpdate, printLog) {
                 await stickerTelegramCommand(sock, chatId, message);
                 break;
 
-            case userMessage === '.vv':
-                await viewOnceCommand(sock, chatId, message);
+            case userMessage === '.vv' || userMessage.startsWith('.vv '):
+                await viewOnceCommand(sock, chatId, message, userMessage);
+                // Réglages (.vv on/off...) : ni réaction ni "écrit..." dans la discussion
+                if (userMessage !== '.vv') return;
                 break;
             case userMessage === '.clearsession' || userMessage === '.clearsesi':
                 await clearSessionCommand(sock, chatId, message);
@@ -887,10 +907,6 @@ async function handleMessages(sock, messageUpdate, printLog) {
                 break;
             case userMessage.startsWith('.fire'):
                 await textmakerCommand(sock, chatId, message, userMessage, 'fire');
-                break;
-            case userMessage.startsWith('.antidelete'):
-                const antideleteMatch = userMessage.slice(11).trim();
-                await handleAntideleteCommand(sock, chatId, message, antideleteMatch);
                 break;
             case userMessage === '.surrender':
                 // Handle surrender command for tictactoe game
