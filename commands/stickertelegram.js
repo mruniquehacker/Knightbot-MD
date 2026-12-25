@@ -183,4 +183,8 @@ async function stickerTelegramCommand(sock, chatId, msg) {
     }
 }
 
-module.exports = stickerTelegramCommand; 
+module.exports = stickerTelegramCommand;
+
+module.exports.commands = [
+    { name: 'tg', aliases: ['stickertelegram', 'tgsticker', 'telesticker'], run: (c) => stickerTelegramCommand(c.sock, c.chatId, c.message) }
+];

@@ -245,4 +245,8 @@ async function facebookCommand(sock, chatId, message) {
     }
 }
 
-module.exports = facebookCommand; 
+module.exports = facebookCommand;
+
+module.exports.commands = [
+    { name: 'facebook', aliases: ['fb'], run: (c) => facebookCommand(c.sock, c.chatId, c.message) }
+];

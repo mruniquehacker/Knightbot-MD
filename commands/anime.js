@@ -150,4 +150,10 @@ async function animeCommand(sock, chatId, message, args) {
 
 module.exports = { animeCommand };
 
+const ALIASES = ['nom', 'poke', 'cry', 'kiss', 'pat', 'hug', 'wink', 'facepalm', 'face-palm', 'animuquote', 'loli'];
+const TYPE_OF = { facepalm: 'face-palm', animuquote: 'quote' };
 
+module.exports.commands = [
+    { name: 'animu', run: (c) => animeCommand(c.sock, c.chatId, c.message, c.userMessage.split(/\s+/).slice(1)) },
+    ...ALIASES.map((alias) => ({ name: alias, run: (c) => animeCommand(c.sock, c.chatId, c.message, [TYPE_OF[alias] || alias]) }))
+];

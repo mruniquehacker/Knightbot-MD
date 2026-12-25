@@ -21,3 +21,7 @@ async function rosedayCommand(sock, chatId, message) {
 }
 
 module.exports = { rosedayCommand };
+
+module.exports.commands = [
+    { name: 'roseday', noArgs: true, run: (c) => rosedayCommand(c.sock, c.chatId, c.message) }
+];

@@ -158,3 +158,6 @@ async function deleteCommand(sock, chatId, message, senderId) {
 
 module.exports = deleteCommand;
 
+module.exports.commands = [
+    { name: 'delete', aliases: ['del'], run: (c) => deleteCommand(c.sock, c.chatId, c.message, c.senderId) }
+];

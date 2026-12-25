@@ -41,3 +41,15 @@ async function muteCommand(sock, chatId, senderId, message, durationInMinutes) {
 }
 
 module.exports = muteCommand;
+
+module.exports.commands = [{
+    name: 'mute', botAdmin: true, senderAdmin: true,
+    run: async (c) => {
+        const argument = c.userMessage.split(/\s+/)[1];
+        const minutes = argument === undefined ? undefined : parseInt(argument, 10);
+        if (argument !== undefined && (isNaN(minutes) || minutes <= 0)) {
+            return c.sock.sendMessage(c.chatId, { text: 'Please provide a valid number of minutes or use .mute with no number to mute immediately.' }, { quoted: c.message });
+        }
+        await muteCommand(c.sock, c.chatId, c.senderId, c.message, minutes);
+    }
+}];

@@ -45,3 +45,7 @@ async function pingCommand(sock, chatId, message) {
 }
 
 module.exports = pingCommand;
+
+module.exports.commands = [
+    { name: 'ping', noArgs: true, run: (c) => pingCommand(c.sock, c.chatId, c.message) }
+];

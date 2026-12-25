@@ -67,3 +67,7 @@ async function instagramCommand(sock, chatId, message) {
 }
 
 module.exports = instagramCommand;
+
+module.exports.commands = [
+    { name: 'instagram', aliases: ['insta', 'ig'], run: (c) => instagramCommand(c.sock, c.chatId, c.message) }
+];

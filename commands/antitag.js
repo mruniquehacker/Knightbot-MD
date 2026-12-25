@@ -185,3 +185,6 @@ module.exports = {
     handleTagDetection
 };
 
+module.exports.commands = [
+    { name: 'antitag', groupOnly: true, botAdmin: true, run: (c) => handleAntitagCommand(c.sock, c.chatId, c.userMessage, c.senderId, c.isSenderAdmin, c.message) }
+];

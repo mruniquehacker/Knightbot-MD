@@ -135,3 +135,7 @@ async function tiktokCommand(sock, chatId, message) {
 }
 
 module.exports = tiktokCommand;
+
+module.exports.commands = [
+    { name: 'tiktok', aliases: ['tt'], run: (c) => tiktokCommand(c.sock, c.chatId, c.message) }
+];

@@ -20,4 +20,8 @@ async function goodnightCommand(sock, chatId, message) {
     }
 }
 
-module.exports = { goodnightCommand }; 
+module.exports = { goodnightCommand };
+
+module.exports.commands = [
+    { name: 'goodnight', aliases: ['lovenight', 'gn'], noArgs: true, run: (c) => goodnightCommand(c.sock, c.chatId, c.message) }
+];

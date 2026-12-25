@@ -213,3 +213,18 @@ module.exports = {
     tictactoeCommand,
     handleTicTacToeMove
 };
+
+module.exports.commands = [
+    { name: 'ttt', aliases: ['tictactoe'], run: (c) => tictactoeCommand(c.sock, c.chatId, c.senderId, c.userMessage.split(' ').slice(1).join(' ')) },
+    {
+        name: 'move',
+        run: async (c) => {
+            const position = parseInt(c.userMessage.split(' ')[1], 10);
+            if (isNaN(position)) {
+                return c.sock.sendMessage(c.chatId, { text: 'Please provide a valid position number for Tic-Tac-Toe move.' }, { quoted: c.message });
+            }
+            await handleTicTacToeMove(c.sock, c.chatId, c.senderId, String(position));
+        }
+    },
+    { name: 'surrender', noArgs: true, run: (c) => handleTicTacToeMove(c.sock, c.chatId, c.senderId, 'surrender') }
+];

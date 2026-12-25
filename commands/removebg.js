@@ -111,3 +111,7 @@ function isValidUrl(string) {
         return false;
     }
 }
+
+module.exports.commands = [
+    { name: 'removebg', aliases: ['rmbg', 'nobg'], run: (c) => module.exports.exec(c.sock, c.message, c.userMessage.split(' ').slice(1)) }
+];

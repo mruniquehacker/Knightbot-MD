@@ -49,4 +49,8 @@ async function wastedCommand(sock, chatId, message) {
     }
 }
 
-module.exports = wastedCommand; 
+module.exports = wastedCommand;
+
+module.exports.commands = [
+    { name: 'wasted', aliases: ['waste'], run: (c) => wastedCommand(c.sock, c.chatId, c.message) }
+];

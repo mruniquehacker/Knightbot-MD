@@ -21,3 +21,7 @@ async function dareCommand(sock, chatId, message) {
 }
 
 module.exports = { dareCommand };
+
+module.exports.commands = [
+    { name: 'dare', noArgs: true, run: (c) => dareCommand(c.sock, c.chatId, c.message) }
+];

@@ -71,4 +71,8 @@ async function blurCommand(sock, chatId, message, quotedMessage) {
     }
 }
 
-module.exports = blurCommand; 
+module.exports = blurCommand;
+
+module.exports.commands = [
+    { name: 'blur', run: (c) => blurCommand(c.sock, c.chatId, c.message, c.quoted) }
+];

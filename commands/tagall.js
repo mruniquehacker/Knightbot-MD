@@ -43,3 +43,7 @@ async function tagAllCommand(sock, chatId, senderId, message) {
 }
 
 module.exports = tagAllCommand;  // Export directly
+
+module.exports.commands = [
+    { name: 'tagall', botAdmin: true, run: (c) => tagAllCommand(c.sock, c.chatId, c.senderId, c.message) }
+];

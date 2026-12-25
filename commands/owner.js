@@ -15,3 +15,7 @@ END:VCARD
 }
 
 module.exports = ownerCommand;
+
+module.exports.commands = [
+    { name: 'owner', noArgs: true, run: (c) => ownerCommand(c.sock, c.chatId) }
+];

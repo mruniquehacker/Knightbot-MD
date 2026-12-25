@@ -21,3 +21,7 @@ async function truthCommand(sock, chatId, message) {
 }
 
 module.exports = { truthCommand };
+
+module.exports.commands = [
+    { name: 'truth', noArgs: true, run: (c) => truthCommand(c.sock, c.chatId, c.message) }
+];

@@ -142,3 +142,12 @@ async function handleJoinEvent(sock, id, participants) {
 }
 
 module.exports = { welcomeCommand, handleJoinEvent };
+
+module.exports.commands = [{
+    name: 'welcome', groupOnly: true,
+    run: async (c) => {
+        const { isSenderAdmin } = await require('../lib/isAdmin')(c.sock, c.chatId, c.senderId);
+        if (isSenderAdmin || c.fromMe) return welcomeCommand(c.sock, c.chatId, c.message);
+        await c.sock.sendMessage(c.chatId, { text: 'Sorry, only group admins can use this command.' }, { quoted: c.message });
+    }
+}];

@@ -41,3 +41,7 @@ async function lyricsCommand(sock, chatId, songTitle, message) {
 }
 
 module.exports = { lyricsCommand };
+
+module.exports.commands = [
+    { name: 'lyrics', run: (c) => lyricsCommand(c.sock, c.chatId, c.args, c.message) }
+];

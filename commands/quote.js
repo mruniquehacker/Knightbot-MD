@@ -19,3 +19,11 @@ module.exports = async function quoteCommand(sock, chatId, message) {
         await sock.sendMessage(chatId, { text: '❌ Failed to get quote. Please try again later!' }, { quoted: message });
     }
 };
+
+module.exports.commands = [{
+    name: 'quote',
+    // ".quote" : citation ; ".quote abc" : citation d'anime
+    run: (c) => c.args
+        ? require('./anime').animeCommand(c.sock, c.chatId, c.message, ['quote'])
+        : module.exports(c.sock, c.chatId, c.message)
+}];

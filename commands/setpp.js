@@ -70,4 +70,8 @@ async function setProfilePicture(sock, chatId, msg) {
     }
 }
 
-module.exports = setProfilePicture; 
+module.exports = setProfilePicture;
+
+module.exports.commands = [
+    { name: 'setpp', noArgs: true, access: 'owner', run: (c) => setProfilePicture(c.sock, c.chatId, c.message) }
+];

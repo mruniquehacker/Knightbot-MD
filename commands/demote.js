@@ -155,3 +155,7 @@ async function handleDemotionEvent(sock, groupId, participants, author) {
 }
 
 module.exports = { demoteCommand, handleDemotionEvent };
+
+module.exports.commands = [
+    { name: 'demote', botAdmin: true, senderAdmin: true, run: (c) => demoteCommand(c.sock, c.chatId, c.mentioned, c.message) }
+];

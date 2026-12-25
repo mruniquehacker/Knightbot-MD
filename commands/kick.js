@@ -128,3 +128,7 @@ async function kickCommand(sock, chatId, senderId, mentionedJids, message) {
 }
 
 module.exports = kickCommand;
+
+module.exports.commands = [
+    { name: 'kick', botAdmin: true, run: (c) => kickCommand(c.sock, c.chatId, c.senderId, c.mentioned, c.message) }
+];

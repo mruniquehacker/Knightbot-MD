@@ -101,4 +101,10 @@ async function textmakerCommand(sock, chatId, message, q, type) {
     }
 }
 
-module.exports = textmakerCommand; 
+module.exports = textmakerCommand;
+
+const STYLES = ['metallic', 'ice', 'snow', 'impressive', 'matrix', 'light', 'neon', 'devil', 'purple', 'thunder', 'leaves', '1917', 'arena', 'hacker', 'sand', 'blackpink', 'glitch', 'fire'];
+
+module.exports.commands = STYLES.map((style) => (
+    { name: style, run: (c) => textmakerCommand(c.sock, c.chatId, c.message, c.userMessage, style) }
+));

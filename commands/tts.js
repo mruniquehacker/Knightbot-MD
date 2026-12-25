@@ -28,3 +28,7 @@ async function ttsCommand(sock, chatId, text, message, language = 'en') {
 }
 
 module.exports = ttsCommand;
+
+module.exports.commands = [
+    { name: 'tts', run: (c) => ttsCommand(c.sock, c.chatId, c.args, c.message) }
+];

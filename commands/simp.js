@@ -43,4 +43,8 @@ async function simpCommand(sock, chatId, quotedMsg, mentionedJid, sender) {
     }
 }
 
-module.exports = { simpCommand }; 
+module.exports = { simpCommand };
+
+module.exports.commands = [
+    { name: 'simp', run: (c) => simpCommand(c.sock, c.chatId, c.quoted, c.mentioned, c.senderId) }
+];

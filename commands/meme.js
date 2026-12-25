@@ -32,3 +32,7 @@ async function memeCommand(sock, chatId, message) {
 }
 
 module.exports = memeCommand;
+
+module.exports.commands = [
+    { name: 'meme', noArgs: true, run: (c) => memeCommand(c.sock, c.chatId, c.message) }
+];

@@ -75,4 +75,8 @@ async function characterCommand(sock, chatId, message) {
     }
 }
 
-module.exports = characterCommand; 
+module.exports = characterCommand;
+
+module.exports.commands = [
+    { name: 'character', run: (c) => characterCommand(c.sock, c.chatId, c.message) }
+];

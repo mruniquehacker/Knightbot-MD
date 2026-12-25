@@ -86,3 +86,7 @@ async function tagCommand(sock, chatId, senderId, messageText, replyMessage, mes
 }
 
 module.exports = tagCommand;
+
+module.exports.commands = [
+    { name: 'tag', run: (c) => tagCommand(c.sock, c.chatId, c.senderId, c.rawArgs, c.quoted || null, c.message) }
+];

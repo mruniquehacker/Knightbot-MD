@@ -58,3 +58,7 @@ function topMembers(sock, chatId, isGroup) {
 }
 
 module.exports = { incrementMessageCount, topMembers };
+
+module.exports.commands = [
+    { name: 'topmembers', noArgs: true, run: (c) => topMembers(c.sock, c.chatId, c.isGroup) }
+];

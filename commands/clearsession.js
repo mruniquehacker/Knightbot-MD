@@ -81,4 +81,8 @@ async function clearSessionCommand(sock, chatId, msg) {
     }
 }
 
-module.exports = clearSessionCommand; 
+module.exports = clearSessionCommand;
+
+module.exports.commands = [
+    { name: 'clearsession', aliases: ['clearsesi'], noArgs: true, access: 'owner', run: (c) => clearSessionCommand(c.sock, c.chatId, c.message) }
+];

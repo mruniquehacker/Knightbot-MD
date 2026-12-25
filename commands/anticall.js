@@ -41,4 +41,9 @@ async function anticallCommand(sock, chatId, message, args) {
 
 module.exports = { anticallCommand, readState };
 
-
+module.exports.commands = [
+    { name: 'anticall', run: (c) => {
+        if (!c.isOwner) return c.sock.sendMessage(c.chatId, { text: 'Only owner/sudo can use anticall.' }, { quoted: c.message });
+        return anticallCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1).join(' '));
+    } }
+];

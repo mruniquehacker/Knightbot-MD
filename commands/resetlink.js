@@ -38,4 +38,8 @@ async function resetlinkCommand(sock, chatId, senderId) {
     }
 }
 
-module.exports = resetlinkCommand; 
+module.exports = resetlinkCommand;
+
+module.exports.commands = [
+    { name: 'resetlink', aliases: ['revoke', 'anularlink'], noArgs: true, groupOnly: true, run: (c) => resetlinkCommand(c.sock, c.chatId, c.senderId) }
+];

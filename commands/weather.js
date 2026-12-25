@@ -12,3 +12,11 @@ module.exports = async function (sock, chatId, message, city) {
         await sock.sendMessage(chatId, { text: 'Sorry, I could not fetch the weather right now.' }, { quoted: message } );
     }
 };
+
+module.exports.commands = [{
+    name: 'weather',
+    run: async (c) => {
+        if (c.args) return module.exports(c.sock, c.chatId, c.message, c.args);
+        await c.sock.sendMessage(c.chatId, { text: 'Please specify a city, e.g., .weather London' }, { quoted: c.message });
+    }
+}];

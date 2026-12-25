@@ -317,4 +317,7 @@ async function forceMiniSticker(inputBuffer, isVideo, cropSquare) {
 
 module.exports = { igsCommand };
 
-
+module.exports.commands = [
+    { name: 'igs', run: (c) => igsCommand(c.sock, c.chatId, c.message, false) },
+    { name: 'igsc', run: (c) => igsCommand(c.sock, c.chatId, c.message, true) }
+];

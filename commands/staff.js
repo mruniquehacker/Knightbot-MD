@@ -41,4 +41,8 @@ async function staffCommand(sock, chatId, msg) {
     }
 }
 
-module.exports = staffCommand; 
+module.exports = staffCommand;
+
+module.exports.commands = [
+    { name: 'staff', aliases: ['admins', 'listadmin'], noArgs: true, groupOnly: true, run: (c) => staffCommand(c.sock, c.chatId, c.message) }
+];

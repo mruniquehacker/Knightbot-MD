@@ -430,4 +430,16 @@ You:
 module.exports = {
     handleChatbotCommand,
     handleChatbotResponse
-}; 
+};
+
+module.exports.commands = [{
+    name: 'chatbot', groupOnly: true,
+    run: async (c) => {
+        const { isSenderAdmin } = await require('../lib/isAdmin')(c.sock, c.chatId, c.senderId);
+        if (!isSenderAdmin && !c.fromMe) {
+            c.skipReaction = true;
+            return c.sock.sendMessage(c.chatId, { text: '*Only admins or bot owner can use this command*' }, { quoted: c.message });
+        }
+        await handleChatbotCommand(c.sock, c.chatId, c.message, c.args);
+    }
+}];

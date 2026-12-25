@@ -196,4 +196,14 @@ async function miscCommand(sock, chatId, message, args) {
 
 module.exports = { miscCommand, handleHeart };
 
+const AVATAR_STYLES = ['horny', 'circle', 'lgbt', 'lolice', 'simpcard', 'tonikawa', 'its-so-stupid', 'namecard',
+    'oogway', 'oogway2', 'tweet', 'ytcomment', 'comrade', 'gay', 'glass', 'jail', 'passed', 'triggered'];
 
+module.exports.commands = [
+    { name: 'heart', run: (c) => handleHeart(c.sock, c.chatId, c.message) },
+    ...AVATAR_STYLES.map((style) => ({
+        name: style,
+        run: (c) => miscCommand(c.sock, c.chatId, c.message,
+            [style === 'ytcomment' ? 'youtube-comment' : style, ...c.userMessage.split(/\s+/).slice(1)])
+    }))
+];

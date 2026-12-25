@@ -88,3 +88,7 @@ async function insultCommand(sock, chatId, message) {
 }
 
 module.exports = { insultCommand };
+
+module.exports.commands = [
+    { name: 'insult', run: (c) => insultCommand(c.sock, c.chatId, c.message) }
+];

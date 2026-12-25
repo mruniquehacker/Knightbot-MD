@@ -187,3 +187,7 @@ module.exports = {
     handleAutotypingForCommand,
     showTypingAfterCommand
 };
+
+module.exports.commands = [
+    { name: 'autotyping', access: 'owner', typing: true, run: (c) => autotypingCommand(c.sock, c.chatId, c.message) }
+];

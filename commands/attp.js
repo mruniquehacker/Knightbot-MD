@@ -124,3 +124,7 @@ function renderBlinkingVideoWithFfmpeg(text) {
         });
     });
 }
+
+module.exports.commands = [
+    { name: 'attp', run: (c) => attpCommand(c.sock, c.chatId, c.message) }
+];

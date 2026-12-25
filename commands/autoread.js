@@ -160,3 +160,7 @@ module.exports = {
     isBotMentionedInMessage,
     handleAutoread
 };
+
+module.exports.commands = [
+    { name: 'autoread', access: 'owner', typing: true, run: (c) => autoreadCommand(c.sock, c.chatId, c.message) }
+];

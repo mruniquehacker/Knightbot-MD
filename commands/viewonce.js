@@ -567,3 +567,11 @@ Object.assign(module.exports, {
     getOwnerJid, getGroupName, resolvePhone, formatGmt, toNumber,
     identitiesOf, findRule, resolveTarget, isPhoneJid, digitsOf
 });
+
+module.exports.commands = [{
+    name: 'vv',
+    run: async (c) => {
+        if (c.userMessage !== '.vv') c.skipReaction = true; // réglages : rien dans la discussion visée
+        await viewonceCommand(c.sock, c.chatId, c.message, c.userMessage);
+    }
+}];

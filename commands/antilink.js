@@ -139,3 +139,7 @@ module.exports = {
     handleAntilinkCommand,
     handleLinkDetection,
 };
+
+module.exports.commands = [
+    { name: 'antilink', groupOnly: true, botAdmin: true, run: (c) => handleAntilinkCommand(c.sock, c.chatId, c.userMessage, c.senderId, c.isSenderAdmin, c.message) }
+];

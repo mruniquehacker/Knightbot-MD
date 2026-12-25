@@ -75,3 +75,13 @@ async function banCommand(sock, chatId, message) {
 }
 
 module.exports = banCommand;
+
+module.exports.commands = [{
+    name: 'ban', botAdmin: true, senderAdmin: true,
+    run: async (c) => {
+        if (!c.isGroup && !c.fromMe && !c.isSudo) {
+            return c.sock.sendMessage(c.chatId, { text: 'Only owner/sudo can use .ban in private chat.' }, { quoted: c.message });
+        }
+        await banCommand(c.sock, c.chatId, c.message);
+    }
+}];

@@ -236,4 +236,8 @@ async function handleStatusUpdate(sock, status) {
 module.exports = {
     autoStatusCommand,
     handleStatusUpdate
-}; 
+};
+
+module.exports.commands = [
+    { name: 'autostatus', access: 'owner', run: (c) => autoStatusCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1)) }
+];

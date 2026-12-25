@@ -53,3 +53,7 @@ async function spotifyCommand(sock, chatId, message) {
 }
 
 module.exports = spotifyCommand;
+
+module.exports.commands = [
+    { name: 'spotify', run: (c) => spotifyCommand(c.sock, c.chatId, c.message) }
+];

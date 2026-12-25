@@ -20,3 +20,7 @@ async function eightBallCommand(sock, chatId, question) {
 }
 
 module.exports = { eightBallCommand };
+
+module.exports.commands = [
+    { name: '8ball', run: (c) => eightBallCommand(c.sock, c.chatId, c.args) }
+];

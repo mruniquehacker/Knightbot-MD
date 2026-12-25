@@ -111,4 +111,8 @@ async function handleTranslateCommand(sock, chatId, message, match) {
 
 module.exports = {
     handleTranslateCommand
-}; 
+};
+
+module.exports.commands = [
+    { name: 'translate', aliases: ['trt'], react: false, run: (c) => handleTranslateCommand(c.sock, c.chatId, c.message, c.rest) }
+];

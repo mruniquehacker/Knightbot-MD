@@ -75,3 +75,19 @@ async function songCommand(sock, chatId, message, overrideQuery) {
 }
 
 module.exports = songCommand;
+
+module.exports.commands = [
+    { name: 'play', aliases: ['mp3', 'ytmp3', 'song', 'music'], run: (c) => songCommand(c.sock, c.chatId, c.message) }
+];
+
+// ".bot joue-moi <titre>" / ".bot joue-nous <titre>". Le préfixe ".bot" est obligatoire pour
+// qu'une phrase ordinaire ("on joue ça ce soir ?") ne soit pas prise pour une commande.
+module.exports.phrases = [{
+    match: /^\.bot\s+joue[\s-]?(?:moi|nous)\b[\s:,-]*(.+)/i,
+    run: async (c, found) => {
+        const query = found[1].trim();
+        if (!query) return false;
+        await songCommand(c.sock, c.chatId, c.message, query);
+        return true;
+    }
+}];

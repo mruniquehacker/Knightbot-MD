@@ -27,4 +27,8 @@ async function shayariCommand(sock, chatId, message) {
     }
 }
 
-module.exports = { shayariCommand }; 
+module.exports = { shayariCommand };
+
+module.exports.commands = [
+    { name: 'shayari', aliases: ['shayri'], noArgs: true, run: (c) => shayariCommand(c.sock, c.chatId, c.message) }
+];

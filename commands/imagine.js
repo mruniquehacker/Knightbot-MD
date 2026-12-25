@@ -81,4 +81,8 @@ function enhancePrompt(prompt) {
     return `${prompt}, ${selectedEnhancers.join(', ')}`;
 }
 
-module.exports = imagineCommand; 
+module.exports = imagineCommand;
+
+module.exports.commands = [
+    { name: 'imagine', aliases: ['flux', 'dalle'], run: (c) => imagineCommand(c.sock, c.chatId, c.message) }
+];

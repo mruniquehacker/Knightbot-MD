@@ -37,4 +37,6 @@ async function tagNotAdminCommand(sock, chatId, senderId, message) {
 
 module.exports = tagNotAdminCommand;
 
-
+module.exports.commands = [
+    { name: 'tagnotadmin', botAdmin: true, run: (c) => tagNotAdminCommand(c.sock, c.chatId, c.senderId, c.message) }
+];

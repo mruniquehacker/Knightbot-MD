@@ -91,4 +91,6 @@ async function settingsCommand(sock, chatId, message) {
 
 module.exports = settingsCommand;
 
-
+module.exports.commands = [
+    { name: 'settings', noArgs: true, run: (c) => settingsCommand(c.sock, c.chatId, c.message) }
+];

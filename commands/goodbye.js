@@ -128,3 +128,12 @@ async function handleLeaveEvent(sock, id, participants) {
 }
 
 module.exports = { goodbyeCommand, handleLeaveEvent };
+
+module.exports.commands = [{
+    name: 'goodbye', groupOnly: true,
+    run: async (c) => {
+        const { isSenderAdmin } = await require('../lib/isAdmin')(c.sock, c.chatId, c.senderId);
+        if (isSenderAdmin || c.fromMe) return goodbyeCommand(c.sock, c.chatId, c.message);
+        await c.sock.sendMessage(c.chatId, { text: 'Sorry, only group admins can use this command.' }, { quoted: c.message });
+    }
+}];

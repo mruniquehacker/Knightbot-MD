@@ -42,4 +42,6 @@ async function soraCommand(sock, chatId, message) {
 
 module.exports = soraCommand;
 
-
+module.exports.commands = [
+    { name: 'sora', run: (c) => soraCommand(c.sock, c.chatId, c.message) }
+];

@@ -49,3 +49,11 @@ const convertStickerToImage = async (sock, quotedMessage, chatId) => {
 };
 
 module.exports = convertStickerToImage;
+
+module.exports.commands = [{
+    name: 'simage', noArgs: true, typing: true,
+    run: async (c) => {
+        if (c.quoted?.stickerMessage) return convertStickerToImage(c.sock, c.quoted, c.chatId);
+        await c.sock.sendMessage(c.chatId, { text: 'Please reply to a sticker with the .simage command to convert it.' }, { quoted: c.message });
+    }
+}];

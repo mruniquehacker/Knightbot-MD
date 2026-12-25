@@ -70,4 +70,6 @@ async function pmblockerCommand(sock, chatId, message, args) {
 
 module.exports = { pmblockerCommand, readState };
 
-
+module.exports.commands = [
+    { name: 'pmblocker', access: 'owner', typing: true, run: (c) => pmblockerCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1).join(' ')) }
+];

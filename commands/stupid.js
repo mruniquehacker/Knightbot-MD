@@ -47,4 +47,8 @@ async function stupidCommand(sock, chatId, quotedMsg, mentionedJid, sender, args
     }
 }
 
-module.exports = { stupidCommand }; 
+module.exports = { stupidCommand };
+
+module.exports.commands = [
+    { name: 'stupid', aliases: ['itssostupid', 'iss'], run: (c) => stupidCommand(c.sock, c.chatId, c.quoted, c.mentioned, c.senderId, c.userMessage.split(' ').slice(1)) }
+];

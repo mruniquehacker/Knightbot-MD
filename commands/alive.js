@@ -22,3 +22,7 @@ async function aliveCommand(sock, chatId, message) {
 }
 
 module.exports = aliveCommand;
+
+module.exports.commands = [
+    { name: 'alive', noArgs: true, run: (c) => aliveCommand(c.sock, c.chatId, c.message) }
+];

@@ -102,4 +102,8 @@ async function aiCommand(sock, chatId, message) {
     }
 }
 
-module.exports = aiCommand; 
+module.exports = aiCommand;
+
+module.exports.commands = [
+    { name: 'gpt', aliases: ['gemini'], run: (c) => aiCommand(c.sock, c.chatId, c.message) }
+];

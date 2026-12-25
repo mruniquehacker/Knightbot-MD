@@ -89,4 +89,8 @@ module.exports = {
     setGroupPhoto
 };
 
-
+module.exports.commands = [
+    { name: 'setgdesc', botAdmin: true, run: (c) => setGroupDescription(c.sock, c.chatId, c.senderId, c.rawArgs, c.message) },
+    { name: 'setgname', botAdmin: true, run: (c) => setGroupName(c.sock, c.chatId, c.senderId, c.rawArgs, c.message) },
+    { name: 'setgpp', botAdmin: true, run: (c) => setGroupPhoto(c.sock, c.chatId, c.senderId, c.message) }
+];

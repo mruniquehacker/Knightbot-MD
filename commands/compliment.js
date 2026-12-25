@@ -89,3 +89,7 @@ async function complimentCommand(sock, chatId, message) {
 }
 
 module.exports = { complimentCommand };
+
+module.exports.commands = [
+    { name: 'compliment', run: (c) => complimentCommand(c.sock, c.chatId, c.message) }
+];

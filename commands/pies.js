@@ -50,3 +50,10 @@ async function piesAlias(sock, chatId, message, country) {
 }
 
 module.exports = { piesCommand, piesAlias, VALID_COUNTRIES };
+
+const ALIASES = ['china', 'indonesia', 'japan', 'korea', 'india', 'malaysia', 'thailand'];
+
+module.exports.commands = [
+    { name: 'pies', typing: true, run: (c) => piesCommand(c.sock, c.chatId, c.message, c.rawText.split(/\s+/).slice(1)) },
+    ...ALIASES.map((country) => ({ name: country, noArgs: true, typing: true, run: (c) => piesAlias(c.sock, c.chatId, c.message, country) }))
+];

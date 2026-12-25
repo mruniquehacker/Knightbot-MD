@@ -4,16 +4,15 @@ async function shipCommand(sock, chatId, msg, groupMetadata) {
         const participants = await sock.groupMetadata(chatId);
         const ps = participants.participants.map(v => v.id);
         
-        // Get two random participants
-        let firstUser, secondUser;
-        
-        // Select first random user
-        firstUser = ps[Math.floor(Math.random() * ps.length)];
-        
-        // Select second random user (different from first)
-        do {
-            secondUser = ps[Math.floor(Math.random() * ps.length)];
-        } while (secondUser === firstUser);
+        // Deux membres différents (un groupe d'une seule personne bouclait sans fin)
+        if (ps.length < 2) {
+            await sock.sendMessage(chatId, { text: '❌ Il faut au moins deux membres dans le groupe.' });
+            return;
+        }
+        const first = Math.floor(Math.random() * ps.length);
+        const second = (first + 1 + Math.floor(Math.random() * (ps.length - 1))) % ps.length;
+        const firstUser = ps[first];
+        const secondUser = ps[second];
 
         // Format the mentions
         const formatMention = id => '@' + id.split('@')[0];
@@ -30,4 +29,8 @@ async function shipCommand(sock, chatId, msg, groupMetadata) {
     }
 }
 
-module.exports = shipCommand; 
+module.exports = shipCommand;
+
+module.exports.commands = [
+    { name: 'ship', noArgs: true, groupOnly: true, run: (c) => shipCommand(c.sock, c.chatId, c.message) }
+];

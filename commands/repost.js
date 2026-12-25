@@ -377,3 +377,5 @@ async function handleRepostCommand(sock, message) {
 }
 
 module.exports = { handleRepostCommand, handleSettingsUpdate, _internal: { parseCommand, splitArgs } };
+
+module.exports.intercept = handleRepostCommand;

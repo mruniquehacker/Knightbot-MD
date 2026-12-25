@@ -227,3 +227,7 @@ async function stickercropFromBuffer(inputBuffer, isAnimated) {
 }
 
 module.exports.stickercropFromBuffer = stickercropFromBuffer;
+
+module.exports.commands = [
+    { name: 'crop', noArgs: true, typing: true, run: (c) => stickercropCommand(c.sock, c.chatId, c.message) }
+];

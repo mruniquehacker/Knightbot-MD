@@ -58,3 +58,15 @@ function guessLetter(sock, chatId, letter) {
 }
 
 module.exports = { startHangman, guessLetter };
+
+module.exports.commands = [
+    { name: 'hangman', run: (c) => startHangman(c.sock, c.chatId) },
+    {
+        name: 'guess',
+        run: async (c) => {
+            const letter = c.userMessage.split(' ')[1];
+            if (letter) return guessLetter(c.sock, c.chatId, letter);
+            await c.sock.sendMessage(c.chatId, { text: 'Please guess a letter using .guess <letter>' }, { quoted: c.message });
+        }
+    }
+];

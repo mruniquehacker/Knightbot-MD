@@ -265,4 +265,7 @@ async function setMentionCommand(sock, chatId, message, isOwner) {
 
 module.exports = { handleMentionDetection, mentionToggleCommand, setMentionCommand };
 
-
+module.exports.commands = [
+    { name: 'mention', needsArgs: true, run: (c) => mentionToggleCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1).join(' '), c.fromMe || c.isSudo) },
+    { name: 'setmention', noArgs: true, run: (c) => setMentionCommand(c.sock, c.chatId, c.message, c.fromMe || c.isSudo) }
+];

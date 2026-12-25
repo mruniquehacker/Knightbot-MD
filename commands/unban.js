@@ -66,4 +66,14 @@ async function unbanCommand(sock, chatId, message) {
     }
 }
 
-module.exports = unbanCommand; 
+module.exports = unbanCommand;
+
+module.exports.commands = [{
+    name: 'unban', botAdmin: true, senderAdmin: true,
+    run: async (c) => {
+        if (!c.isGroup && !c.fromMe && !c.isSudo) {
+            return c.sock.sendMessage(c.chatId, { text: 'Only owner/sudo can use .unban in private chat.' }, { quoted: c.message });
+        }
+        await unbanCommand(c.sock, c.chatId, c.message);
+    }
+}];

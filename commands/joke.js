@@ -12,3 +12,7 @@ module.exports = async function (sock, chatId) {
         await sock.sendMessage(chatId, { text: 'Sorry, I could not fetch a joke right now.' });
     }
 };
+
+module.exports.commands = [
+    { name: 'joke', noArgs: true, run: (c) => module.exports(c.sock, c.chatId) }
+];

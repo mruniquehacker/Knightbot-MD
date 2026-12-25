@@ -4,3 +4,7 @@ async function unmuteCommand(sock, chatId) {
 }
 
 module.exports = unmuteCommand;
+
+module.exports.commands = [
+    { name: 'unmute', noArgs: true, botAdmin: true, senderAdmin: true, run: (c) => unmuteCommand(c.sock, c.chatId, c.senderId) }
+];

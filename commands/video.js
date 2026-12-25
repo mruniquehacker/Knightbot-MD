@@ -68,3 +68,7 @@ async function videoCommand(sock, chatId, message) {
 }
 
 module.exports = videoCommand;
+
+module.exports.commands = [
+    { name: 'video', aliases: ['ytmp4'], run: (c) => videoCommand(c.sock, c.chatId, c.message) }
+];

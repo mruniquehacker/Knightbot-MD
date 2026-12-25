@@ -54,4 +54,8 @@ async function handleSsCommand(sock, chatId, message, match) {
 
 module.exports = {
     handleSsCommand
-}; 
+};
+
+module.exports.commands = [
+    { name: 'ss', aliases: ['ssweb', 'screenshot'], run: (c) => handleSsCommand(c.sock, c.chatId, c.message, c.args) }
+];

@@ -10,3 +10,7 @@ module.exports = async function (sock, chatId, message) {
         await sock.sendMessage(chatId, { text: 'Sorry, I could not fetch a fact right now.' },{ quoted: message });
     }
 };
+
+module.exports.commands = [
+    { name: 'fact', noArgs: true, run: (c) => module.exports(c.sock, c.chatId, c.message) }
+];

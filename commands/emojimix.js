@@ -99,4 +99,8 @@ async function emojimixCommand(sock, chatId, msg) {
     }
 }
 
-module.exports = emojimixCommand; 
+module.exports = emojimixCommand;
+
+module.exports.commands = [
+    { name: 'emojimix', aliases: ['emix'], run: (c) => emojimixCommand(c.sock, c.chatId, c.message) }
+];

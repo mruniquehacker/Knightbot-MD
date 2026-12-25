@@ -24,6 +24,21 @@ Pour relier avec un code à 8 caractères : `node index.js --pairing-code`.
 
 La commande `.menu` liste les commandes.
 
+## Ajouter une commande
+
+Crée un fichier dans `commands/` : il est chargé au démarrage, rien d'autre à modifier.
+
+```js
+// commands/bonjour.js
+module.exports.commands = [{
+    name: 'bonjour',
+    aliases: ['salut'],
+    run: (c) => c.sock.sendMessage(c.chatId, { text: `Bonjour ${c.rawArgs}` }, { quoted: c.message })
+}];
+```
+
+Les options (`access: 'owner'`, `groupOnly`, `botAdmin`, `noArgs`...) sont décrites en tête de [lib/commandLoader.js](lib/commandLoader.js). Le menu (`commands/help.js`) se complète à la main.
+
 ## Avertissement
 
 Ce projet n'est ni affilié à WhatsApp ni approuvé par WhatsApp. Un numéro qui utilise un bot non officiel peut être banni. Ne l'utilise pas pour envoyer du spam.

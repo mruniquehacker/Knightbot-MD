@@ -78,4 +78,8 @@ async function takeCommand(sock, chatId, message, args) {
     }
 }
 
-module.exports = takeCommand; 
+module.exports = takeCommand;
+
+module.exports.commands = [
+    { name: 'take', aliases: ['steal'], run: (c) => takeCommand(c.sock, c.chatId, c.message, c.rawArgs.split(' ')) }
+];

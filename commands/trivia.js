@@ -44,3 +44,15 @@ function answerTrivia(sock, chatId, answer) {
 }
 
 module.exports = { startTrivia, answerTrivia };
+
+module.exports.commands = [
+    { name: 'trivia', run: (c) => startTrivia(c.sock, c.chatId) },
+    {
+        name: 'answer',
+        run: async (c) => {
+            const answer = c.userMessage.split(' ').slice(1).join(' ');
+            if (answer) return answerTrivia(c.sock, c.chatId, answer);
+            await c.sock.sendMessage(c.chatId, { text: 'Please provide an answer using .answer <answer>' }, { quoted: c.message });
+        }
+    }
+];

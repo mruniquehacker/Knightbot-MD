@@ -20,4 +20,8 @@ async function flirtCommand(sock, chatId, message) {
     }
 }
 
-module.exports = { flirtCommand }; 
+module.exports = { flirtCommand };
+
+module.exports.commands = [
+    { name: 'flirt', noArgs: true, run: (c) => flirtCommand(c.sock, c.chatId, c.message) }
+];

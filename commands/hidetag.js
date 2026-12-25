@@ -56,4 +56,6 @@ async function hideTagCommand(sock, chatId, senderId, messageText, replyMessage,
 
 module.exports = hideTagCommand;
 
-
+module.exports.commands = [
+    { name: 'hidetag', botAdmin: true, run: (c) => hideTagCommand(c.sock, c.chatId, c.senderId, c.rawArgs, c.quoted || null, c.message) }
+];

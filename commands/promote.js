@@ -94,3 +94,7 @@ async function handlePromotionEvent(sock, groupId, participants, author) {
 }
 
 module.exports = { promoteCommand, handlePromotionEvent };
+
+module.exports.commands = [
+    { name: 'promote', botAdmin: true, senderAdmin: true, run: (c) => promoteCommand(c.sock, c.chatId, c.mentioned, c.message) }
+];

@@ -66,4 +66,6 @@ async function sudoCommand(sock, chatId, message) {
 
 module.exports = sudoCommand;
 
-
+module.exports.commands = [
+    { name: 'sudo', run: (c) => sudoCommand(c.sock, c.chatId, c.message) }
+];

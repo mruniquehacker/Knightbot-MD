@@ -152,3 +152,7 @@ async function warnCommand(sock, chatId, senderId, mentionedJids, message) {
 }
 
 module.exports = warnCommand;
+
+module.exports.commands = [
+    { name: 'warn', run: (c) => warnCommand(c.sock, c.chatId, c.senderId, c.mentioned, c.message) }
+];

@@ -30,4 +30,8 @@ async function githubCommand(sock, chatId, message) {
   }
 }
 
-module.exports = githubCommand; 
+module.exports = githubCommand;
+
+module.exports.commands = [
+    { name: 'git', aliases: ['github', 'sc', 'script', 'repo'], noArgs: true, run: (c) => githubCommand(c.sock, c.chatId, c.message) }
+];

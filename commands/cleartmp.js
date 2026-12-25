@@ -102,4 +102,8 @@ function startAutoClear() {
 // Start the automatic clearing
 startAutoClear();
 
-module.exports = clearTmpCommand; 
+module.exports = clearTmpCommand;
+
+module.exports.commands = [
+    { name: 'cleartmp', noArgs: true, access: 'owner', run: (c) => clearTmpCommand(c.sock, c.chatId, c.message) }
+];

@@ -13,3 +13,7 @@ async function clearCommand(sock, chatId) {
 }
 
 module.exports = { clearCommand };
+
+module.exports.commands = [
+    { name: 'clear', noArgs: true, run: (c) => c.isGroup && clearCommand(c.sock, c.chatId) }
+];

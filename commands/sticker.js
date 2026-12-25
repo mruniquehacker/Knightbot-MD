@@ -199,3 +199,7 @@ async function stickerCommand(sock, chatId, message) {
 }
 
 module.exports = stickerCommand;
+
+module.exports.commands = [
+    { name: 'sticker', aliases: ['s'], noArgs: true, typing: true, run: (c) => stickerCommand(c.sock, c.chatId, c.message) }
+];

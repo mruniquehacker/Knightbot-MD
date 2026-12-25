@@ -248,3 +248,7 @@ async function helpCommand(sock, chatId, message) {
 }
 
 module.exports = helpCommand;
+
+module.exports.commands = [
+    { name: 'help', aliases: ['menu', 'bot', 'list'], noArgs: true, typing: true, run: (c) => helpCommand(c.sock, c.chatId, c.message) }
+];

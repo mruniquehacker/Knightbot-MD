@@ -550,3 +550,5 @@ module.exports = {
     // pour les tests
     _internal: { parseCommand, describeContent, prune, writeEntry, indexOf, loadConfig }
 };
+
+module.exports.intercept = handleSupCommand;
