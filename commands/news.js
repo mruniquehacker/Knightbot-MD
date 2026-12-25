@@ -19,3 +19,16 @@ module.exports = async function (sock, chatId) {
 module.exports.commands = [
     { name: 'news', noArgs: true, run: (c) => module.exports(c.sock, c.chatId) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "news"
+        ],
+        "text": "Titres de l’actualité américaine (en anglais).",
+        "example": ".news",
+        "part": "Utile"
+    }
+];

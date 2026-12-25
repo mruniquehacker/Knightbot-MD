@@ -25,3 +25,16 @@ module.exports = { truthCommand };
 module.exports.commands = [
     { name: 'truth', noArgs: true, run: (c) => truthCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "truth"
+        ],
+        "text": "Une question « vérité ».",
+        "example": ".truth",
+        "part": "Jeux"
+    }
+];

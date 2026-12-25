@@ -45,3 +45,16 @@ module.exports = soraCommand;
 module.exports.commands = [
     { name: 'sora', run: (c) => soraCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "sora"
+        ],
+        "text": "Crée une courte vidéo à partir d’une description.",
+        "example": ".sora un chat qui danse",
+        "part": "IA"
+    }
+];

@@ -688,3 +688,57 @@ module.exports = {
 };
 
 module.exports.intercept = handleSupCommand;
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "messages",
+        "names": [
+            "sup",
+            "antidelete"
+        ],
+        "text": "Quand quelqu’un supprime un message, tu le reçois dans ta discussion avec toi-même.",
+        "example": ".sup off ici",
+        "options": [
+            ".sup on / .sup off : réglage général",
+            ".sup off <nom ou numéro> : pour une personne",
+            ".sup off <nom ou lien de groupe> : pour un groupe",
+            ".sup off ici : la discussion actuelle",
+            ".sup reset <cible> : retirer l’exception",
+            ".sup reset : revenir au départ",
+            ".sup liste : voir les réglages"
+        ],
+        "tip": "Les messages sont gardés 72 heures.",
+        "who": "owner"
+    },
+    {
+        "section": "statuts",
+        "names": [
+            "statutsup"
+        ],
+        "text": "Quand un statut (ou un statut de groupe) est supprimé, tu le reçois.",
+        "example": ".statutsup off Godwin",
+        "options": [
+            "on / off : réglage général",
+            "off <contact> ou off ici : exception",
+            "reset <contact>, liste"
+        ],
+        "tip": "Les statuts sont gardés 24 heures.",
+        "who": "owner"
+    },
+    {
+        "section": "statuts",
+        "names": [
+            "statutsave"
+        ],
+        "text": "Enregistre chaque statut dès sa publication dans ta discussion avec toi-même. Coupé au départ.",
+        "example": ".statutsave on Godwin",
+        "options": [
+            "on / off : réglage général",
+            "on <contact> : seulement cette personne",
+            "reset <contact>, liste"
+        ],
+        "tip": "En phrase : « .bot enregistre les statuts de Godwin ». Les statuts ne sont jamais marqués comme vus.",
+        "who": "owner"
+    }
+];

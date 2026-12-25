@@ -57,3 +57,25 @@ module.exports.commands = [
         }
     }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "trivia"
+        ],
+        "text": "Pose une question de culture générale (en anglais).",
+        "example": ".trivia",
+        "part": "Jeux"
+    },
+    {
+        "section": "jeux",
+        "names": [
+            "answer"
+        ],
+        "text": "Répond à la question en cours.",
+        "example": ".answer Paris",
+        "part": "Jeux"
+    }
+];

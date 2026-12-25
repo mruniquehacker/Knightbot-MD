@@ -48,3 +48,16 @@ module.exports = { simpCommand };
 module.exports.commands = [
     { name: 'simp', run: (c) => simpCommand(c.sock, c.chatId, c.quoted, c.mentioned, c.senderId) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "simp"
+        ],
+        "text": "Carte « simp » avec la photo d’une personne.",
+        "example": ".simp @nom",
+        "part": "Entre membres"
+    }
+];

@@ -188,3 +188,22 @@ module.exports = {
 module.exports.commands = [
     { name: 'antitag', groupOnly: true, botAdmin: true, run: (c) => handleAntitagCommand(c.sock, c.chatId, c.userMessage, c.senderId, c.isSenderAdmin, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "antitag"
+        ],
+        "text": "Agit quand un membre mentionne tout le monde.",
+        "example": ".antitag on",
+        "options": [
+            "on / off",
+            "set delete | kick",
+            "get : voir le réglage"
+        ],
+        "part": "Protection",
+        "who": "admin"
+    }
+];

@@ -143,3 +143,22 @@ module.exports = {
 module.exports.commands = [
     { name: 'antilink', groupOnly: true, botAdmin: true, run: (c) => handleAntilinkCommand(c.sock, c.chatId, c.userMessage, c.senderId, c.isSenderAdmin, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "antilink"
+        ],
+        "text": "Agit quand un membre envoie un lien.",
+        "example": ".antilink on",
+        "options": [
+            "on / off",
+            "set delete | kick | warn",
+            "get : voir le réglage"
+        ],
+        "part": "Protection",
+        "who": "admin"
+    }
+];

@@ -250,3 +250,15 @@ module.exports = facebookCommand;
 module.exports.commands = [
     { name: 'facebook', aliases: ['fb'], run: (c) => facebookCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "videos",
+        "names": [
+            "facebook"
+        ],
+        "text": "Télécharge une vidéo Facebook.",
+        "example": ".fb https://www.facebook.com/…"
+    }
+];

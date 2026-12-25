@@ -85,3 +85,17 @@ module.exports.commands = [{
         await banCommand(c.sock, c.chatId, c.message);
     }
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "ban"
+        ],
+        "text": "Interdit à une personne d’utiliser le bot.",
+        "example": ".ban @nom",
+        "tip": "Mentionne la personne ou réponds à son message. En privé : propriétaire seul.",
+        "part": "Membres"
+    }
+];

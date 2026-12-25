@@ -90,3 +90,18 @@ module.exports = tagCommand;
 module.exports.commands = [
     { name: 'tag', run: (c) => tagCommand(c.sock, c.chatId, c.senderId, c.rawArgs, c.quoted || null, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "tag"
+        ],
+        "text": "Envoie un message qui mentionne tout le monde.",
+        "example": ".tag Réunion à 18 h",
+        "tip": "Ou en réponse à un message.",
+        "part": "Mentions",
+        "who": "admin"
+    }
+];

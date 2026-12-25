@@ -75,3 +75,16 @@ module.exports = setProfilePicture;
 module.exports.commands = [
     { name: 'setpp', noArgs: true, access: 'owner', run: (c) => setProfilePicture(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "reglages",
+        "names": [
+            "setpp"
+        ],
+        "text": "Change la photo de profil du compte.",
+        "example": ".setpp",
+        "tip": "En réponse à une image."
+    }
+];

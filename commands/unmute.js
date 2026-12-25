@@ -8,3 +8,16 @@ module.exports = unmuteCommand;
 module.exports.commands = [
     { name: 'unmute', noArgs: true, botAdmin: true, senderAdmin: true, run: (c) => unmuteCommand(c.sock, c.chatId, c.senderId) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "unmute"
+        ],
+        "text": "Rouvre le groupe à tout le monde.",
+        "example": ".unmute",
+        "part": "Discussion"
+    }
+];

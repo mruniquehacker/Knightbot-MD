@@ -92,3 +92,17 @@ module.exports = { insultCommand };
 module.exports.commands = [
     { name: 'insult', run: (c) => insultCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "insult"
+        ],
+        "text": "Lance une insulte pour rire.",
+        "example": ".insult @nom",
+        "tip": "Mentionne la personne ou réponds à son message.",
+        "part": "Entre membres"
+    }
+];

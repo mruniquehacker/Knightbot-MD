@@ -33,3 +33,21 @@ module.exports.commands = [{
         await antibadwordCommand(c.sock, c.chatId, c.message, c.senderId, isSenderAdmin);
     }
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "antibadword"
+        ],
+        "text": "Agit quand un membre écrit un gros mot.",
+        "example": ".antibadword on",
+        "options": [
+            "on / off",
+            "set delete | kick | warn"
+        ],
+        "part": "Protection",
+        "who": "admin"
+    }
+];

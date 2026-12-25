@@ -57,3 +57,18 @@ module.exports = spotifyCommand;
 module.exports.commands = [
     { name: 'spotify', run: (c) => spotifyCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "musique",
+        "names": [
+            "spotify"
+        ],
+        "text": "Cherche un morceau sur Spotify et l’envoie.",
+        "example": ".spotify con calma",
+        "options": [
+            "Titre, artiste ou mots-clés."
+        ]
+    }
+];

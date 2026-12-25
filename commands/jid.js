@@ -10,3 +10,16 @@ module.exports = jidCommand;
 module.exports.commands = [
     { name: 'jid', noArgs: true, run: (c) => jidCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "jid"
+        ],
+        "text": "Affiche l’identifiant technique de la discussion.",
+        "example": ".jid",
+        "part": "Informations"
+    }
+];

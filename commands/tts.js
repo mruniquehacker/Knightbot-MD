@@ -32,3 +32,16 @@ module.exports = ttsCommand;
 module.exports.commands = [
     { name: 'tts', run: (c) => ttsCommand(c.sock, c.chatId, c.args, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "tts"
+        ],
+        "text": "Lit un texte à voix haute (voix anglaise).",
+        "example": ".tts Hello everyone",
+        "part": "Utile"
+    }
+];

@@ -57,3 +57,16 @@ module.exports.commands = [{
         await c.sock.sendMessage(c.chatId, { text: 'Please reply to a sticker with the .simage command to convert it.' }, { quoted: c.message });
     }
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "stickers",
+        "names": [
+            "simage"
+        ],
+        "text": "Transforme un sticker en image.",
+        "example": ".simage",
+        "tip": "En réponse à un sticker."
+    }
+];

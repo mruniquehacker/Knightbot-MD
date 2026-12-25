@@ -108,3 +108,6 @@ const STYLES = ['metallic', 'ice', 'snow', 'impressive', 'matrix', 'light', 'neo
 module.exports.commands = STYLES.map((style) => (
     { name: style, run: (c) => textmakerCommand(c.sock, c.chatId, c.message, c.userMessage, style) }
 ));
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [{ section: 'outils', part: 'Effets de texte', names: STYLES, text: 'Image avec ton texte dans le style choisi.', example: '.neon MawuLabs', tip: 'Chaque nom ci-dessus est un style.' }];

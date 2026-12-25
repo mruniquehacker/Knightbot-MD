@@ -54,3 +54,17 @@ module.exports = wastedCommand;
 module.exports.commands = [
     { name: 'wasted', aliases: ['waste'], run: (c) => wastedCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "wasted"
+        ],
+        "text": "Affiche « Wasted » sur la photo d’une personne.",
+        "example": ".wasted @nom",
+        "tip": "Mentionne la personne ou réponds à son message.",
+        "part": "Entre membres"
+    }
+];

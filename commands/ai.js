@@ -107,3 +107,16 @@ module.exports = aiCommand;
 module.exports.commands = [
     { name: 'gpt', aliases: ['gemini'], run: (c) => aiCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "gpt"
+        ],
+        "text": "Pose une question à une IA.",
+        "example": ".gpt Explique la photosynthèse",
+        "part": "IA"
+    }
+];

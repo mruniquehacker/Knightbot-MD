@@ -17,3 +17,16 @@ module.exports = { clearCommand };
 module.exports.commands = [
     { name: 'clear', noArgs: true, run: (c) => c.isGroup && clearCommand(c.sock, c.chatId) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "clear"
+        ],
+        "text": "Envoie un message du bot puis le supprime aussitôt. Ne vide pas la discussion.",
+        "example": ".clear",
+        "part": "Discussion"
+    }
+];

@@ -94,3 +94,38 @@ module.exports.commands = [
     { name: 'setgname', botAdmin: true, run: (c) => setGroupName(c.sock, c.chatId, c.senderId, c.rawArgs, c.message) },
     { name: 'setgpp', botAdmin: true, run: (c) => setGroupPhoto(c.sock, c.chatId, c.senderId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "setgname"
+        ],
+        "text": "Change le nom du groupe.",
+        "example": ".setgname Famille",
+        "part": "Réglages du groupe",
+        "who": "admin"
+    },
+    {
+        "section": "groupes",
+        "names": [
+            "setgdesc"
+        ],
+        "text": "Change la description du groupe.",
+        "example": ".setgdesc Groupe de la famille",
+        "part": "Réglages du groupe",
+        "who": "admin"
+    },
+    {
+        "section": "groupes",
+        "names": [
+            "setgpp"
+        ],
+        "text": "Change la photo du groupe.",
+        "example": ".setgpp",
+        "tip": "En réponse à une image ou un sticker.",
+        "part": "Réglages du groupe",
+        "who": "admin"
+    }
+];

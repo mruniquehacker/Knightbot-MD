@@ -26,3 +26,16 @@ module.exports = aliveCommand;
 module.exports.commands = [
     { name: 'alive', noArgs: true, run: (c) => aliveCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "alive"
+        ],
+        "text": "Vérifie que le bot fonctionne.",
+        "example": ".alive",
+        "part": "Le bot"
+    }
+];

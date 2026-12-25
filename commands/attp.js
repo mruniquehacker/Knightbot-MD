@@ -128,3 +128,15 @@ function renderBlinkingVideoWithFfmpeg(text) {
 module.exports.commands = [
     { name: 'attp', run: (c) => attpCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "stickers",
+        "names": [
+            "attp"
+        ],
+        "text": "Sticker animé avec ton texte qui clignote.",
+        "example": ".attp Bonjour"
+    }
+];

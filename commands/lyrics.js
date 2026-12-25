@@ -45,3 +45,15 @@ module.exports = { lyricsCommand };
 module.exports.commands = [
     { name: 'lyrics', run: (c) => lyricsCommand(c.sock, c.chatId, c.args, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "musique",
+        "names": [
+            "lyrics"
+        ],
+        "text": "Donne les paroles d’une chanson.",
+        "example": ".lyrics Dernière danse"
+    }
+];

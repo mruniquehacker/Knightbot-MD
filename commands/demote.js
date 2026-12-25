@@ -159,3 +159,17 @@ module.exports = { demoteCommand, handleDemotionEvent };
 module.exports.commands = [
     { name: 'demote', botAdmin: true, senderAdmin: true, run: (c) => demoteCommand(c.sock, c.chatId, c.mentioned, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "demote"
+        ],
+        "text": "Retire le rôle d’admin à une personne.",
+        "example": ".demote @nom",
+        "tip": "Mentionne la personne ou réponds à son message.",
+        "part": "Membres"
+    }
+];

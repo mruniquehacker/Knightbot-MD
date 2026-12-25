@@ -93,3 +93,17 @@ module.exports = { complimentCommand };
 module.exports.commands = [
     { name: 'compliment', run: (c) => complimentCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "compliment"
+        ],
+        "text": "Fait un compliment.",
+        "example": ".compliment @nom",
+        "tip": "Mentionne la personne ou réponds à son message.",
+        "part": "Entre membres"
+    }
+];

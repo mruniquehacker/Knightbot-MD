@@ -101,3 +101,17 @@ module.exports = urlCommand;
 module.exports.commands = [
     { name: 'url', aliases: ['tourl'], run: (c) => urlCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "url"
+        ],
+        "text": "Met un fichier en ligne et donne son lien.",
+        "example": ".url",
+        "tip": "En réponse à un média. Toute personne qui a le lien peut voir le fichier.",
+        "part": "Utile"
+    }
+];

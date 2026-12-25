@@ -20,3 +20,16 @@ module.exports.commands = [{
         await c.sock.sendMessage(c.chatId, { text: 'Please specify a city, e.g., .weather London' }, { quoted: c.message });
     }
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "weather"
+        ],
+        "text": "Météo d’une ville.",
+        "example": ".weather Lomé",
+        "part": "Utile"
+    }
+];

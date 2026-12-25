@@ -57,3 +57,9 @@ module.exports.commands = [
     { name: 'pies', typing: true, run: (c) => piesCommand(c.sock, c.chatId, c.message, c.rawText.split(/\s+/).slice(1)) },
     ...ALIASES.map((country) => ({ name: country, noArgs: true, typing: true, run: (c) => piesAlias(c.sock, c.chatId, c.message, country) }))
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    { section: 'outils', part: 'Anime et photos', names: ['pies'], text: 'Photo au hasard selon le pays.', example: '.pies japan', options: ['Pays : ' + ALIASES.join(', ')] },
+    { section: 'outils', part: 'Anime et photos', names: ALIASES, text: 'Raccourci de .pies pour ce pays.', example: '.japan' }
+];

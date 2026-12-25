@@ -77,3 +77,17 @@ module.exports.commands = [{
         await unbanCommand(c.sock, c.chatId, c.message);
     }
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "unban"
+        ],
+        "text": "Lève l’interdiction.",
+        "example": ".unban @nom",
+        "tip": "Mentionne la personne ou réponds à son message.",
+        "part": "Membres"
+    }
+];

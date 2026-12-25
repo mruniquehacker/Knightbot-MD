@@ -19,3 +19,16 @@ module.exports = ownerCommand;
 module.exports.commands = [
     { name: 'owner', noArgs: true, run: (c) => ownerCommand(c.sock, c.chatId) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "owner"
+        ],
+        "text": "Envoie le contact du propriétaire du bot.",
+        "example": ".owner",
+        "part": "Le bot"
+    }
+];

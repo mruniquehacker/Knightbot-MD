@@ -231,3 +231,16 @@ module.exports.stickercropFromBuffer = stickercropFromBuffer;
 module.exports.commands = [
     { name: 'crop', noArgs: true, typing: true, run: (c) => stickercropCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "stickers",
+        "names": [
+            "crop"
+        ],
+        "text": "Fait un sticker recadré en carré.",
+        "example": ".crop",
+        "tip": "Réponds à une image, une vidéo ou un sticker."
+    }
+];

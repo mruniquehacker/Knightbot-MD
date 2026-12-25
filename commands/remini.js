@@ -127,3 +127,21 @@ module.exports = { reminiCommand };
 module.exports.commands = [
     { name: 'remini', aliases: ['enhance', 'upscale'], run: (c) => reminiCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1)) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "remini"
+        ],
+        "text": "Améliore la qualité d’une photo.",
+        "example": ".remini",
+        "options": [
+            "En réponse à une image",
+            ".remini <lien d’image>"
+        ],
+        "tip": "L’image est envoyée à un service en ligne.",
+        "part": "Photos"
+    }
+];

@@ -188,3 +188,15 @@ module.exports = stickerTelegramCommand;
 module.exports.commands = [
     { name: 'tg', aliases: ['stickertelegram', 'tgsticker', 'telesticker'], run: (c) => stickerTelegramCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "stickers",
+        "names": [
+            "tg"
+        ],
+        "text": "Télécharge tout un pack de stickers Telegram.",
+        "example": ".tg https://t.me/addstickers/Porcientoreal"
+    }
+];

@@ -25,3 +25,16 @@ module.exports = { rosedayCommand };
 module.exports.commands = [
     { name: 'roseday', noArgs: true, run: (c) => rosedayCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "roseday"
+        ],
+        "text": "Un message pour la journée de la rose.",
+        "example": ".roseday",
+        "part": "Textes"
+    }
+];

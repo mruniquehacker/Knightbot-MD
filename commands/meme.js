@@ -36,3 +36,16 @@ module.exports = memeCommand;
 module.exports.commands = [
     { name: 'meme', noArgs: true, run: (c) => memeCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "meme"
+        ],
+        "text": "Un mème au hasard.",
+        "example": ".meme",
+        "part": "Textes"
+    }
+];

@@ -80,3 +80,17 @@ module.exports = characterCommand;
 module.exports.commands = [
     { name: 'character', run: (c) => characterCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "character"
+        ],
+        "text": "Portrait de personnalité au hasard.",
+        "example": ".character @nom",
+        "tip": "Mentionne la personne ou réponds à son message.",
+        "part": "Entre membres"
+    }
+];

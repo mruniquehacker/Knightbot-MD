@@ -63,3 +63,16 @@ module.exports = { incrementMessageCount, topMembers };
 module.exports.commands = [
     { name: 'topmembers', noArgs: true, run: (c) => topMembers(c.sock, c.chatId, c.isGroup) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "topmembers"
+        ],
+        "text": "Classement des membres les plus actifs.",
+        "example": ".topmembers",
+        "part": "Informations"
+    }
+];

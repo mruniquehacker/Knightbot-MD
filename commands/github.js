@@ -35,3 +35,16 @@ module.exports = githubCommand;
 module.exports.commands = [
     { name: 'git', aliases: ['github', 'sc', 'script', 'repo'], noArgs: true, run: (c) => githubCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "git"
+        ],
+        "text": "Lien du code source.",
+        "example": ".repo",
+        "part": "Le bot"
+    }
+];

@@ -34,3 +34,19 @@ async function modeCommand(c) {
 
 module.exports = modeCommand;
 module.exports.commands = [{ name: 'mode', access: 'owner', run: modeCommand }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "reglages",
+        "names": [
+            "mode"
+        ],
+        "text": "Choisit qui peut utiliser le bot.",
+        "example": ".mode private",
+        "options": [
+            "private : toi seul",
+            "public : tout le monde"
+        ]
+    }
+];

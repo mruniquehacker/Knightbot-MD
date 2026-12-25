@@ -40,3 +40,17 @@ module.exports = tagNotAdminCommand;
 module.exports.commands = [
     { name: 'tagnotadmin', botAdmin: true, run: (c) => tagNotAdminCommand(c.sock, c.chatId, c.senderId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "tagnotadmin"
+        ],
+        "text": "Mentionne les membres qui ne sont pas admins.",
+        "example": ".tagnotadmin",
+        "part": "Mentions",
+        "who": "admin"
+    }
+];

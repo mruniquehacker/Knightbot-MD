@@ -47,3 +47,17 @@ module.exports = tagAllCommand;  // Export directly
 module.exports.commands = [
     { name: 'tagall', botAdmin: true, run: (c) => tagAllCommand(c.sock, c.chatId, c.senderId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "tagall"
+        ],
+        "text": "Liste et mentionne tous les membres.",
+        "example": ".tagall",
+        "part": "Mentions",
+        "who": "admin"
+    }
+];

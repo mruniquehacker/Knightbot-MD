@@ -73,3 +73,21 @@ module.exports = { pmblockerCommand, readState };
 module.exports.commands = [
     { name: 'pmblocker', access: 'owner', typing: true, run: (c) => pmblockerCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1).join(' ')) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "reglages",
+        "names": [
+            "pmblocker"
+        ],
+        "text": "Bloque les personnes qui t’écrivent en privé.",
+        "example": ".pmblocker status",
+        "options": [
+            "on / off",
+            "status",
+            "setmsg <texte> : message envoyé avant le blocage"
+        ],
+        "tip": "Attention : avec « on », les contacts privés sont bloqués."
+    }
+];

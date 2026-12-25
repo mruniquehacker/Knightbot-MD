@@ -593,3 +593,25 @@ module.exports.commands = [{
         await viewonceCommand(c.sock, c.chatId, c.message, c.userMessage);
     }
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "vuesuniques",
+        "names": [
+            "vv"
+        ],
+        "text": "Les vues uniques reçues arrivent dans ta discussion avec toi-même. En réponse à une vue unique, .vv la renvoie.",
+        "example": ".vv",
+        "options": [
+            ".vv on / .vv off : tout activer ou couper",
+            ".vv off <nom ou numéro> : pour une personne",
+            ".vv off <nom ou lien de groupe> : pour un groupe",
+            ".vv off ici : la discussion actuelle",
+            ".vv reset <cible> : retirer l’exception",
+            ".vv liste : voir les réglages",
+            ".vv sync : recharger les noms des contacts"
+        ],
+        "tip": "Les réglages sont réservés au propriétaire du compte."
+    }
+];

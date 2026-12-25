@@ -445,3 +445,20 @@ module.exports.commands = [{
         await handleChatbotCommand(c.sock, c.chatId, c.message, c.args);
     }
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "chatbot"
+        ],
+        "text": "Le bot répond quand on le mentionne ou qu’on lui répond.",
+        "example": ".chatbot on",
+        "options": [
+            "on / off"
+        ],
+        "part": "Accueil et animation",
+        "who": "admin"
+    }
+];

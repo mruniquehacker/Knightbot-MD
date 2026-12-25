@@ -59,3 +59,16 @@ module.exports = {
 module.exports.commands = [
     { name: 'ss', aliases: ['ssweb', 'screenshot'], run: (c) => handleSsCommand(c.sock, c.chatId, c.message, c.args) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "ss"
+        ],
+        "text": "Capture d’écran d’un site.",
+        "example": ".ss https://google.com",
+        "part": "Utile"
+    }
+];

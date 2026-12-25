@@ -53,3 +53,20 @@ module.exports.commands = [{
         await muteCommand(c.sock, c.chatId, c.senderId, c.message, minutes);
     }
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "mute"
+        ],
+        "text": "Ferme le groupe : seuls les admins peuvent écrire.",
+        "example": ".mute 30",
+        "options": [
+            ".mute : sans limite",
+            ".mute <minutes> : rouvre ensuite"
+        ],
+        "part": "Discussion"
+    }
+];

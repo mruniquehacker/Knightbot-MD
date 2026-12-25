@@ -32,3 +32,16 @@ module.exports = { shayariCommand };
 module.exports.commands = [
     { name: 'shayari', aliases: ['shayri'], noArgs: true, run: (c) => shayariCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "shayari"
+        ],
+        "text": "Un court poème (shayari).",
+        "example": ".shayari",
+        "part": "Textes"
+    }
+];

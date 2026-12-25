@@ -31,3 +31,16 @@ module.exports = warningsCommand;
 module.exports.commands = [
     { name: 'warnings', run: (c) => warningsCommand(c.sock, c.chatId, c.mentioned) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "warnings"
+        ],
+        "text": "Affiche les avertissements d’une personne.",
+        "example": ".warnings @nom",
+        "part": "Membres"
+    }
+];

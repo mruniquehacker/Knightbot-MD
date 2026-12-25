@@ -139,3 +139,19 @@ module.exports = tiktokCommand;
 module.exports.commands = [
     { name: 'tiktok', aliases: ['tt'], run: (c) => tiktokCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "videos",
+        "names": [
+            "tiktok"
+        ],
+        "text": "Télécharge une vidéo TikTok.",
+        "example": ".tiktok https://vm.tiktok.com/xxxx",
+        "options": [
+            ".tiktok chaîne <nom> <mots-clés> : cherche dans une chaîne",
+            ".tiktok @<nom> <mots-clés> : la même chose"
+        ]
+    }
+];

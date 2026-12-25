@@ -47,3 +47,21 @@ module.exports.commands = [
         return anticallCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1).join(' '));
     } }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "reglages",
+        "names": [
+            "anticall"
+        ],
+        "text": "Rejette les appels et bloque l’appelant.",
+        "example": ".anticall on",
+        "options": [
+            "on / off",
+            "status : voir l’état"
+        ],
+        "tip": "Attention : les personnes qui appellent sont bloquées.",
+        "who": "owner"
+    }
+];

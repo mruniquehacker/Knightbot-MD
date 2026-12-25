@@ -24,3 +24,16 @@ module.exports = { eightBallCommand };
 module.exports.commands = [
     { name: '8ball', run: (c) => eightBallCommand(c.sock, c.chatId, c.args) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "8ball"
+        ],
+        "text": "Réponse au hasard à ta question.",
+        "example": ".8ball Est-ce que je vais réussir ?",
+        "part": "Jeux"
+    }
+];

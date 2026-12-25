@@ -137,3 +137,21 @@ module.exports.commands = [{
         await c.sock.sendMessage(c.chatId, { text: 'Sorry, only group admins can use this command.' }, { quoted: c.message });
     }
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "goodbye"
+        ],
+        "text": "Message quand un membre part.",
+        "example": ".goodbye set Au revoir {user}",
+        "options": [
+            "on / off",
+            "set <message> : {user}, {group}"
+        ],
+        "part": "Accueil et animation",
+        "who": "admin"
+    }
+];

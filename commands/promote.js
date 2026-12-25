@@ -98,3 +98,17 @@ module.exports = { promoteCommand, handlePromotionEvent };
 module.exports.commands = [
     { name: 'promote', botAdmin: true, senderAdmin: true, run: (c) => promoteCommand(c.sock, c.chatId, c.mentioned, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "promote"
+        ],
+        "text": "Nomme une personne administratrice.",
+        "example": ".promote @nom",
+        "tip": "Mentionne la personne ou réponds à son message.",
+        "part": "Membres"
+    }
+];

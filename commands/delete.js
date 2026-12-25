@@ -161,3 +161,22 @@ module.exports = deleteCommand;
 module.exports.commands = [
     { name: 'delete', aliases: ['del'], run: (c) => deleteCommand(c.sock, c.chatId, c.message, c.senderId) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "delete"
+        ],
+        "text": "Supprime des messages récents.",
+        "example": ".del 5",
+        "options": [
+            ".del <nombre> : les derniers messages (50 au plus)",
+            ".del <nombre> @nom : ceux d’une personne",
+            "En réponse à un message : .del"
+        ],
+        "part": "Discussion",
+        "who": "admin"
+    }
+];

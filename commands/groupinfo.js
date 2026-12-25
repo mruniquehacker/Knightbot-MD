@@ -55,3 +55,16 @@ module.exports = groupInfoCommand;
 module.exports.commands = [
     { name: 'groupinfo', aliases: ['infogp', 'infogrupo'], noArgs: true, groupOnly: true, run: (c) => groupInfoCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "groupinfo"
+        ],
+        "text": "Affiche les informations du groupe.",
+        "example": ".groupinfo",
+        "part": "Informations"
+    }
+];

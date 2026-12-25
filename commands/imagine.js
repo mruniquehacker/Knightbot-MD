@@ -86,3 +86,16 @@ module.exports = imagineCommand;
 module.exports.commands = [
     { name: 'imagine', aliases: ['flux', 'dalle'], run: (c) => imagineCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "imagine"
+        ],
+        "text": "Crée une image à partir d’une description.",
+        "example": ".imagine un coucher de soleil sur la mer",
+        "part": "IA"
+    }
+];

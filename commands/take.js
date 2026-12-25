@@ -83,3 +83,16 @@ module.exports = takeCommand;
 module.exports.commands = [
     { name: 'take', aliases: ['steal'], run: (c) => takeCommand(c.sock, c.chatId, c.message, c.rawArgs.split(' ')) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "stickers",
+        "names": [
+            "take"
+        ],
+        "text": "Reprend un sticker sous ton propre nom de pack.",
+        "example": ".take MawuLabs",
+        "tip": "En réponse à un sticker."
+    }
+];

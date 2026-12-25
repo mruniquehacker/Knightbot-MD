@@ -95,3 +95,16 @@ module.exports = settingsCommand;
 module.exports.commands = [
     { name: 'settings', noArgs: true, run: (c) => settingsCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "reglages",
+        "names": [
+            "settings"
+        ],
+        "text": "Affiche l’état des réglages.",
+        "example": ".settings",
+        "who": "owner"
+    }
+];

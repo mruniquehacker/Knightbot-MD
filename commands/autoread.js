@@ -165,3 +165,18 @@ module.exports = {
 module.exports.commands = [
     { name: 'autoread', access: 'owner', typing: true, run: (c) => autoreadCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "reglages",
+        "names": [
+            "autoread"
+        ],
+        "text": "Marque automatiquement les messages comme lus.",
+        "example": ".autoread on",
+        "options": [
+            "on / off"
+        ]
+    }
+];

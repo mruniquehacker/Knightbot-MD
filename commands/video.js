@@ -72,3 +72,18 @@ module.exports = videoCommand;
 module.exports.commands = [
     { name: 'video', aliases: ['ytmp4'], run: (c) => videoCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "videos",
+        "names": [
+            "video"
+        ],
+        "text": "Cherche une vidéo YouTube et l’envoie.",
+        "example": ".video Tiakola, Cœur de pirate",
+        "options": [
+            "Un titre ou un lien YouTube."
+        ]
+    }
+];

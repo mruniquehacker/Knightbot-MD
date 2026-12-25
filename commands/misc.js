@@ -207,3 +207,12 @@ module.exports.commands = [
             [style === 'ytcomment' ? 'youtube-comment' : style, ...c.userMessage.split(/\s+/).slice(1)])
     }))
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    { section: 'outils', part: 'Montages sur une photo', names: ['heart', ...AVATAR_STYLES.filter((s) => !['its-so-stupid', 'namecard', 'oogway', 'oogway2', 'tweet', 'ytcomment'].includes(s))], text: 'Applique l’effet du nom choisi à une photo.', example: '.jail @nom', tip: 'Photo utilisée : l’image à laquelle tu réponds, sinon la photo de profil de la personne mentionnée, sinon la tienne. L’image est envoyée à un service en ligne.' },
+    { section: 'outils', part: 'Montages sur une photo', names: ['its-so-stupid', 'oogway', 'oogway2'], text: 'Montage avec ta phrase.', example: '.oogway La patience est une force' },
+    { section: 'outils', part: 'Montages sur une photo', names: ['namecard'], text: 'Carte de profil.', example: '.namecard Godwin|12/03|Développeur', options: ['nom|date d’anniversaire|description (facultative)'] },
+    { section: 'outils', part: 'Montages sur une photo', names: ['tweet'], text: 'Faux tweet.', example: '.tweet Godwin|godwin|Salut à tous', options: ['nom|pseudo|message|light ou dark (facultatif)'] },
+    { section: 'outils', part: 'Montages sur une photo', names: ['ytcomment'], text: 'Faux commentaire YouTube.', example: '.ytcomment Godwin|Super vidéo', options: ['nom|commentaire'] }
+];

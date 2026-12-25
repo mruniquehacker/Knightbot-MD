@@ -76,3 +76,17 @@ module.exports = blurCommand;
 module.exports.commands = [
     { name: 'blur', run: (c) => blurCommand(c.sock, c.chatId, c.message, c.quoted) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "blur"
+        ],
+        "text": "Floute une photo.",
+        "example": ".blur",
+        "tip": "En réponse à une image, ou en légende.",
+        "part": "Photos"
+    }
+];

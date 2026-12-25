@@ -253,3 +253,29 @@ module.exports.commands = [
     { name: 'mention', needsArgs: true, run: (c) => mentionToggleCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1).join(' '), c.isOwner) },
     { name: 'setmention', noArgs: true, run: (c) => setMentionCommand(c.sock, c.chatId, c.message, c.isOwner) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "reglages",
+        "names": [
+            "setmention"
+        ],
+        "text": "Choisit ce que le bot envoie quand on te mentionne.",
+        "example": ".setmention",
+        "tip": "En réponse au texte, sticker, image, vidéo ou audio voulu.",
+        "who": "owner"
+    },
+    {
+        "section": "reglages",
+        "names": [
+            "mention"
+        ],
+        "text": "Active ou coupe cette réponse aux mentions.",
+        "example": ".mention on",
+        "options": [
+            "on / off"
+        ],
+        "who": "owner"
+    }
+];

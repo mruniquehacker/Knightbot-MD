@@ -104,3 +104,15 @@ module.exports = emojimixCommand;
 module.exports.commands = [
     { name: 'emojimix', aliases: ['emix'], run: (c) => emojimixCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "stickers",
+        "names": [
+            "emojimix"
+        ],
+        "text": "Mélange deux émojis en un sticker.",
+        "example": ".emojimix 😎+🥰"
+    }
+];

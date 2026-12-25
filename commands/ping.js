@@ -49,3 +49,16 @@ module.exports = pingCommand;
 module.exports.commands = [
     { name: 'ping', noArgs: true, run: (c) => pingCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "ping"
+        ],
+        "text": "Temps de réponse du bot.",
+        "example": ".ping",
+        "part": "Le bot"
+    }
+];

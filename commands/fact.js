@@ -14,3 +14,16 @@ module.exports = async function (sock, chatId, message) {
 module.exports.commands = [
     { name: 'fact', noArgs: true, run: (c) => module.exports(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "fact"
+        ],
+        "text": "Un fait insolite (en anglais).",
+        "example": ".fact",
+        "part": "Textes"
+    }
+];

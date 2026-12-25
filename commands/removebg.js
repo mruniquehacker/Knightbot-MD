@@ -115,3 +115,21 @@ function isValidUrl(string) {
 module.exports.commands = [
     { name: 'removebg', aliases: ['rmbg', 'nobg'], run: (c) => module.exports.exec(c.sock, c.message, c.userMessage.split(' ').slice(1)) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "removebg"
+        ],
+        "text": "Retire l’arrière-plan d’une photo.",
+        "example": ".removebg",
+        "options": [
+            "En réponse à une image",
+            ".removebg <lien d’image>"
+        ],
+        "tip": "L’image est envoyée à un service en ligne.",
+        "part": "Photos"
+    }
+];

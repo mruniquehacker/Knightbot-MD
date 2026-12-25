@@ -111,3 +111,15 @@ module.exports = clearTmpCommand;
 module.exports.commands = [
     { name: 'cleartmp', noArgs: true, access: 'server', run: (c) => clearTmpCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "owner",
+        "names": [
+            "cleartmp"
+        ],
+        "text": "Vide les fichiers temporaires du serveur.",
+        "example": ".cleartmp"
+    }
+];

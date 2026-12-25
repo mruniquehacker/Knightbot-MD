@@ -203,3 +203,16 @@ module.exports = stickerCommand;
 module.exports.commands = [
     { name: 'sticker', aliases: ['s'], noArgs: true, typing: true, run: (c) => stickerCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "stickers",
+        "names": [
+            "sticker"
+        ],
+        "text": "Transforme une photo ou une vidéo en sticker.",
+        "example": ".sticker",
+        "tip": "Réponds à l’image, ou envoie-la avec .sticker en légende."
+    }
+];

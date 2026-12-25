@@ -157,3 +157,9 @@ module.exports.commands = [
     { name: 'animu', run: (c) => animeCommand(c.sock, c.chatId, c.message, c.userMessage.split(/\s+/).slice(1)) },
     ...ALIASES.map((alias) => ({ name: alias, run: (c) => animeCommand(c.sock, c.chatId, c.message, [TYPE_OF[alias] || alias]) }))
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    { section: 'outils', part: 'Anime et photos', names: ALIASES, text: 'Sticker ou image d’anime sur le thème choisi.', example: '.hug' },
+    { section: 'outils', part: 'Anime et photos', names: ['animu'], text: 'La même chose, avec le thème en argument.', example: '.animu pat' }
+];

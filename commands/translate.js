@@ -116,3 +116,20 @@ module.exports = {
 module.exports.commands = [
     { name: 'translate', aliases: ['trt'], react: false, run: (c) => handleTranslateCommand(c.sock, c.chatId, c.message, c.rest) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "outils",
+        "names": [
+            "translate"
+        ],
+        "text": "Traduit un texte.",
+        "example": ".trt Bonjour en",
+        "options": [
+            "En réponse à un message : .trt <langue>",
+            ".trt <texte> <langue> : fr, en, es…"
+        ],
+        "part": "Utile"
+    }
+];

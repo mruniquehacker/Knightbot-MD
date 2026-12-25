@@ -27,3 +27,19 @@ module.exports.commands = [{
         ? require('./anime').animeCommand(c.sock, c.chatId, c.message, ['quote'])
         : module.exports(c.sock, c.chatId, c.message)
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "quote"
+        ],
+        "text": "Une citation.",
+        "example": ".quote",
+        "options": [
+            ".quote anime : citation d’anime"
+        ],
+        "part": "Textes"
+    }
+];

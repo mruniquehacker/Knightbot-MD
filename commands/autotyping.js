@@ -192,3 +192,18 @@ module.exports = {
 module.exports.commands = [
     { name: 'autotyping', access: 'owner', typing: true, run: (c) => autotypingCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "reglages",
+        "names": [
+            "autotyping"
+        ],
+        "text": "Affiche « écrit… » quand un message arrive.",
+        "example": ".autotyping on",
+        "options": [
+            "on / off"
+        ]
+    }
+];

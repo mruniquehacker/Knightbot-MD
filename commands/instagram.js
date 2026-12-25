@@ -71,3 +71,15 @@ module.exports = instagramCommand;
 module.exports.commands = [
     { name: 'instagram', aliases: ['insta', 'ig'], run: (c) => instagramCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "videos",
+        "names": [
+            "instagram"
+        ],
+        "text": "Télécharge une photo, une vidéo ou un reel Instagram.",
+        "example": ".ig https://www.instagram.com/reel/…"
+    }
+];

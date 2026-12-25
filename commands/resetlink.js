@@ -43,3 +43,18 @@ module.exports = resetlinkCommand;
 module.exports.commands = [
     { name: 'resetlink', aliases: ['revoke', 'anularlink'], noArgs: true, groupOnly: true, run: (c) => resetlinkCommand(c.sock, c.chatId, c.senderId) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "resetlink"
+        ],
+        "text": "Annule le lien d’invitation et en crée un nouveau.",
+        "example": ".resetlink",
+        "tip": "Le bot doit être admin.",
+        "part": "Réglages du groupe",
+        "who": "admin"
+    }
+];

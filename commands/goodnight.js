@@ -25,3 +25,16 @@ module.exports = { goodnightCommand };
 module.exports.commands = [
     { name: 'goodnight', aliases: ['lovenight', 'gn'], noArgs: true, run: (c) => goodnightCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "goodnight"
+        ],
+        "text": "Un message de bonne nuit.",
+        "example": ".goodnight",
+        "part": "Textes"
+    }
+];

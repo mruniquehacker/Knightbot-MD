@@ -25,3 +25,16 @@ module.exports = { dareCommand };
 module.exports.commands = [
     { name: 'dare', noArgs: true, run: (c) => dareCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "dare"
+        ],
+        "text": "Un défi « action ».",
+        "example": ".dare",
+        "part": "Jeux"
+    }
+];

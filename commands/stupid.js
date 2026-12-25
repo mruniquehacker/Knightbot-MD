@@ -52,3 +52,16 @@ module.exports = { stupidCommand };
 module.exports.commands = [
     { name: 'stupid', aliases: ['itssostupid', 'iss'], run: (c) => stupidCommand(c.sock, c.chatId, c.quoted, c.mentioned, c.senderId, c.userMessage.split(' ').slice(1)) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "stupid"
+        ],
+        "text": "Carte moqueuse avec la photo d’une personne et ton texte.",
+        "example": ".stupid @nom il a oublié",
+        "part": "Entre membres"
+    }
+];

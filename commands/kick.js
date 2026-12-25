@@ -132,3 +132,18 @@ module.exports = kickCommand;
 module.exports.commands = [
     { name: 'kick', botAdmin: true, run: (c) => kickCommand(c.sock, c.chatId, c.senderId, c.mentioned, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "kick"
+        ],
+        "text": "Retire une personne du groupe.",
+        "example": ".kick @nom",
+        "tip": "Mentionne la personne ou réponds à son message.",
+        "part": "Membres",
+        "who": "admin"
+    }
+];

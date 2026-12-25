@@ -59,3 +59,17 @@ module.exports = hideTagCommand;
 module.exports.commands = [
     { name: 'hidetag', botAdmin: true, run: (c) => hideTagCommand(c.sock, c.chatId, c.senderId, c.rawArgs, c.quoted || null, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "hidetag"
+        ],
+        "text": "Envoie un texte qui notifie tout le monde sans afficher les mentions.",
+        "example": ".hidetag Bonjour à tous",
+        "part": "Mentions",
+        "who": "admin"
+    }
+];

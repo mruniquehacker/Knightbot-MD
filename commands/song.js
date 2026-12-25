@@ -91,3 +91,19 @@ module.exports.phrases = [{
         return true;
     }
 }];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "musique",
+        "names": [
+            "play"
+        ],
+        "text": "Cherche une chanson et l’envoie en audio.",
+        "example": ".play Tiakola, Cœur de pirate",
+        "options": [
+            "Un titre ou un lien YouTube."
+        ],
+        "tip": "En phrase : « .bot joue-moi Cœur de pirate »."
+    }
+];

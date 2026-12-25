@@ -234,3 +234,21 @@ module.exports = {
 module.exports.commands = [
     { name: 'autostatus', access: 'owner', run: (c) => autoStatusCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1)) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "statuts",
+        "names": [
+            "autostatus"
+        ],
+        "text": "Regarde automatiquement les statuts, avec réaction si tu veux.",
+        "example": ".autostatus on",
+        "options": [
+            ".autostatus on / off",
+            ".autostatus react on / off",
+            ".autostatus : voir l’état"
+        ],
+        "tip": "Les personnes verront que tu as vu leur statut."
+    }
+];

@@ -229,3 +229,39 @@ module.exports.commands = [
     },
     { name: 'surrender', noArgs: true, run: (c) => handleTicTacToeMove(c.sock, c.chatId, c.senderId, 'surrender') }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "ttt"
+        ],
+        "text": "Morpion à deux.",
+        "example": ".ttt salon1",
+        "options": [
+            ".ttt : créer ou rejoindre une partie",
+            ".ttt <salle> : une partie précise"
+        ],
+        "tip": "Pour jouer, envoie un chiffre de 1 à 9.",
+        "part": "Jeux"
+    },
+    {
+        "section": "jeux",
+        "names": [
+            "move"
+        ],
+        "text": "Joue une case au morpion.",
+        "example": ".move 5",
+        "part": "Jeux"
+    },
+    {
+        "section": "jeux",
+        "names": [
+            "surrender"
+        ],
+        "text": "Abandonne la partie de morpion.",
+        "example": ".surrender",
+        "part": "Jeux"
+    }
+];

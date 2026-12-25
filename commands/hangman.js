@@ -71,3 +71,25 @@ module.exports.commands = [
         }
     }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "hangman"
+        ],
+        "text": "Lance une partie de pendu.",
+        "example": ".hangman",
+        "part": "Jeux"
+    },
+    {
+        "section": "jeux",
+        "names": [
+            "guess"
+        ],
+        "text": "Propose une lettre au pendu.",
+        "example": ".guess e",
+        "part": "Jeux"
+    }
+];

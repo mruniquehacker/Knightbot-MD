@@ -25,3 +25,16 @@ module.exports = { flirtCommand };
 module.exports.commands = [
     { name: 'flirt', noArgs: true, run: (c) => flirtCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "flirt"
+        ],
+        "text": "Une phrase de drague.",
+        "example": ".flirt",
+        "part": "Textes"
+    }
+];

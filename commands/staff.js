@@ -46,3 +46,16 @@ module.exports = staffCommand;
 module.exports.commands = [
     { name: 'staff', aliases: ['admins', 'listadmin'], noArgs: true, groupOnly: true, run: (c) => staffCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "staff"
+        ],
+        "text": "Liste les administrateurs.",
+        "example": ".staff",
+        "part": "Informations"
+    }
+];

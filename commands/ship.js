@@ -34,3 +34,16 @@ module.exports = shipCommand;
 module.exports.commands = [
     { name: 'ship', noArgs: true, groupOnly: true, run: (c) => shipCommand(c.sock, c.chatId, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "jeux",
+        "names": [
+            "ship"
+        ],
+        "text": "Forme un couple au hasard dans le groupe.",
+        "example": ".ship",
+        "part": "Entre membres"
+    }
+];

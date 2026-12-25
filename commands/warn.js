@@ -149,3 +149,18 @@ module.exports = warnCommand;
 module.exports.commands = [
     { name: 'warn', run: (c) => warnCommand(c.sock, c.chatId, c.senderId, c.mentioned, c.message) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "groupes",
+        "names": [
+            "warn"
+        ],
+        "text": "Donne un avertissement. Au troisième, la personne est retirée.",
+        "example": ".warn @nom",
+        "tip": "Mentionne la personne ou réponds à son message.",
+        "part": "Membres",
+        "who": "admin"
+    }
+];

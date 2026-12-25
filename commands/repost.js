@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { ALL_WA_PATCH_NAMES } = require('@whiskeysockets/baileys');
 const nameSearch = require('../lib/nameSearch');
+const live = require('../lib/live');
 const { getOwnerJid, identitiesOf, resolveTarget, isPhoneJid, digitsOf } = require('./viewonce');
 const { statusStore } = require('./antidelete');
 
@@ -278,25 +279,41 @@ function publishAll(sock, statuses) {
         let count = 0;
         let skipped = 0;
         const failures = [];
+        let cut = false;
         for (const [position, status] of statuses.entries()) {
             if (position) await pause(PAUSE_MS);
+            const started = Date.now();
+            let recipients = null;
             try {
                 const current = statusStore.get(status.name); // supprimé ou expiré entre-temps ?
                 if (!current || current.revoked) throw new Error('supprimé ou expiré entre-temps');
                 const list = await audience(sock); // réglage relu avant chaque publication
+                recipients = list.count;
+                console.log(`[repost] publication vers ${recipients} contact(s)...`);
                 await publish(sock, status, list.jids);
+                console.log(`[repost] publié en ${Math.round((Date.now() - started) / 1000)} s`);
                 published++;
                 ({ count, skipped } = list);
             } catch (error) {
                 if (error instanceof Refusal && !published) throw error;
-                console.error('Publication .repost échouée :', error.message);
+                console.error(`Publication .repost échouée après ${Math.round((Date.now() - started) / 1000)} s` +
+                    `${recipients ? `, vers ${recipients} contact(s)` : ''} :`, error.message);
+                if (live.isCut(error)) {
+                    // la connexion est perdue : les statuts suivants échoueraient aussi.
+                    // Pas de nouvel essai automatique, pour ne jamais publier deux fois.
+                    cut = true;
+                    const left = statuses.length - position - 1;
+                    failures.push('connexion à WhatsApp coupée pendant l\'envoi. Vérifie tes statuts avant de réessayer' +
+                        (left ? ` (${left} autre(s) non tenté(s))` : ''));
+                    break;
+                }
                 failures.push(error.message);
             }
         }
         const lines = [];
         if (published) lines.push(`✅ ${published} statut(s) republié(s), pour ${count} contact(s).`);
         if (skipped) lines.push(`ℹ️ ${skipped} contact(s) écarté(s) par prudence (identifiant incomplet).`);
-        if (failures.length) lines.push(`❌ ${failures.length} non publié(s) : ${[...new Set(failures)].join(' ; ')}`);
+        if (failures.length) lines.push(`❌ ${cut ? 'Publication interrompue' : `${failures.length} non publié(s)`} : ${[...new Set(failures)].join(' ; ')}`);
         return lines.join('\n');
     });
     state.queue = job.catch(() => { });
@@ -355,6 +372,22 @@ async function run(sock, message, command) {
         : reply;
 }
 
+// Réponse dans le self-chat ; si la connexion est tombée, elle part après la reconnexion
+async function answer(sock, text) {
+    const owner = getOwnerJid(sock);
+    try {
+        await sock.sendMessage(owner, { text });
+    } catch (error) {
+        try {
+            const next = live.isCut(error) && await live.replacement(sock);
+            if (!next) throw error;
+            await next.sendMessage(owner, { text });
+        } catch (failure) {
+            console.error('Réponse .repost non envoyée :', failure.message);
+        }
+    }
+}
+
 // Renvoie true si le message était une commande .repost envoyée par moi.
 // Ne lève jamais d'erreur : sinon le bot répondrait dans la discussion, donc à l'auteur.
 async function handleRepostCommand(sock, message) {
@@ -370,14 +403,31 @@ async function handleRepostCommand(sock, message) {
         if (!(error instanceof Refusal)) console.error('Commande .repost échouée :', error);
         reply = `❌ Rien publié : ${error instanceof Refusal ? error.message : 'erreur, regarde le terminal du bot.'}`;
     }
-    try {
-        await sock.sendMessage(getOwnerJid(sock), { text: reply });
-    } catch (error) {
-        console.error('Réponse .repost non envoyée :', error.message);
-    }
+    await answer(sock, reply);
     return true;
 }
 
 module.exports = { handleRepostCommand, handleSettingsUpdate, _internal: { parseCommand, splitArgs } };
 
 module.exports.intercept = handleRepostCommand;
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "statuts",
+        "names": [
+            "repost"
+        ],
+        "text": "Republie sur ton statut un statut enregistré par le bot (moins de 24 h).",
+        "example": ".repost Godwin 2 derniers",
+        "options": [
+            "En réponse à un statut : .repost",
+            ".repost <contact> : son dernier statut",
+            "dernier | 2 derniers | premier | 4 | tous",
+            ".repost confidentialite : voir qui recevra",
+            ".repost sync : recharger contacts et confidentialité"
+        ],
+        "tip": "Un statut de groupe republié devient visible par tes contacts, pas seulement par le groupe.",
+        "who": "owner"
+    }
+];

@@ -321,3 +321,23 @@ module.exports.commands = [
     { name: 'igs', run: (c) => igsCommand(c.sock, c.chatId, c.message, false) },
     { name: 'igsc', run: (c) => igsCommand(c.sock, c.chatId, c.message, true) }
 ];
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [
+    {
+        "section": "stickers",
+        "names": [
+            "igs"
+        ],
+        "text": "Fait un sticker à partir d’une publication Instagram.",
+        "example": ".igs https://www.instagram.com/p/…"
+    },
+    {
+        "section": "stickers",
+        "names": [
+            "igsc"
+        ],
+        "text": "Pareil, recadré en carré.",
+        "example": ".igsc https://www.instagram.com/p/…"
+    }
+];
