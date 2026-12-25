@@ -7,8 +7,9 @@ const path = require('path');
 const crypto = require('crypto');
 const { Transform } = require('stream');
 const { pipeline } = require('stream/promises');
-const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
+const { downloadContentFromMessage, normalizeMessageContent, extractMessageContent, proto } = require('@whiskeysockets/baileys');
 const nameSearch = require('../lib/nameSearch');
+const { shapeOf } = require('../lib/soundSticker');
 const {
     getOwnerJid, getGroupName, resolvePhone, formatGmt, toNumber,
     identitiesOf, findRule, resolveTarget, isPhoneJid, digitsOf
@@ -77,6 +78,9 @@ async function isEnabled(sock, name, senderJids, chatJids = []) {
 const nameOf = (id) => crypto.createHash('sha1').update(String(id)).digest('hex');
 const fileOf = (kind, name, ext) => path.join(storeDir(), kind, `${name}.${ext}`);
 const sizeOf = (file) => { try { return fs.statSync(file).size; } catch (_) { return 0; } };
+// fiche, média et son d'un sticker
+const EXTENSIONS = ['json', 'bin', 'audio'];
+const entrySize = (kind, name) => EXTENSIONS.reduce((total, ext) => total + sizeOf(fileOf(kind, name, ext)), 0);
 
 function indexOf(kind) {
     const { indexes } = memory(); // kind -> Map(nom -> { time, size })
@@ -89,7 +93,7 @@ function indexOf(kind) {
         const name = file.slice(0, -5);
         try {
             const entry = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-            index.set(name, { time: entry.time, size: sizeOf(fileOf(kind, name, 'json')) + sizeOf(fileOf(kind, name, 'bin')) });
+            index.set(name, { time: entry.time, size: entrySize(kind, name) });
         } catch (_) {
             fs.rmSync(path.join(dir, file), { force: true });
         }
@@ -103,8 +107,7 @@ function indexOf(kind) {
 }
 
 function removeEntry(kind, name) {
-    fs.rmSync(fileOf(kind, name, 'json'), { force: true });
-    fs.rmSync(fileOf(kind, name, 'bin'), { force: true });
+    for (const ext of EXTENSIONS) fs.rmSync(fileOf(kind, name, ext), { force: true });
     indexOf(kind).delete(name);
 }
 
@@ -128,7 +131,7 @@ function writeEntry(kind, name, entry) {
     const index = indexOf(kind);
     const file = fileOf(kind, name, 'json');
     fs.writeFileSync(file, JSON.stringify(entry));
-    index.set(name, { time: entry.time, size: sizeOf(file) + sizeOf(fileOf(kind, name, 'bin')) });
+    index.set(name, { time: entry.time, size: entrySize(kind, name) });
     prune(kind);
 }
 
@@ -156,35 +159,62 @@ setInterval(() => account.forEach(() => {
 // Lecture du contenu d'un message
 // ---------------------------------------------------------------------------
 
-const WRAPPERS = ['ephemeralMessage', 'viewOnceMessage', 'viewOnceMessageV2', 'viewOnceMessageV2Extension',
-    'documentWithCaptionMessage', 'editedMessage', 'lottieStickerMessage'];
 const IGNORED = ['messageContextInfo', 'senderKeyDistributionMessage', 'protocolMessage', 'reactionMessage',
-    'encReactionMessage', 'pollUpdateMessage', 'keepInChatMessage', 'pinInChatMessage'];
+    'encReactionMessage', 'pollUpdateMessage', 'keepInChatMessage', 'pinInChatMessage',
+    'secretEncryptedMessage', 'encEventResponseMessage', 'encCommentMessage',
+    'fastRatchetKeySenderKeyDistributionMessage', 'statusLinkPreviewMetadata', 'statusStickerInteractionMessage'];
 
+// Retire les emballages (éphémère, vue unique, associatedChildMessage...) jusqu'au vrai contenu
 function unwrap(message) {
-    let content = message;
-    for (let depth = 0; depth < 6 && content; depth++) {
-        const wrapper = WRAPPERS.find((key) => content[key]?.message);
+    let content = normalizeMessageContent(message);
+    // emballages que Baileys ne connaît pas encore (sticker Lottie...)
+    for (let depth = 0; depth < 5 && content; depth++) {
+        // un emballage contient un message (orderMessage.message, lui, n'est qu'un texte)
+        const wrapper = Object.keys(content).find((k) => !IGNORED.includes(k) && typeof content[k]?.message === 'object'
+            && content[k].message);
         if (!wrapper) break;
-        content = content[wrapper].message;
+        content = normalizeMessageContent(content[wrapper].message);
     }
     return content;
 }
 
+// Lien avec un autre message : élément d'album, ou autre version (HD) d'une photo ou d'une vidéo
+function associationOf(message) {
+    let content = message;
+    for (let depth = 0; depth < 8 && content; depth++) {
+        const link = content.messageContextInfo?.messageAssociation;
+        if (link?.parentMessageKey?.id) return { type: link.associationType, parentId: link.parentMessageKey.id };
+        content = Object.values(content).find((value) => value?.message)?.message;
+    }
+    return null;
+}
+
+const LINK = proto.MessageAssociation.AssociationType;
+// Versions meilleures : elles remplacent le média de la fiche
+const BETTER_VERSIONS = [LINK.HD_IMAGE_DUAL_UPLOAD, LINK.HD_VIDEO_DUAL_UPLOAD, LINK.STREAMED_HD_VIDEO_DUAL_UPLOAD,
+    LINK.ORIGINAL_IMAGE_DUAL_UPLOAD, LINK.ORIGINAL_VIDEO_DUAL_UPLOAD];
+// Autres variantes (autre codec, partie animée d'une photo) : ce n'est pas un nouveau message
+const OTHER_VERSIONS = [LINK.HEVC_VIDEO_DUAL_UPLOAD, LINK.AV1_VIDEO_DUAL_UPLOAD,
+    LINK.STREAMED_HEVC_VIDEO_DUAL_UPLOAD, LINK.MOTION_PHOTO];
+
 const MEDIA = {
     imageMessage: 'image', videoMessage: 'video', ptvMessage: 'ptv', audioMessage: 'audio',
-    documentMessage: 'document', stickerMessage: 'sticker'
+    documentMessage: 'document', stickerMessage: 'sticker',
+    instantImageMessage: 'image', instantVideoMessage: 'video'
 };
+// Seuls noms affichés : jamais un nom technique
 const LABELS = {
-    text: 'texte', image: 'photo', video: 'vidéo', ptv: 'message vidéo', audio: 'audio', voice: 'vocal',
-    document: 'document', sticker: 'sticker', contact: 'contact', location: 'position', poll: 'sondage', other: 'autre'
+    text: 'Texte', image: 'Photo', video: 'Vidéo', ptv: 'Vidéo', audio: 'Audio', voice: 'Vocal',
+    document: 'Document', sticker: 'Sticker', contact: 'Contact', location: 'Position', poll: 'Sondage', album: 'Album'
 };
+const NOT_RECOVERED = '⚠️ Contenu non récupéré';
 
-// -> { type, text, extra, media? } ou null si ce n'est pas un vrai message
+// -> { type, text, extra, media?, technical? } ou null si ce n'est pas un vrai message
 function describeContent(message) {
-    const content = unwrap(message);
+    // les modèles et boutons sont ramenés à leur photo, vidéo ou texte
+    const content = extractMessageContent(unwrap(message));
     if (!content) return null;
-    const key = Object.keys(content).find((k) => content[k] && !IGNORED.includes(k));
+    const key = Object.keys(content).find((k) => content[k] !== undefined && content[k] !== null && !IGNORED.includes(k));
     if (!key) return null;
     const value = content[key];
 
@@ -193,13 +223,27 @@ function describeContent(message) {
         return { type: 'text', text: value.text || '', extra: { backgroundArgb: value.backgroundArgb, font: value.font } };
     }
     if (MEDIA[key]) {
+        const sound = key === 'stickerMessage' ? value.audioMessage : null;
         return {
             type: MEDIA[key] === 'audio' && value.ptt ? 'voice' : MEDIA[key],
             text: value.caption || '',
             media: value,
-            extra: { mimetype: value.mimetype, fileName: value.fileName || value.title, ptt: !!value.ptt, gif: !!value.gifPlayback }
+            sound,
+            extra: {
+                mimetype: value.mimetype, fileName: value.fileName || value.title, ptt: !!value.ptt, gif: !!value.gifPlayback,
+                sound: sound ? { mimetype: sound.mimetype, ptt: !!sound.ptt } : undefined
+            }
         };
     }
+    // pack de stickers : seul son nom est récupéré
+    if (key === 'stickerPackMessage') return { type: 'sticker', text: value.name || '', technical: key };
+    if (key === 'productMessage' && value.product?.productImage) {
+        const text = [value.product.title, value.product.description, value.body].filter(Boolean).join('\n');
+        return { ...describeContent({ imageMessage: value.product.productImage }), text };
+    }
+    // paiement : seule la note écrite compte
+    if (value.noteMessage) return describeContent(value.noteMessage);
+    if (key === 'albumMessage') return { type: 'album', text: '' };
     if (key === 'contactMessage' || key === 'contactsArrayMessage') {
         const list = key === 'contactMessage' ? [value] : value.contacts || [];
         return {
@@ -219,8 +263,22 @@ function describeContent(message) {
         const options = (value.options || []).map((o) => o.optionName);
         return { type: 'poll', text: `${value.name}\n${options.map((o) => `• ${o}`).join('\n')}` };
     }
-    const text = value.text || value.caption || value.selectedDisplayText || value.contentText || value.name || value.groupName || '';
-    return { type: 'other', text: `${text}\n(type : ${key})`.trim() };
+
+    // message interactif avec un média en tête
+    const header = value.header && Object.keys(MEDIA).find((k) => value.header[k]);
+    if (header) return { ...describeContent({ [header]: value.header[header] }), text: value.body?.text || '' };
+    const text = [value.name, value.groupName, value.title, value.orderTitle, value.description, value.body?.text, value.text,
+        value.message, value.caption, value.selectedDisplayText, value.contentText,
+        value.embeddedMusic?.title, value.embeddedMusic?.author,
+        ...(value.submessages || []).map((part) => part.messageText)
+    ].filter((t) => typeof t === 'string' && t).join('\n');
+    return text ? { type: 'text', text } : { type: 'unknown', text: '', technical: key };
+}
+
+// De quoi retélécharger le média plus tard si le premier essai a échoué
+function sourceOf(media) {
+    if (!media.mediaKey) return undefined;
+    return { url: media.url, directPath: media.directPath, mediaKey: Buffer.from(media.mediaKey).toString('base64') };
 }
 
 async function downloadTo(media, type, file) {
@@ -264,20 +322,52 @@ async function header(sock, title, entry, deletedAt, deletedBy) {
     return lines.join('\n');
 }
 
-async function sendEntry(sock, kind, name, entry, head) {
+async function sendEntry(sock, kind, name, stored, head) {
+    let entry = stored;
     const owner = getOwnerJid(sock);
     if (!owner) throw new Error('JID du compte du bot indisponible.');
     const send = async (content) => {
         const sent = await sock.sendMessage(owner, content);
-        if (sent?.key?.id) (entry.copies ||= []).push(sent.key.id);
+        if (sent?.key?.id) (stored.copies ||= []).push(sent.key.id);
     };
+    // fiche d'avant le déballage : son texte ne contient qu'un nom technique
+    if (entry.type === 'other') entry = { ...entry, type: 'unknown', text: '', technical: entry.text };
     const full = entry.text ? `${head}\n📝 ${entry.text}` : head;
     const file = fileOf(kind, name, 'bin');
+    const lost = () => {
+        console.log(`[sup] contenu non récupéré (type technique : ${entry.technical || entry.type})`);
+        return send({ text: `${full}\n${NOT_RECOVERED}` });
+    };
+    // dernier essai : WhatsApp garde souvent le fichier un moment après la suppression
+    const available = async (target, source, type) => {
+        if (!fs.existsSync(target) && source) {
+            try {
+                await downloadTo(source, type, target);
+            } catch (error) {
+                console.error('Nouveau téléchargement du média échoué :', error.message);
+            }
+        }
+        return fs.existsSync(target);
+    };
     const media = { url: file };
     const extra = entry.extra || {};
 
     if (Object.values(MEDIA).includes(entry.type) || entry.type === 'voice') {
-        if (!fs.existsSync(file)) return send({ text: `${full}\n⚠️ Le média n'a pas pu être téléchargé.` });
+        const found = await available(file, entry.source, entry.type);
+        // sticker avec son : le sticker, puis le son dans un second message
+        if (entry.type === 'sticker' && extra.sound) {
+            if (found) {
+                await send({ text: full });
+                await send({ sticker: media });
+            } else await lost();
+            const audio = fileOf(kind, name, 'audio');
+            if (await available(audio, entry.soundSource, 'audio')) {
+                return send({ audio: { url: audio }, mimetype: extra.sound.mimetype || 'audio/ogg; codecs=opus', ptt: extra.sound.ptt });
+            }
+            console.log('[sup] son du sticker non récupéré');
+            return send({ text: '⚠️ Son du sticker non récupéré' });
+        }
+        if (!found) return lost();
         if (entry.type === 'image') return send({ image: media, caption: full });
         if (entry.type === 'video') {
             return send({ video: media, caption: full, mimetype: extra.mimetype || 'video/mp4', gifPlayback: extra.gif });
@@ -292,6 +382,7 @@ async function sendEntry(sock, kind, name, entry, head) {
         return send({ audio: media, mimetype: extra.mimetype || 'audio/ogg; codecs=opus', ptt: extra.ptt });
     }
 
+    if (entry.type === 'unknown' || entry.type === 'album' || (entry.type === 'text' && !entry.text)) return lost();
     await send({ text: full });
     if (entry.type === 'contact') {
         return send({ contacts: { displayName: entry.text || 'Contact', contacts: extra.contacts } });
@@ -303,7 +394,7 @@ async function sendEntry(sock, kind, name, entry, head) {
 // Réception
 // ---------------------------------------------------------------------------
 
-async function storeIncoming(sock, message, described) {
+async function storeIncoming(sock, message, described, association) {
     const key = message.key;
     const isStatus = key.remoteJid === STATUS_JID;
     const isGroup = key.remoteJid.endsWith('@g.us');
@@ -321,51 +412,69 @@ async function storeIncoming(sock, message, described) {
     const save = isStatus && await isEnabled(sock, 'statutsave', senderIds);
     if (!watch && !save) return;
 
-    const name = nameOf(key.id);
-    const known = readEntry(kind, name);
-    if (known && (!save || known.saved)) return; // déjà traité
+    indexOf(kind); // crée le dossier
+    let name = nameOf(key.id);
+    let rank = 1;
+    // Version HD d'une photo ou d'une vidéo : même fiche que la version normale
+    if (association && [...BETTER_VERSIONS, ...OTHER_VERSIONS].includes(association.type)) {
+        rank = BETTER_VERSIONS.includes(association.type) ? 2 : 0;
+        name = nameOf(association.parentId);
+        writeEntry(kind, nameOf(key.id), { time, alias: name });
+    }
 
-    const entry = known || {
+    const known = readEntry(kind, name);
+    const better = !known || rank > known.rank;
+    const albumName = association?.type === LINK.MEDIA_ALBUM ? nameOf(association.parentId) : null;
+    const joinsAlbum = albumName && !known?.album;
+    if (!better && !joinsAlbum && (!save || known.saved)) { // déjà traité
+        if (!known.text && described.text) writeEntry(kind, name, { ...known, text: described.text });
+        return;
+    }
+
+    const origin = {
         time, received: Date.now(), isStatus, senderIds, chatIds,
         group: isGroup ? key.remoteJid : null,
         pushName: (message.pushName || '').trim(),
-        phone: await resolvePhone(sock, key, isStatus || isGroup),
-        type: described.type, text: described.text, extra: described.extra
+        phone: await resolvePhone(sock, key, isStatus || isGroup)
     };
-
-    indexOf(kind); // crée le dossier
-    if (described.media && !fs.existsSync(fileOf(kind, name, 'bin'))) {
-        try {
-            await downloadTo(described.media, described.type, fileOf(kind, name, 'bin'));
-        } catch (error) {
-            console.error('Téléchargement du média échoué :', error.message);
+    const entry = known || { ...origin };
+    if (better) {
+        const { media, sound, type, extra, technical } = described;
+        Object.assign(entry, {
+            rank, type, extra, technical, text: described.text || entry.text || '', source: media && sourceOf(media),
+            soundSource: sound ? sourceOf(sound) : undefined
+        });
+        for (const [part, partType, ext] of [[media, type, 'bin'], [sound, 'audio', 'audio']]) {
+            if (!part) continue;
+            try {
+                await downloadTo(part, partType, fileOf(kind, name, ext));
+            } catch (error) {
+                console.error('Téléchargement du média échoué :', error.message);
+            }
         }
+    }
+
+    // Élément d'un album : l'album retient la liste de ses éléments
+    if (albumName) {
+        entry.album = albumName;
+        const album = readEntry(kind, entry.album) || { ...origin, type: 'album', text: '', rank: 0 };
+        album.children = [...new Set([...(album.children || []), name])];
+        writeEntry(kind, entry.album, album);
     }
     writeEntry(kind, name, entry);
 
-    if (save && indexOf(kind).has(name)) {
-        const head = await header(sock, `💾 *Statut sauvegardé* (${LABELS[entry.type]})`, entry);
+    if (save && !entry.saved && entry.type !== 'album' && indexOf(kind).has(name)) {
+        const label = LABELS[entry.type] ? ` (${LABELS[entry.type]})` : '';
+        const head = await header(sock, `💾 *Statut sauvegardé*${label}`, entry);
         await sendEntry(sock, kind, name, entry, head);
         entry.saved = true;
         writeEntry(kind, name, entry);
     }
 }
 
-async function handleRevocation(sock, message, target) {
-    const key = message.key;
-    const isStatus = key.remoteJid === STATUS_JID;
-    const isGroup = key.remoteJid.endsWith('@g.us');
-    const kind = isStatus ? 'statuses' : 'messages';
-    const name = nameOf(target.id);
-    const entry = readEntry(kind, name);
-    if (!entry) return;
-
-    // la suppression doit venir de la même discussion (ou du même auteur pour un statut)
-    const origin = await identitiesOf(sock, isStatus ? [key.participant, key.participantAlt]
-        : isGroup ? [key.remoteJid] : [key.remoteJid, key.remoteJidAlt]);
-    const expected = await identitiesOf(sock, isStatus ? entry.senderIds : entry.chatIds);
-    if (!origin.some((id) => expected.includes(id))) return;
-
+// Envoie dans le self-chat un contenu qui vient d'être supprimé
+async function forwardDeleted(sock, kind, name, entry, deletion) {
+    const { isStatus } = entry;
     if (isStatus) {
         entry.revoked = true;
         writeEntry(kind, name, entry);
@@ -374,25 +483,56 @@ async function handleRevocation(sock, message, target) {
         if (isStatus) removeEntry(kind, name);
         return;
     }
+    const labels = [LABELS[entry.type], entry.album ? 'album' : null].filter(Boolean).join(', ');
+    const title = `${isStatus ? '🗑️ *Statut supprimé*' : '🗑️ *Message supprimé*'}${labels ? ` (${labels})` : ''}`;
+    const head = await header(sock, title, entry, deletion.at, deletion.by);
+    await sendEntry(sock, kind, name, entry, head);
+    removeEntry(kind, name);
+}
 
-    let deletedBy = null;
+async function handleRevocation(sock, message, target) {
+    const key = message.key;
+    const isStatus = key.remoteJid === STATUS_JID;
+    const isGroup = key.remoteJid.endsWith('@g.us');
+    const kind = isStatus ? 'statuses' : 'messages';
+    let name = nameOf(target.id);
+    let entry = readEntry(kind, name);
+    if (entry?.alias) { // la suppression vise la version HD
+        name = entry.alias;
+        entry = readEntry(kind, name);
+    }
+    if (!entry) return; // jamais reçu, ou déjà envoyé avec son autre version ou son album
+
+    // la suppression doit venir de la même discussion (ou du même auteur pour un statut)
+    const origin = await identitiesOf(sock, isStatus ? [key.participant, key.participantAlt]
+        : isGroup ? [key.remoteJid] : [key.remoteJid, key.remoteJidAlt]);
+    const expected = await identitiesOf(sock, isStatus ? entry.senderIds : entry.chatIds);
+    if (!origin.some((id) => expected.includes(id))) return;
+
+    const deletion = { at: toNumber(message.messageTimestamp) || Date.now() / 1000, by: null };
     if (isGroup) {
         const author = await identitiesOf(sock, entry.senderIds);
         const deleter = await identitiesOf(sock, [key.participant, key.participantAlt]);
         if (deleter.length && !deleter.some((id) => author.includes(id))) {
             const phone = await resolvePhone(sock, key, true);
-            deletedBy = message.pushName ? `${message.pushName} (${phone || 'numéro masqué'})` : phone || 'un administrateur';
+            deletion.by = message.pushName ? `${message.pushName} (${phone || 'numéro masqué'})` : phone || 'un administrateur';
         }
     }
 
-    const title = `${isStatus ? '🗑️ *Statut supprimé*' : '🗑️ *Message supprimé*'} (${LABELS[entry.type]})`;
-    const head = await header(sock, title, entry, toNumber(message.messageTimestamp) || Date.now() / 1000, deletedBy);
-    await sendEntry(sock, kind, name, entry, head);
+    if (entry.type !== 'album') return forwardDeleted(sock, kind, name, entry, deletion);
+
+    // Tout l'album : chaque élément qui n'a pas encore été envoyé
+    for (const child of entry.children || []) {
+        const element = readEntry(kind, child);
+        if (element) await forwardDeleted(sock, kind, child, element, deletion);
+    }
+    // aucun élément reçu : on le dit quand même
+    if (!entry.children?.length) return forwardDeleted(sock, kind, name, entry, deletion);
     removeEntry(kind, name);
 }
 
-// Les opérations sur un même message passent l'une après l'autre : une suppression
-// qui arrive pendant le téléchargement attend qu'il soit terminé.
+// Les messages d'une même discussion passent l'un après l'autre : une suppression ou une
+// version HD qui arrive pendant le téléchargement attend qu'il soit terminé.
 function inOrder(id, task) {
     const { pending } = memory();
     const next = (pending.get(id) || Promise.resolve())
@@ -412,15 +552,22 @@ function handleUpsert(sock, { messages }) {
         if (key.remoteJid.endsWith('@newsletter')) continue;
         if (key.remoteJid.endsWith('@broadcast') && key.remoteJid !== STATUS_JID) continue;
 
+        const queue = key.remoteJid === STATUS_JID ? `${STATUS_JID}:${key.participant}` : key.remoteJid;
         const protocol = unwrap(message.message)?.protocolMessage;
         if (protocol) {
             if (protocol.type === 0 && protocol.key?.id) {
-                jobs.push(inOrder(protocol.key.id, () => handleRevocation(sock, message, protocol.key)));
+                jobs.push(inOrder(queue, () => handleRevocation(sock, message, protocol.key)));
             }
             continue;
         }
+        // lus tout de suite : le message est modifié ensuite par le traitement des commandes
         const described = describeContent(message.message);
-        if (described) jobs.push(inOrder(key.id, () => storeIncoming(sock, message, described)));
+        if (described?.type === 'sticker') {
+            const shape = shapeOf(message.message);
+            if (described.sound || shape.includes('audioStickerMessage')) console.log(`[sticker avec son] structure reçue : ${shape}`);
+        }
+        const association = associationOf(message.message);
+        if (described) jobs.push(inOrder(queue, () => storeIncoming(sock, message, described, association)));
     }
     return Promise.all(jobs);
 }
@@ -540,7 +687,7 @@ const statusStore = {
     file: (name) => fileOf('statuses', name, 'bin'),
     all: () => [...indexOf('statuses').keys()]
         .map((name) => ({ name, entry: readEntry('statuses', name) }))
-        .filter((status) => status.entry)
+        .filter((status) => status.entry && !status.entry.alias)
 };
 
 module.exports = {

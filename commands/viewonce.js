@@ -1,7 +1,7 @@
 const account = require('../lib/account');
 const fs = require('fs');
 const path = require('path');
-const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
+const { downloadContentFromMessage, normalizeMessageContent } = require('@whiskeysockets/baileys');
 const nameSearch = require('../lib/nameSearch');
 
 // ---------------------------------------------------------------------------
@@ -25,7 +25,7 @@ const memory = account.local(() => ({
 const GROUP_CACHE_MS = 10 * 60 * 1000;
 const RESEND_WAIT_MS = 15000;      // attente de la réponse du téléphone avant d'avertir
 
-const TYPE_LABELS = { image: 'photo', video: 'vidéo', audio: 'vocal' };
+const TYPE_LABELS = { image: 'photo', video: 'vidéo', audio: 'vocal', sticker: 'sticker' };
 
 const configPath = () => account.dataPath('viewonce.json');
 
@@ -135,32 +135,51 @@ async function describeOrigin(sock, message) {
     return lines.join('\n');
 }
 
-// Retrouve la photo / vidéo / vocal en vue unique, qu'elle soit emballée dans
-// un viewOnceMessage* (ancien format) ou marquée viewOnce: true (format récent).
+// Retrouve la photo / vidéo / vocal / sticker en vue unique, qu'il soit emballé dans
+// un viewOnceMessage* (ancien format) ou marqué viewOnce: true (format récent).
+// Tous les emballages sont traversés (éphémère, associatedChildMessage, sticker avec son...).
 function extractViewOnceMedia(rawMessage) {
     let content = rawMessage;
     let viaWrapper = false;
 
-    for (let depth = 0; depth < 5 && content; depth++) {
-        if (content.ephemeralMessage?.message) {
-            content = content.ephemeralMessage.message;
-            continue;
-        }
-        const wrapper = content.viewOnceMessage || content.viewOnceMessageV2 || content.viewOnceMessageV2Extension;
-        if (wrapper?.message) {
-            content = wrapper.message;
-            viaWrapper = true;
-            continue;
-        }
-        break;
+    for (let depth = 0; depth < 8 && content; depth++) {
+        const wrapper = Object.keys(content).find((k) => typeof content[k]?.message === 'object' && content[k].message);
+        if (!wrapper) break;
+        if (wrapper.startsWith('viewOnceMessage')) viaWrapper = true;
+        content = content[wrapper].message;
     }
     if (!content) return null;
 
-    for (const [type, prop] of [['image', 'imageMessage'], ['video', 'videoMessage'], ['audio', 'audioMessage']]) {
+    const sticker = content.stickerMessage;
+    if (sticker && (viaWrapper || sticker.audioMessage?.viewOnce)) return { type: 'sticker', message: sticker };
+    for (const [type, prop] of [['image', 'imageMessage'], ['video', 'videoMessage'], ['audio', 'audioMessage'],
+        ['image', 'instantImageMessage'], ['video', 'instantVideoMessage']]) {
         const msg = content[prop];
         if (msg && (viaWrapper || msg.viewOnce)) return { type, message: msg };
     }
     return null;
+}
+
+async function downloadBuffer(media, type) {
+    const stream = await downloadContentFromMessage(media, type);
+    const chunks = [];
+    for await (const chunk of stream) chunks.push(chunk);
+    return Buffer.concat(chunks);
+}
+
+// Sticker (déjà téléchargé), puis son dans un second message s'il en a un
+async function sendSticker(sock, jid, sticker, buffer, options) {
+    await sock.sendMessage(jid, { sticker: buffer }, options);
+    const sound = sticker.audioMessage;
+    if (!sound) return;
+    let audio;
+    try {
+        audio = await downloadBuffer(sound, 'audio');
+    } catch (error) {
+        console.error('Son du sticker non récupéré :', error.message);
+        return sock.sendMessage(jid, { text: '⚠️ Son du sticker non récupéré' }, options);
+    }
+    await sock.sendMessage(jid, { audio, mimetype: sound.mimetype || 'audio/ogg; codecs=opus', ptt: !!sound.ptt }, options);
 }
 
 // --- Réglages (.vv on / off) -------------------------------------------------
@@ -471,17 +490,17 @@ async function handleAutoViewOnce(sock, message) {
         const ownerJid = getOwnerJid(sock);
         if (!ownerJid) throw new Error('JID du compte du bot indisponible.');
 
-        const stream = await downloadContentFromMessage(media.message, media.type);
-        const chunks = [];
-        for await (const chunk of stream) chunks.push(chunk);
-        const buffer = Buffer.concat(chunks);
+        const buffer = await downloadBuffer(media.message, media.type);
 
         const origin = await describeOrigin(sock, message);
         const originalCaption = (media.message.caption || '').trim();
         const info = `📩 *Vue unique reçue* (${TYPE_LABELS[media.type]})\n${origin}` +
             (originalCaption ? `\n📝 *Légende :* ${originalCaption}` : '');
 
-        if (media.type === 'audio') {
+        if (media.type === 'sticker') {
+            await sock.sendMessage(ownerJid, { text: info });
+            await sendSticker(sock, ownerJid, media.message, buffer);
+        } else if (media.type === 'audio') {
             // Un vocal n'a pas de légende : on envoie l'info puis le vocal
             await sock.sendMessage(ownerJid, { text: info });
             await sock.sendMessage(ownerJid, {
@@ -536,26 +555,24 @@ async function viewonceCommand(sock, chatId, message, userMessage = '.vv') {
     }
 
     const quoted = message.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-    const quotedContent = quoted?.viewOnceMessageV2?.message
-        || quoted?.viewOnceMessageV2Extension?.message
-        || quoted?.viewOnceMessage?.message
-        || quoted;
+    const quotedContent = normalizeMessageContent(quoted);
     const media = quotedContent?.imageMessage
         ? { type: 'image', message: quotedContent.imageMessage }
         : quotedContent?.videoMessage
             ? { type: 'video', message: quotedContent.videoMessage }
-            : null;
+            : quotedContent?.stickerMessage?.audioMessage
+                ? { type: 'sticker', message: quotedContent.stickerMessage }
+                : null;
 
     if (!media) {
         return sock.sendMessage(chatId, { text: 'Please reply to a view-once image or video.' }, { quoted: message });
     }
 
     try {
-        const stream = await downloadContentFromMessage(media.message, media.type);
-        const chunks = [];
-        for await (const chunk of stream) chunks.push(chunk);
+        const buffer = await downloadBuffer(media.message, media.type);
+        if (media.type === 'sticker') return await sendSticker(sock, chatId, media.message, buffer, { quoted: message });
         await sock.sendMessage(chatId, {
-            [media.type]: Buffer.concat(chunks),
+            [media.type]: buffer,
             fileName: media.type === 'image' ? 'media.jpg' : 'media.mp4',
             caption: media.message.caption || ''
         }, { quoted: message });
