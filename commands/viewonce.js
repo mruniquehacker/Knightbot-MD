@@ -381,7 +381,8 @@ async function resolveTarget(sock, message, target, action, { command = '.vv', p
     pendingChoices.set(command, { targets: shown, at: Date.now() });
     const lines = shown.map((t, i) => `${i + 1}. ${t.label}${t.detail || ''}`);
     const more = targets.length > shown.length ? `\n… et ${targets.length - shown.length} autres : précise le nom.` : '';
-    return { error: `Plusieurs résultats pour « ${target} » :\n${lines.join('\n')}${more}\n\nChoisis avec : ${[command, action, 1].filter(Boolean).join(' ')}` };
+    const error = `Plusieurs résultats pour « ${target} » :\n${lines.join('\n')}${more}\n\nChoisis avec : ${[command, action, 1].filter(Boolean).join(' ')}`;
+    return { error, choices: shown, total: targets.length };
 }
 
 // Ancienne commande, gardée pour le dépannage (absente de l'aide)

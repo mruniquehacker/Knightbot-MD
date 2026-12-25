@@ -6,13 +6,13 @@ const fs = require('fs');
 const path = require('path');
 const nameSearch = require('../lib/nameSearch');
 const live = require('../lib/live');
-const { postStatus } = require('../lib/statusPost');
+const { postStatus, revokeStatus } = require('../lib/statusPost');
 const appSync = require('../lib/appSync');
 const { getOwnerJid, identitiesOf, resolveTarget, isPhoneJid, digitsOf } = require('./viewonce');
 const { statusStore } = require('./antidelete');
 
-// Par compte : file de publication et choix en attente
-const memory = account.local(() => ({ queue: Promise.resolve(), pendingSelector: null }));
+// Par compte : file de publication et liste de contacts en attente d'un numéro
+const memory = account.local(() => ({ queue: Promise.resolve(), choice: null }));
 const PAUSE_MS = Number(process.env.REPOST_PAUSE_MS ?? 3000);
 const DEFAULT_BACKGROUND = '#1F2C34';
 const CHOICE_MS = 5 * 60 * 1000;
@@ -24,14 +24,12 @@ const DENY_LIST = 1;
 const CONTACTS = 2;
 
 const HELP = [
-    '🔁 *.repost* (publie sur ton statut)',
+    '🔁 *.repost*',
     'En réponse à un statut : .repost',
-    '.repost <contact> : son dernier statut',
-    '.repost <contact> 2 derniers  |  premier  |  4  |  tous',
-    '.bot reposte moi les deux derniers de <contact>',
-    '.repost oui : confirmer (rien ne part à ta liste sans ça)',
-    '.repost confidentialite : voir qui recevra',
-    'Le 1 est le plus ancien statut encore actif.'
+    '.repost Godwin : son dernier statut',
+    '(aussi : 2 derniers, premier, tous)',
+    '.repost annuler : supprimer le dernier republié',
+    '.repost confidentialite : qui le verra'
 ].join('\n');
 
 const NO_PRIVACY = 'je ne sais pas qui a le droit de voir tes statuts.\n' +
@@ -248,6 +246,34 @@ function select(list, { kind, n }) {
 }
 
 // ---------------------------------------------------------------------------
+// Ce qui a été republié (24 h), pour « .repost annuler »
+// ---------------------------------------------------------------------------
+
+const historyPath = () => account.dataPath('reposts.json');
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function loadHistory() {
+    try {
+        return JSON.parse(fs.readFileSync(historyPath(), 'utf8')).filter((e) => Date.now() - e.at < DAY_MS);
+    } catch (error) {
+        if (error.code !== 'ENOENT') console.error('Historique .repost illisible :', error.message);
+        return [];
+    }
+}
+
+function saveHistory(entries) {
+    try {
+        fs.mkdirSync(account.current().dataDir, { recursive: true });
+        fs.writeFileSync(historyPath(), JSON.stringify(entries.slice(-100)));
+    } catch (error) {
+        console.error('Historique .repost non enregistré :', error.message);
+    }
+}
+
+// « de Godwin », « d'Awa »
+const of = (name) => (!name ? '' : /^[aeiouyàâéèêëîïôûù]/i.test(name) ? ` d'${name}` : ` de ${name}`);
+
+// ---------------------------------------------------------------------------
 // Publication
 // ---------------------------------------------------------------------------
 
@@ -258,12 +284,12 @@ async function authorName(sock, entry) {
     return saved?.name || entry.pushName || 'un contact';
 }
 
-async function publish(sock, { name, entry, test }, jids) {
+async function publish(sock, { name, entry, test }, jids, track) {
     const credit = test ? '' : `repris chez ${await authorName(sock, entry)}`;
     const caption = [entry.text, credit].filter(Boolean).join('\n\n');
     const extra = entry.extra || {};
     const background = extra.backgroundArgb || DEFAULT_BACKGROUND;
-    const post = (content, options) => postStatus(sock, content, jids, options);
+    const post = (content, options) => postStatus(sock, content, jids, options, track);
 
     if (entry.type === 'text') {
         return post({ text: caption }, { backgroundColor: background, ...(extra.font ? { font: extra.font } : {}) });
@@ -292,7 +318,7 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
     const job = state.queue.then(async () => {
         await appSync.ensure(sock); // une seule synchronisation silencieuse s'il manque quelque chose
         let published = 0;
-        let last = null;
+        let author = null;
         const failures = [];
         let stopped = false;
         for (const [position, status] of statuses.entries()) {
@@ -306,10 +332,18 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
                 list = await recipients(); // réglage relu avant chaque publication
                 console.log(`[repost] envoi vers ${list.count} contact(s) + moi, en ${ownLid(sock) ? '@lid' : 'numéros'}` +
                     ` (sans compte trouvé : ${list.unreachable}, écartés : ${list.skipped})...`);
-                await publish(sock, status, list.jids);
+                const name = status.test ? null : await authorName(sock, status.entry);
+                // clé et destinataires sur disque dès l'envoi, pour « .repost annuler »
+                const record = { at: Date.now(), name, keys: [], jids: list.jids };
+                const remember = () => saveHistory([...loadHistory().filter((e) => e.at !== record.at),
+                    ...(record.keys.length ? [record] : [])]);
+                await publish(sock, status, list.jids, {
+                    sending: (key) => { record.keys.push(key); remember(); },
+                    refused: (key) => { record.keys = record.keys.filter((k) => k.id !== key.id); remember(); }
+                });
                 console.log(`[repost] confirmé par WhatsApp en ${seconds()} s`);
                 published++;
-                last = list;
+                author = name === 'un contact' ? null : name;
             } catch (error) {
                 if (error instanceof Refusal && !published) throw error;
                 console.error(`Publication .repost échouée après ${seconds()} s` +
@@ -325,7 +359,8 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
             }
         }
         const lines = [];
-        if (published) lines.push(`✅ ${published} statut(s) publié(s), confirmé(s) par WhatsApp, pour ${last.count} contact(s).${notes(last)}`);
+        if (published === 1) lines.push(`✅ Statut${of(author)} republié`);
+        else if (published) lines.push(`✅ ${published} statuts${of(author)} republiés`);
         if (failures.length) lines.push(`❌ ${stopped ? 'Publication interrompue' : `${failures.length} non publié(s)`} : ${[...new Set(failures)].join(' ; ')}`);
         return lines.join('\n');
     });
@@ -333,22 +368,29 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
     return job;
 }
 
-// Rien ne part à toute la liste sans un « .repost oui »
-async function propose(sock, statuses) {
-    await appSync.ensure(sock);
-    const list = await audience(sock);
-    memory().waiting = { names: statuses.map((s) => s.name), at: Date.now() };
-    return `⏳ Rien n'est encore publié.\n${statuses.length} statut(s) pour *${list.count} contact(s)* de ton répertoire.` +
-        `${notes(list)}\nEnvoie *.repost oui* pour publier (valable 5 minutes).`;
-}
-
-function confirm(sock) {
-    const { waiting } = memory();
-    memory().waiting = null; // un « oui » ne publie qu'une fois
-    if (!waiting || Date.now() - waiting.at > CHOICE_MS) return '❌ Rien en attente. Relance ta commande .repost.';
-    const statuses = waiting.names.map((name) => ({ name, entry: statusStore.get(name) })).filter((s) => s.entry);
-    if (!statuses.length) return '❌ Ces statuts ont expiré ou ont été supprimés.';
-    return publishAll(sock, statuses);
+function cancel(sock) {
+    const state = memory();
+    const job = state.queue.then(async () => { // après la publication en cours, s'il y en a une
+        const history = loadHistory();
+        const last = history.pop();
+        if (!last) return '❌ Aucun statut republié à supprimer (moins de 24 h).';
+        const left = [];
+        let reason = '';
+        for (const key of last.keys) {
+            try {
+                await revokeStatus(sock, key, last.jids);
+            } catch (error) {
+                console.error('Suppression .repost échouée :', error.message);
+                reason = error.message;
+                left.push(key);
+            }
+        }
+        saveHistory(left.length ? [...history, { ...last, keys: left }] : history);
+        if (left.length) return `❌ Suppression non confirmée : ${reason}. Réessaie, ou supprime-le depuis ton téléphone.`;
+        return `🗑️ Statut${of(last.name === 'un contact' ? null : last.name)} supprimé`;
+    });
+    state.queue = job.catch(() => { });
+    return job;
 }
 
 // « .repost test <numéro> [<contact> ...] » et « .repost taille <N> » : essais à petite échelle
@@ -361,7 +403,7 @@ async function probe(sock, message, digits, rest, size) {
     if (rest) {
         let { target, selector } = splitArgs(rest.trim());
         const found = await resolveTarget(sock, message, target, '', { command: '.repost', peopleOnly: true });
-        if (found.error) return found.error;
+        if (found.error) return found.choices ? '❌ Plusieurs contacts correspondent : précise le nom.' : found.error;
         statuses = select(await statusesOf(sock, found.ids), selector || { kind: 'last', n: 1 });
         if (!statuses.length) return `❌ Aucun statut actif enregistré pour ${found.label}.`;
     }
@@ -374,57 +416,60 @@ async function probe(sock, message, digits, rest, size) {
 // Commande
 // ---------------------------------------------------------------------------
 
+async function repostFrom(sock, target, selector) {
+    const list = await statusesOf(sock, target.ids);
+    if (!list.length) return `❌ Aucun statut actif enregistré pour ${target.label}.`;
+    const chosen = select(list, selector);
+    if (!chosen.length) return `❌ Il n'y a que ${list.length} statut(s) actif(s) pour ${target.label}.`;
+    const reply = await publishAll(sock, chosen);
+    return selector.kind === 'last' && selector.n > list.length
+        ? `${reply}\nℹ️ Seulement ${list.length} statut(s) actif(s) disponible(s).`
+        : reply;
+}
+
 async function run(sock, message, command) {
     const state = memory();
-    const quotedId = message.message?.extendedTextMessage?.contextInfo?.stanzaId;
+    state.choice = null; // une nouvelle commande annule la liste précédente
+    const context = message.message?.extendedTextMessage?.contextInfo;
+    const quotedId = context?.stanzaId;
 
     if (command.args === '') {
-        if (!quotedId) return HELP;
-        const status = statusStore.all().find((s) => s.name === statusStore.nameOf(quotedId) || s.entry.copies?.includes(quotedId));
-        if (!status || status.entry.revoked) {
+        const status = quotedId &&
+            statusStore.all().find((s) => s.name === statusStore.nameOf(quotedId) || s.entry.copies?.includes(quotedId));
+        if (status && !status.entry.revoked) {
+            if (!REPOSTABLE.includes(status.entry.type)) return '❌ Ce type de statut ne peut pas être republié.';
+            return publishAll(sock, [status]);
+        }
+        if (status || context?.remoteJid === 'status@broadcast') {
             return '❌ Je n\'ai pas ce statut : plus de 24 h, supprimé par son auteur, ou non enregistré par le bot.';
         }
-        if (!REPOSTABLE.includes(status.entry.type)) return '❌ Ce type de statut ne peut pas être republié.';
-        return propose(sock, [status]);
+        return HELP;
     }
 
     let { target, selector } = command;
     if (command.invalid) return HELP;
     if (command.args !== undefined) {
         if (/^(confidentialit[eé]|priv[eé]|privacy)$/i.test(command.args)) return describePrivacy(sock);
+        if (/^annuler?$/i.test(command.args)) return cancel(sock);
         if (/^sync$/i.test(command.args)) return sync(sock);
-        if (/^oui$/i.test(command.args)) return confirm(sock);
         const test = command.args.match(/^test\s+\+?(\d{8,15})(?:\s+([\s\S]+))?$/i);
         if (test) return probe(sock, message, test[1], test[2]);
         const size = command.args.match(/^taille\s+(\d{1,5})$/i);
         if (size && Number(size[1])) return probe(sock, message, null, null, Number(size[1]));
         ({ target, selector } = splitArgs(command.args));
-
-        // ".repost 2" après une liste de plusieurs contacts
-        // sélection demandée quand plusieurs contacts correspondent
-        const waiting = state.pendingSelector && Date.now() - state.pendingSelector.at < CHOICE_MS;
-        if (!target && selector?.kind === 'index' && waiting) [target, selector] = [String(selector.n), state.pendingSelector.selector];
-        else if (waiting && /^\d{1,2}$/.test(target)) selector ||= state.pendingSelector.selector;
     }
     if (!target) return HELP;
     selector ||= { kind: 'last', n: 1 };
 
     const found = await resolveTarget(sock, message, target, '', { command: '.repost', peopleOnly: true });
-    if (found.error) {
-        state.pendingSelector = { selector, at: Date.now() };
-        return found.error;
+    if (found.choices) {
+        state.choice = { targets: found.choices, selector, at: Date.now() };
+        const lines = found.choices.map((t, i) => `${i + 1}. ${t.label}`);
+        const more = found.total > found.choices.length ? `\n… et ${found.total - found.choices.length} autres : précise le nom.` : '';
+        return `Plusieurs contacts pour « ${target} » :\n${lines.join('\n')}${more}\n\nRéponds juste avec le numéro (5 minutes).`;
     }
-    state.pendingSelector = null;
-
-    const list = await statusesOf(sock, found.ids);
-    if (!list.length) return `❌ Aucun statut actif enregistré pour ${found.label}.`;
-    const chosen = select(list, selector);
-    if (!chosen.length) return `❌ Il n'y a que ${list.length} statut(s) actif(s) pour ${found.label}.`;
-
-    const reply = await propose(sock, chosen);
-    return selector.kind === 'last' && selector.n > list.length
-        ? `${reply}\nℹ️ Seulement ${list.length} statut(s) actif(s) disponible(s).`
-        : reply;
+    if (found.error) return found.error;
+    return repostFrom(sock, found, selector);
 }
 
 // Réponse dans le self-chat ; si la connexion est tombée, elle part après la reconnexion
@@ -443,17 +488,36 @@ async function answer(sock, text) {
     }
 }
 
-// Renvoie true si le message était une commande .repost envoyée par moi.
+const inSelfChat = (sock, message) => [message.key.remoteJid, message.key.remoteJidAlt].map(bare)
+    .some((jid) => jid && (jid === getOwnerJid(sock) || jid === ownLid(sock)));
+
+// Un « 1 » seul répond à la liste : seulement de moi, dans ma discussion avec moi-même, pendant 5 minutes
+function pickChoice(sock, message, text) {
+    const state = memory();
+    const { choice } = state;
+    if (!choice || !/^\d{1,2}$/.test(text) || !inSelfChat(sock, message)) return null;
+    if (Date.now() - choice.at >= CHOICE_MS) {
+        state.choice = null;
+        return null;
+    }
+    const target = choice.targets[Number(text) - 1];
+    if (!target) return async () => '❌ Ce numéro n\'est pas dans la liste.';
+    state.choice = null; // un second « 1 » ne publie pas deux fois
+    return () => repostFrom(sock, target, choice.selector);
+}
+
+// Renvoie true si le message était pour .repost et envoyé par moi.
 // Ne lève jamais d'erreur : sinon le bot répondrait dans la discussion, donc à l'auteur.
 async function handleRepostCommand(sock, message) {
     if (!message.key.fromMe) return false;
     const text = (message.message?.conversation || message.message?.extendedTextMessage?.text || '').trim();
     const command = parseCommand(text);
-    if (!command) return false;
+    const task = command ? () => run(sock, message, command) : pickChoice(sock, message, text);
+    if (!task) return false;
 
     let reply;
     try {
-        reply = await run(sock, message, command);
+        reply = await task();
     } catch (error) {
         if (!(error instanceof Refusal)) console.error('Commande .repost échouée :', error);
         reply = `❌ Rien publié : ${error instanceof Refusal ? error.message : 'erreur, regarde le terminal du bot.'}`;
@@ -479,7 +543,8 @@ module.exports.help = [
             "En réponse à un statut : .repost",
             ".repost <contact> : son dernier statut",
             "dernier | 2 derniers | premier | 4 | tous",
-            ".repost oui : confirmer l’envoi",
+            "Plusieurs contacts : réponds juste avec le numéro",
+            ".repost annuler : supprimer le dernier republié",
             ".repost confidentialite : voir qui recevra"
         ],
         "tip": "Un statut de groupe republié devient visible par tes contacts, pas seulement par le groupe.",
