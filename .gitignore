@@ -31,3 +31,6 @@ yarn-error.log*
 *.njsproj
 *.sln
 *.sw?
+
+# Essais de publication (journaux avec numéros masqués)
+essais/
