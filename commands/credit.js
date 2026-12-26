@@ -57,11 +57,19 @@ function setEnabled(sock, on) {
         (name ? '' : '\nPour choisir un autre nom : .credit nom <pseudo>');
 }
 
-function setName(text) {
+// { name } ou { error }. Sert aussi à la signature (commands/signature.js).
+function validName(text) {
     const name = clean(text);
-    if (!name) return 'Écris le nom à afficher : .credit nom <pseudo>';
-    if ([...name].length > NAME_MAX) return `❌ Nom trop long : ${NAME_MAX} caractères au plus.`;
-    if (/https?:|www\.|\.(com|net|org|me)\b/i.test(name)) return '❌ Un nom seulement, pas de lien.';
+    if (!name) return { error: 'Écris le nom à afficher.' };
+    if ([...name].length > NAME_MAX) return { error: `❌ Nom trop long : ${NAME_MAX} caractères au plus.` };
+    if (/https?:|www\.|\.(com|net|org|me)\b/i.test(name)) return { error: '❌ Un nom seulement, pas de lien.' };
+    return { name };
+}
+
+function setName(text) {
+    if (!clean(text)) return 'Écris le nom à afficher : .credit nom <pseudo>';
+    const { name, error } = validName(text);
+    if (error) return error;
     const { enabled } = save({ name });
     return `✅ Nom affiché : ${name}` + (enabled ? '' : '\nLa mention est coupée pour l\'instant : .credit on pour l\'activer.');
 }
@@ -101,7 +109,7 @@ async function handleCreditCommand(sock, message) {
     return true;
 }
 
-module.exports = { creditFor, lineFor, setEnabled };
+module.exports = { creditFor, lineFor, setEnabled, validName };
 module.exports.intercept = handleCreditCommand;
 
 // Description pour .menu (lib/menu.js)

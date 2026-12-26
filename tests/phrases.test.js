@@ -22,7 +22,7 @@ const ACTIONS = {
 
 const quote = { image: image('Q1'), sticker: { stickerMessage: { mimetype: 'image/webp', directPath: 'Q2', mediaKey: 'KEY' } }, text: { conversation: 'Bonjour les amis' } };
 const REPLIES = { simage: 'sticker', take: 'sticker', sticker: 'image', crop: 'image', blur: 'image', setpp: 'image', setgpp: 'image', setmention: 'text' };
-const replyTo = (name, phrase) => REPLIES[name] || (/ce message/.test(phrase) ? 'text' : null);
+const replyTo = (name, phrase) => REPLIES[name] || (/ce message/.test(phrase) ? 'text' : /^publie ça|sur l’image/.test(phrase || '') ? 'image' : null);
 
 function menuPhrases() {
     const loaded = require('../lib/commandLoader').loadCommands();

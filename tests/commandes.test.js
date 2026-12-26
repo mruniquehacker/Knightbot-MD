@@ -160,6 +160,24 @@ const TESTS = {
         }
         return true;
     },
+    'signature sur l’image : petite, dans un coin, le reste intact ; envoyée à moi seulement, jamais publiée': async () => {
+        await write({ conversation: '.bot ma signature est mawu<labs> & co' });
+        files['fond.jpg'] = await sharp({ create: { width: 900, height: 1600, channels: 3, background: '#3a6ea5' } }).jpeg({ quality: 95 }).toBuffer();
+        const background = { imageMessage: { mimetype: 'image/jpeg', directPath: 'fond.jpg', mediaKey: Buffer.alloc(32, 7) } };
+        for (const content of [replying({ extendedTextMessage: { text: '.bot mets ma signature sur l’image' } }, background), { imageMessage: { ...background.imageMessage, caption: '.signature image' } }]) {
+            const sent = await write(content);
+            const image = sent.find((s) => s.image)?.image;
+            if (!image) return words(sent);
+            const spread = async (box) => Math.max(...(await sharp(await sharp(image).extract(box).toBuffer()).stats()).channels.map((c) => c.stdev));
+            const { width, height } = await sharp(image).metadata();
+            if (width !== 900 || height !== 1600) return `taille changée : ${width} x ${height}`;
+            const corner = await spread({ left: 500, top: 1440, width: 400, height: 160 });
+            const rest = await spread({ left: 0, top: 0, width: 900, height: 1400 });
+            if (corner < 3 || rest > 2) return `coin ${corner}, reste ${rest}`;
+        }
+        const said = words(await write(replying({ extendedTextMessage: { text: '.bot mets ma signature sur l’image' } }, loudVideo())));
+        return /seulement sur une photo/.test(said) || `vidéo : ${said}`;
+    },
     'take : garde le son du sticker, reçu ou envoyé par moi ; « sans son » l’enlève': async () => {
         const made = (await write(replying({ extendedTextMessage: { text: '.sticker' } }, photo())))[0].sticker;
         files['s.webp'] = made;

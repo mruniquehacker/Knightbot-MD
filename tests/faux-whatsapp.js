@@ -120,6 +120,10 @@ Module._load = function (request, ...rest) {
         ...loaded, default: makeSocket,
         fetchLatestBaileysVersion: async () => ({ version: [2, 3000, 0] }),
         makeCacheableSignalKeyStore: (keys) => keys,
+        downloadMediaMessage: async ({ message }) => {
+            if (world.noMedia) throw new Error('média expiré');
+            return Buffer.concat([picture, Buffer.from(`MEDIA-${Object.values(message).find((part) => part?.directPath)?.directPath};`)]);
+        },
         // une vraie photo, suivie de son nom pour la reconnaître à l'arrivée
         downloadContentFromMessage: async (media) => {
             if (world.noMedia) throw new Error('média expiré');

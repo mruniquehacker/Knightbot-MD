@@ -180,6 +180,90 @@ const TESTS = [
             await t.mine('.repost Kofi tous');
             return await t.until(() => t.said(SELF, /^✅ 2 statuts republiés, avec la mention de MawuLabs$/)) || t.sent.at(-1).text;
         }]
+    },
+    // --- 8. Signature --------------------------------------------------------
+    {
+        name: 'signature : les réglages ne publient jamais rien, restent après un redémarrage, et sont coupés au départ',
+        lives: [async (t) => {
+            await t.knows();
+            await t.receive(image('IMG'), { ...statusOf(GODWIN), id: 'ST' }); // un statut que « republie » trouverait
+            await t.ask('.bot signe tous mes statuts');
+            if (!/ma signature est/.test(t.sent.at(-1).text)) return `sans signature : ${t.sent.at(-1).text}`;
+            await t.ask('.bot ma signature est mawulabs');
+            if (!/« 🔁 mawulabs »/.test(t.sent.at(-1).text)) return t.sent.at(-1).text;
+            await t.ask('.signature');
+            if (!/❌ coupé/.test(t.sent.at(-1).text)) return `activée au départ : ${t.sent.at(-1).text}`;
+            const quoted = { extendedTextMessage: { text: '.bot signe tous mes statuts', contextInfo: { stanzaId: 'ST', participant: GODWIN, remoteJid: STATUS, quotedMessage: image('IMG') } } };
+            for (const words of ['.bot signe mes statuts', '.bot signe toujours mes statuts', '.bot active ma signature', '.bot mets ma signature sur tous mes statuts', '.bot arrête de signer mes statuts', '.bot ne signe plus mes statuts',
+                '.bot enlève ma signature de mes statuts', '.bot supprime la signature sur mes statuts', '.bot signe tous les statuts de Godwin', '.bot signe tout mes statut', '.bot quelle est ma signature', quoted, '.bot signe tous mes statuts']) {
+                await t.ask(words, words === quoted ? AWA : SELF);
+            }
+            if (!/✅[\s\S]*publiés avec le bot/.test(t.sent.at(-1).text)) return t.sent.at(-1).text;
+            await t.wait(800);
+            const out = t.calls.filter(([name]) => name === 'relayMessage').length + t.sent.filter((s) => s.to === STATUS).length;
+            return !out || `${out} publication(s) ou suppression(s)`;
+        }, async (t) => {
+            await t.ask('.signature');
+            return /✅ activé/.test(t.sent.at(-1).text) && /mawulabs/.test(t.sent.at(-1).text) || t.sent.at(-1).text;
+        }]
+    },
+    {
+        name: 'signature : publier une photo, une vidéo ou un texte, avec la confidentialité et la suppression de .repost',
+        lives: [async (t) => {
+            const quoting = (words, quotedMessage, more) => ({ extendedTextMessage: { text: words, contextInfo: { stanzaId: 'Q', participant: AWA, quotedMessage, ...more } } });
+            const relays = () => t.calls.filter(([name]) => name === 'relayMessage');
+            const SIGNED = (caption) => new RegExp(`^${caption}(\u200e\n){15}🔁 mawulabs$`);
+            const photo = image('PHOTO', { caption: 'Bonne journée' });
+            const phrase = '.bot publie ça en statut avec ma signature';
+
+            await t.ask(quoting(phrase, photo));
+            if (!/Rien publié[\s\S]*ma signature est/.test(t.sent.at(-1).text)) return `sans signature : ${t.sent.at(-1).text}`;
+            await t.ask('.bot ma signature est mawulabs');
+            await t.ask(quoting(phrase, photo));
+            if (!/Rien publié[\s\S]*qui a le droit de voir/.test(t.sent.at(-1).text)) return `confidentialité inconnue : ${t.sent.at(-1).text}`;
+            await t.ask(phrase);
+            if (!/Réponds à la photo/.test(t.sent.at(-1).text) || relays().length) return `sans média : ${t.sent.at(-1).text}`;
+            await t.knows();
+
+            const from = t.sent.length;
+            await t.mine(quoting(phrase, photo), AWA);
+            if (!await t.publishes(SIGNED('Bonne journée\n'))) return `photo : ${JSON.stringify(relays().at(-1)?.[2]?.imageMessage?.caption)} ${t.sent.at(-1).text}`;
+            await t.until(() => t.said(SELF, /✅ Statut publié, avec ta signature « 🔁 mawulabs »/, from));
+            if (t.sent.slice(from).some((s) => s.to !== SELF)) return 'une réponse est partie chez la personne';
+            await t.mine({ videoMessage: { mimetype: 'video/mp4', seconds: 3, directPath: 'FILM', mediaKey: 'KEY', caption: `${phrase} : Ma vidéo` } });
+            if (!await t.until(() => relays().some(([, , m]) => SIGNED('Ma vidéo\n').test(m.videoMessage?.caption || '')))) return `vidéo en légende : ${JSON.stringify(relays().at(-1)[2].videoMessage?.caption)}`;
+            await t.mine(quoting(phrase, text('Bonjour')));
+            if (!await t.publishes(SIGNED('Bonjour\n'))) return 'texte';
+            await t.mine(quoting(phrase, image('SEULE')));
+            if (!await t.publishes(SIGNED(''))) return 'photo sans légende';
+
+            // sans demander la signature : rien n'est ajouté, sauf si « signe tous mes statuts » est activé
+            await t.mine(quoting('.bot publie ça en statut', text('Tout simple')));
+            if (!await t.publishes(/^Tout simple$/)) return 'signé sans le demander';
+            await t.ask('.bot signe tous mes statuts');
+            await t.mine(quoting('.bot publie ça en statut', text('Encore')));
+            if (!await t.publishes(SIGNED('Encore\n'))) return '« signe tous mes statuts » n\'a pas signé';
+
+            // le statut d'un autre : .repost, à l'identique, vers les mêmes personnes ; jamais avec ma signature
+            await t.receive(image('IMG', { caption: 'De Godwin' }), { ...statusOf(GODWIN), id: 'ST' });
+            const status = [image('IMG', { caption: 'De Godwin' }), { stanzaId: 'ST', participant: GODWIN, remoteJid: STATUS }];
+            const before = relays().length;
+            await t.ask(quoting(phrase, ...status));
+            if (!/statut de quelqu'un d'autre/.test(t.sent.at(-1).text) || relays().length !== before) return `statut d'un autre signé : ${t.sent.at(-1).text}`;
+            await t.mine(quoting('.bot publie ça en statut', ...status));
+            if (!await t.publishes(/^De Godwin$/)) return 'le repost a changé';
+            const lists = new Set(relays().map(([, , , options]) => [...options.statusJidList].sort().join()));
+            if (lists.size !== 1) return `destinataires différents : ${[...lists].join(' / ')}`;
+            return true;
+        }, async (t) => { // après un redémarrage : supprimé par le bot, puis depuis le téléphone
+            const kept = t.json('reposts.json');
+            const [signed, repost] = [kept.at(-2), kept.at(-1)];
+            await t.mine('.bot supprime les 2 derniers reposts');
+            for (const entry of [repost, signed]) if (!await t.deletes(entry.keys[0].id)) return `pas supprimé : ${t.sent.at(-1).text}`;
+            const { id } = kept[0].keys[0];
+            await t.receive({ protocolMessage: { type: 0, key: { remoteJid: STATUS, fromMe: true, id } } }, { chat: STATUS, participant: SELF, fromMe: true });
+            return await t.deletes(id) || 'supprimé sur le téléphone, mais pas chez les autres';
+        }]
     }
 ];
 

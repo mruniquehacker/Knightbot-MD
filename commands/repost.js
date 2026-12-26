@@ -284,7 +284,7 @@ async function authorName(sock, entry) {
 // Un statut neuf, jamais un transfert : le média téléchargé ou le texte, sans rien reprendre du
 // contexte d'origine (contextInfo), qui ferait apparaître « reposté » ou « transféré »
 // mention : nom à créditer en dernière ligne, si l'auteur l'a demandé (.credit)
-async function publish(sock, { name, entry }, jids, track, mention) {
+async function publish(sock, { name, entry, bytes }, jids, track, mention) {
     // exactement le texte d'origine, puis deux lignes vides avant la mention
     const caption = [entry.text, mention && credit.lineFor(mention)].filter(Boolean).join('\n\n\n') || undefined;
     const extra = entry.extra || {};
@@ -296,10 +296,13 @@ async function publish(sock, { name, entry }, jids, track, mention) {
             backgroundColor: background, textArgb: extra.textArgb, ...(extra.font ? { font: extra.font } : {})
         });
     }
-    const file = statusStore.file(name);
-    if (!fs.existsSync(file)) await statusStore.ensureMedia(name, entry); // retéléchargé si besoin
-    if (!fs.existsSync(file)) throw new Error('le média n\'avait pas pu être téléchargé');
-    const media = { url: file };
+    let media = bytes; // une publication à moi : le fichier est déjà là
+    if (!media) {
+        const file = statusStore.file(name);
+        if (!fs.existsSync(file)) await statusStore.ensureMedia(name, entry); // retéléchargé si besoin
+        if (!fs.existsSync(file)) throw new Error('le média n\'avait pas pu être téléchargé');
+        media = { url: file };
+    }
     // durée et dimensions d'origine ; Baileys les calcule si elles manquent
     const { seconds, width, height } = extra;
     const known = (fields) => Object.fromEntries(Object.entries(fields).filter(([, value]) => value));
@@ -332,18 +335,19 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
             const seconds = () => Math.round((Date.now() - started) / 1000);
             let list = null;
             try {
-                const current = status.test ? status.entry : statusStore.get(status.name); // supprimé ou expiré entre-temps ?
+                const own = status.test || status.mine; // rien à relire, personne à mentionner
+                const current = own ? status.entry : statusStore.get(status.name); // supprimé ou expiré entre-temps ?
                 if (!current || current.revoked) throw new Error('supprimé ou expiré entre-temps');
                 list = await recipients(); // réglage relu avant chaque publication
                 console.log(`[repost] envoi vers ${list.count} contact(s) + moi, en ${ownLid(sock) ? '@lid' : 'numéros'}` +
                     ` (sans compte trouvé : ${list.unreachable}, écartés : ${list.skipped})...`);
-                const name = status.test ? null : await authorName(sock, status.entry);
+                const name = own ? null : await authorName(sock, status.entry);
                 // clé et destinataires sur disque dès l'envoi, pour « .repost annuler »
                 const record = { at: Date.now(), name, keys: [], jids: list.jids };
                 const remember = () => saveHistory([...loadHistory().filter((e) => e.at !== record.at),
                     ...(record.keys.length ? [record] : [])]);
                 // réglage de l'auteur, relu à chaque fois ; un vocal n'a pas de légende
-                const mention = status.test || ['audio', 'voice'].includes(status.entry.type) ? null
+                const mention = own || ['audio', 'voice'].includes(status.entry.type) ? null
                     : credit.creditFor(await identitiesOf(sock, status.entry.senderIds), status.entry.pushName);
                 await publish(sock, status, list.jids, {
                     sending: (key) => { record.keys.push(key); remember(); },
@@ -369,7 +373,8 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
         }
         const lines = [];
         const mentioned = credited && `avec la mention de ${creditName}`;
-        if (published === 1) lines.push(mentioned ? `✅ Republié, ${mentioned}` : `✅ Statut${of(author)} republié`);
+        if (published && statuses[0].mine) lines.push(`✅ Statut publié${statuses[0].note && `,${statuses[0].note}`}`);
+        else if (published === 1) lines.push(mentioned ? `✅ Republié, ${mentioned}` : `✅ Statut${of(author)} republié`);
         else if (published && credited === published) lines.push(`✅ ${published} statuts republiés, ${mentioned}`);
         else if (published) lines.push(`✅ ${published} statuts${of(author)} republiés${mentioned ? `, dont ${credited} ${mentioned}` : ''}`);
         if (failures.length) lines.push(`❌ ${stopped ? 'Publication interrompue' : `${failures.length} non publié(s)`} : ${[...new Set(failures)].join(' ; ')}`);
@@ -378,6 +383,9 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
     state.queue = job.catch(() => { });
     return job;
 }
+
+// Une publication à moi (commands/signature.js) : même file, mêmes destinataires et même suppression qu'un repost
+const publishOwn = (sock, entry, bytes, note = '') => publishAll(sock, [{ mine: true, entry, bytes, note }]);
 
 const ofAuthor = ({ name }) => of(name === 'un contact' ? null : name);
 
@@ -403,7 +411,7 @@ function cancel(sock, { count = 1, match = () => true } = {}) {
     const state = memory();
     const job = state.queue.then(async () => { // après la publication en cours, s'il y en a une
         const chosen = loadHistory().filter(match).slice(-count).reverse();
-        if (!chosen.length) return '❌ Aucun statut republié à supprimer (moins de 24 h).';
+        if (!chosen.length) return '❌ Aucun statut publié par le bot à supprimer (moins de 24 h).';
         let done = 0;
         for (const entry of chosen) {
             const error = await removeRepost(sock, entry);
@@ -414,7 +422,7 @@ function cancel(sock, { count = 1, match = () => true } = {}) {
             done++;
         }
         if (done === 1) return `🗑️ Statut${ofAuthor(chosen[0])} supprimé`;
-        return `🗑️ ${done} statuts republiés supprimés`;
+        return `🗑️ ${done} statuts supprimés`;
     });
     state.queue = job.catch(() => { });
     return job;
@@ -611,6 +619,7 @@ module.exports = {
     handleRepostCommand,
     // pour commands/langage.js
     respond,
+    publishOwn, // pour commands/signature.js
     repostFrom,
     repostQuoted: (sock, message) => run(sock, message, { args: '' }),
     cancel,
