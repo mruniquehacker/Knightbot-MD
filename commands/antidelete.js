@@ -2,6 +2,7 @@
 // Tout arrive dans la discussion du bot avec lui-même.
 // Aucun statut n'est marqué comme vu ici (jamais de readMessages).
 const account = require('../lib/account');
+const jsonFile = require('../lib/jsonFile');
 const fs = require('fs');
 const { extractMessageContent, proto } = require('@whiskeysockets/baileys');
 const store = require('../lib/messageStore');
@@ -34,9 +35,9 @@ const FEATURES = {
 function loadConfig() {
     let data = {};
     try {
-        data = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
+        data = jsonFile.read(configPath(), {});
     } catch (error) {
-        if (error.code !== 'ENOENT') console.error('Réglages .sup illisibles :', error.message);
+        console.error('Réglages .sup illisibles :', error.message);
     }
     const config = {};
     for (const [name, feature] of Object.entries(FEATURES)) {
@@ -49,8 +50,7 @@ function loadConfig() {
 }
 
 function saveConfig(config) {
-    fs.mkdirSync(account.current().dataDir, { recursive: true });
-    fs.writeFileSync(configPath(), JSON.stringify(config, null, 2));
+    jsonFile.write(configPath(), config);
 }
 
 // Priorité : règle du contact, puis règle de la discussion, puis réglage général.
@@ -294,9 +294,8 @@ async function storeIncoming(sock, message, { described, association, groupStatu
     const time = (toNumber(message.messageTimestamp) * 1000) || Date.now();
     if (Date.now() - time > KINDS[kind].ttl) return {};
 
-    // Un statut est toujours enregistré (24 h) : .repost en a besoin. .statutsup et .statutsave ne
-    // décident que de ce qui est envoyé dans le self-chat. Un message, lui, n'est gardé que pour .sup.
-    if (!isStatus && !await isEnabled(sock, 'sup', senderIds, chatIds)) return {};
+    // Tout est enregistré (messages 72 h, statuts 24 h), quels que soient les réglages : .sup, .statutsup
+    // et .statutsave ne décident que de ce qui est envoyé dans le self-chat, au moment de l'envoyer.
     const save = isStatus && await isEnabled(sock, 'statutsave', senderIds);
 
     let name = nameOf(key.id);
@@ -580,6 +579,7 @@ function setGeneral(name, on) {
     config[name].enabled = on;
     saveConfig(config);
     return `${FEATURES[name].title} : ${state(on)} (réglage général).` +
+        (name === 'sup' && !on ? '\nRien ne t\'est envoyé. Les messages reçus restent gardés 3 jours par le bot, au cas où tu rallumes.' : '') +
         (config[name].rules.length ? `\nLes exceptions restent valables (.${name} liste).` : '');
 }
 

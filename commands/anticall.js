@@ -1,14 +1,11 @@
 const account = require('../lib/account');
-const fs = require('fs');
+const jsonFile = require('../lib/jsonFile');
 
 const anticallPath = () => account.dataPath('anticall.json');
 
 function readState() {
     try {
-        if (!fs.existsSync(anticallPath())) return { enabled: false };
-        const raw = fs.readFileSync(anticallPath(), 'utf8');
-        const data = JSON.parse(raw || '{}');
-        return { enabled: !!data.enabled };
+        return { enabled: !!jsonFile.read(anticallPath(), {}).enabled };
     } catch {
         return { enabled: false };
     }
@@ -16,7 +13,7 @@ function readState() {
 
 function writeState(enabled) {
     try {
-        fs.writeFileSync(anticallPath(), JSON.stringify({ enabled: !!enabled }, null, 2));
+        jsonFile.write(anticallPath(), { enabled: !!enabled });
     } catch {}
 }
 

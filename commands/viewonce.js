@@ -1,6 +1,7 @@
 const account = require('../lib/account');
+const jsonFile = require('../lib/jsonFile');
+const { normalizeJid, identitiesOf } = require('../lib/identity');
 const fs = require('fs');
-const path = require('path');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const { unwrap } = require('../lib/messageContent');
 const nameSearch = require('../lib/nameSearch');
@@ -188,41 +189,16 @@ async function sendSticker(sock, jid, sticker, buffer, options) {
 
 function loadConfig() {
     try {
-        const data = JSON.parse(fs.readFileSync(configPath(), 'utf8'));
+        const data = jsonFile.read(configPath(), {});
         return { enabled: data.enabled !== false, rules: Array.isArray(data.rules) ? data.rules : [] };
     } catch (error) {
-        if (error.code !== 'ENOENT') console.error('Réglages vue unique illisibles :', error.message);
+        console.error('Réglages vue unique illisibles :', error.message);
         return { enabled: true, rules: [] };
     }
 }
 
 function saveConfig(config) {
-    fs.mkdirSync(path.dirname(configPath()), { recursive: true });
-    fs.writeFileSync(configPath(), JSON.stringify(config, null, 2));
-}
-
-// Retire le numéro d'appareil : 228..:12@s.whatsapp.net -> 228..@s.whatsapp.net
-function normalizeJid(jid) {
-    const [user, server] = String(jid || '').split('@');
-    return user && server ? `${user.split(':')[0]}@${server}` : null;
-}
-
-// Tous les identifiants connus d'une personne ou d'un groupe (numéro ET @lid)
-async function identitiesOf(sock, jids) {
-    const ids = new Set();
-    for (const raw of jids) {
-        const jid = normalizeJid(raw);
-        if (!jid) continue;
-        ids.add(jid);
-        try {
-            const mapping = sock.signalRepository?.lidMapping;
-            const other = isLidJid(jid) ? await mapping?.getPNForLID(jid)
-                : isPhoneJid(jid) ? await mapping?.getLIDForPN(jid)
-                    : null;
-            if (other) ids.add(normalizeJid(other));
-        } catch (_) { /* correspondance inconnue : on garde l'identifiant reçu */ }
-    }
-    return [...ids];
+    jsonFile.write(configPath(), config);
 }
 
 function findRule(config, scope, ids) {
@@ -423,7 +399,7 @@ function setGeneral(on) {
     const config = loadConfig();
     config.enabled = on;
     saveConfig(config);
-    return `${config.enabled ? '✅ Envoi automatique activé.' : '❌ Envoi automatique coupé.'}` +
+    return `${config.enabled ? '✅ Envoi automatique activé.' : '❌ Envoi automatique coupé. Les vues uniques restent gardées 14 jours : réponds .vv à celle que tu veux.'}` +
         (config.rules.length ? '\nLes exceptions restent valables (.vv liste).' : '');
 }
 
@@ -452,8 +428,15 @@ async function handleAutoViewOnce(sock, message) {
     const raw = media && store.encode(message.message); // tout de suite : Baileys vide un message supprimé
     const { resendRequested, recoveredIds, inFlightIds } = memory();
 
-    // Coupé par .vv off (général, numéro ou discussion) : on ne fait rien
-    if (!(await isAutoEnabled(sock, message))) return;
+    // Coupé par .vv off (général, numéro ou discussion) : gardée sur disque pour .vv en réponse, jamais envoyée
+    if (!(await isAutoEnabled(sock, message))) {
+        const name = store.nameOf(`${message.key.remoteJid}:${message.key.id}`);
+        if (!media || store.isGone('viewonce', name) || store.readEntry('viewonce', name)) return;
+        keepOnDisk(name, message, raw, { held: true });
+        await store.download('viewonce', name, 'bin', media.message, media.type)
+            .catch((error) => console.error('Vue unique non téléchargée :', error.message));
+        return;
+    }
 
     if (!media) {
         // WhatsApp a signalé une vue unique mais n'a pas transmis le média à cet appareil.
@@ -503,14 +486,9 @@ async function handleAutoViewOnce(sock, message) {
     // Gardée sur disque jusqu'à son envoi : si le bot s'arrête ou perd la connexion, elle part ensuite
     const name = store.nameOf(dedupId);
     if (store.isGone('viewonce', name)) return; // déjà envoyée avant un redémarrage
-    if (!store.readEntry('viewonce', name)) {
-        const { remoteJid, remoteJidAlt, participant, participantAlt, id } = message.key;
-        store.writeRaw('viewonce', name, raw);
-        store.writeEntry('viewonce', name, {
-            time: toNumber(message.messageTimestamp) * 1000 || Date.now(), pushName: message.pushName,
-            key: { remoteJid, remoteJidAlt, participant, participantAlt, id, fromMe: false }
-        });
-    }
+    const kept = store.readEntry('viewonce', name);
+    if (kept?.held) return; // reçue pendant .vv off, et reçue une seconde fois
+    if (!kept) keepOnDisk(name, message, raw);
 
     try {
         const ownerJid = getOwnerJid(sock);
@@ -564,12 +542,37 @@ async function handleAutoViewOnce(sock, message) {
     }
 }
 
+// Fiche et message brut. held : reçue pendant .vv off, donc jamais envoyée d'elle-même.
+function keepOnDisk(name, message, raw, more = {}) {
+    const { remoteJid, remoteJidAlt, participant, participantAlt, id } = message.key;
+    store.writeRaw('viewonce', name, raw);
+    store.writeEntry('viewonce', name, {
+        time: toNumber(message.messageTimestamp) * 1000 || Date.now(), pushName: message.pushName,
+        key: { remoteJid, remoteJidAlt, participant, participantAlt, id, fromMe: false }, ...more
+    });
+}
+
+// Média d'une vue unique gardée pendant .vv off, ou null
+function keptMedia(message) {
+    const id = message.message?.extendedTextMessage?.contextInfo?.stanzaId;
+    for (const chat of [message.key.remoteJid, message.key.remoteJidAlt]) {
+        const name = id && chat && store.nameOf(`${chat}:${id}`);
+        if (name && store.readEntry('viewonce', name) && store.hasFile('viewonce', name, 'bin')) {
+            return fs.readFileSync(store.fileOf('viewonce', name, 'bin'));
+        }
+    }
+    return null;
+}
+
 // À chaque connexion : les vues uniques reçues mais pas encore envoyées
 async function resumeViewOnce(sock) {
     for (const [name, info] of [...store.indexOf('viewonce')]) {
         const entry = !info.gone && store.readEntry('viewonce', name);
         const message = entry && store.readRaw('viewonce', name);
-        if (message) {
+        if (message && entry.held) { // jamais envoyée ; seul un téléchargement interrompu est repris
+            const media = !store.hasFile('viewonce', name, 'bin') && extractViewOnceMedia(message);
+            if (media) store.download('viewonce', name, 'bin', media.message, media.type).catch((error) => console.error('Vue unique non téléchargée :', error.message));
+        } else if (message) {
             await handleAutoViewOnce(sock, {
                 key: entry.key, message, pushName: entry.pushName, messageTimestamp: Math.floor(entry.time / 1000)
             });
@@ -617,7 +620,7 @@ async function viewonceCommand(sock, chatId, message, userMessage = '.vv') {
     }
 
     try {
-        const buffer = await downloadBuffer(media.message, media.type);
+        const buffer = keptMedia(message) || await downloadBuffer(media.message, media.type);
         if (media.type === 'sticker') {
             await sendSticker(sock, chatId, media.message, buffer, { quoted: message });
             return true;

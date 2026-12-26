@@ -1,4 +1,5 @@
 const isAdmin = require('../lib/isAdmin');
+const { changeMembers, refusals } = require('../lib/groupMembers');
 
 async function demoteCommand(sock, chatId, mentionedJids, message) {
     try {
@@ -57,7 +58,12 @@ async function demoteCommand(sock, chatId, mentionedJids, message) {
         // Add delay to avoid rate limiting
         await new Promise(resolve => setTimeout(resolve, 1000));
 
-        await sock.groupParticipantsUpdate(chatId, userToDemote, "demote");
+        const { done, refused } = await changeMembers(sock, chatId, userToDemote, 'demote');
+        if (refused.length) {
+            await sock.sendMessage(chatId, { text: refusals(refused, 'retirer des admins').join('\n'), mentions: refused.map(({ jid }) => jid) });
+        }
+        if (!done.length) return;
+        userToDemote = done;
         
         // Get usernames for each demoted user
         const usernames = await Promise.all(userToDemote.map(async jid => {

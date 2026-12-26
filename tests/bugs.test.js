@@ -1,0 +1,420 @@
+// Un essai par bug signalé : il échoue avant la correction, et empêche le bug de revenir.
+//
+//   node tests/bugs.test.js              tous
+//   node tests/bugs.test.js antilink     ceux dont le nom contient ce mot
+//   DETAIL=1 node tests/bugs.test.js     montre ce que le bot a répondu
+//
+// Chaque essai a une ou plusieurs vies : entre deux vies, le bot est tué net puis redémarre.
+// Une vie renvoie true si tout va bien. Rien de réel n'est touché (voir banc.js).
+const fs = require('fs');
+const {
+    A, SELF, GROUP, GODWIN, AWA, PAUL, LIDS,
+    image, viewOnce, tagging, inGroup, live, bench
+} = require('./banc');
+
+const text = (words) => ({ conversation: words });
+// Groupe où WhatsApp masque les numéros
+const masked = (t, { phones = true, me = 'admin' } = {}) => {
+    t.world.group.participants = [SELF, GODWIN, AWA, PAUL].map((jid) => ({
+        id: LIDS[jid], admin: jid === SELF ? me : null, ...(phones ? { phoneNumber: jid } : {})
+    }));
+};
+const admin = (t, jid) => { t.world.group.participants.find((p) => p.id === jid).admin = 'admin'; };
+const deleted = (t, id) => t.sent.some((s) => s.delete?.id === id);
+const removed = (t, jid) => t.calls.some(([name, , people, action]) => name === 'groupParticipantsUpdate' && action === 'remove' && people.includes(jid));
+const say = async (t, words, from, id = t.id()) => { await t.receive(typeof words === 'string' ? text(words) : words, { ...inGroup(from), id }); return id; };
+const damage = (file) => fs.writeFileSync(file, fs.readFileSync(file, 'utf8').slice(0, 25)); // écriture coupée au milieu
+
+const BUGS = [
+    // --- 1
+    {
+        name: 'antilink : une phrase sans espace n\'est pas un lien',
+        lives: [async (t) => {
+            await t.ask('.antilink on', GROUP);
+            const innocent = [];
+            for (const words of ['d\'accord.merci beaucoup', 'comme.ci comme ça', 'ok.me voilà', 'j\'ai 3.5 et 250.ml', 'mon mail : awa@gmail.com', 'ah bon...non']) {
+                innocent.push([words, await say(t, words, GODWIN)]);
+            }
+            const links = [];
+            for (const words of ['https://exemple.com/a', 'va sur www.exemple.tg', 'chat.whatsapp.com/AbCdEf123', 'exemple.com', 'wa.me/22890000009', 'youtu.be/abc']) {
+                links.push([words, await say(t, words, GODWIN)]);
+            }
+            await t.until(() => links.every(([, id]) => deleted(t, id)));
+            const wrong = innocent.filter(([, id]) => deleted(t, id)).map(([words]) => `puni à tort : ${words}`);
+            const missed = links.filter(([, id]) => !deleted(t, id)).map(([words]) => `lien non vu : ${words}`);
+            return !wrong.length && !missed.length || [...wrong, ...missed].join(' | ');
+        }]
+    },
+    {
+        name: 'antilink : un lien sous une photo est vu',
+        lives: [async (t) => {
+            await t.ask('.antilink on', GROUP);
+            return t.deletes(await say(t, image('P', { caption: 'viens sur https://exemple.com' }), GODWIN));
+        }]
+    },
+    {
+        name: 'antilink : personne n\'est puni si WhatsApp ne donne pas la liste des admins',
+        lives: [async (t) => {
+            admin(t, GODWIN);
+            await t.ask('.antilink set kick', GROUP);
+            t.world.noMembers = true;
+            const id = await say(t, 'https://exemple.com', GODWIN);
+            await t.wait(700);
+            t.world.noMembers = false;
+            if (deleted(t, id) || removed(t, GODWIN)) return 'admin puni';
+            await say(t, 'https://exemple.com', AWA);
+            return t.until(() => removed(t, AWA));
+        }]
+    },
+    // --- 2
+    {
+        name: 'antitag : ni moi ni les admins, seulement les membres',
+        lives: [async (t) => {
+            admin(t, GODWIN);
+            await t.ask('.antitag set kick', GROUP);
+            const everyone = tagging('tout le monde', SELF, GODWIN, AWA, PAUL);
+            await t.mine(everyone, GROUP);
+            await say(t, everyone, GODWIN);
+            await say(t, everyone, AWA);
+            await t.until(() => removed(t, AWA));
+            if (removed(t, SELF)) return 'j\'ai été visé';
+            if (removed(t, GODWIN)) return 'un admin a été visé';
+            return removed(t, AWA);
+        }]
+    },
+    // --- 3
+    {
+        name: 'mute : le groupe rouvre après une coupure de connexion',
+        lives: [async (t) => {
+            await t.mine('.mute 5', GROUP);
+            await t.did('groupSettingUpdate', (chat, state) => state === 'announcement');
+            await t.reconnect();
+            t.advance(6);
+            await t.reconnect();
+            return t.did('groupSettingUpdate', (chat, state) => state === 'not_announcement');
+        }]
+    },
+    {
+        name: 'mute : .unmute, ou .mute sans durée, annule la réouverture prévue', later: 6,
+        lives: [async (t) => {
+            await t.ask('.mute 5', GROUP);
+            await t.ask('.mute', GROUP);
+            return true;
+        }, async (t) => {
+            await t.wait(500);
+            return !t.calls.some(([name]) => name === 'groupSettingUpdate');
+        }]
+    },
+    {
+        name: 'mute : une durée trop longue est refusée au lieu de rouvrir tout de suite',
+        lives: [async (t) => {
+            await t.ask('.mute 99999999', GROUP);
+            await t.wait(300);
+            return !t.calls.some(([name]) => name === 'groupSettingUpdate') && !t.said(GROUP, /has been muted/);
+        }]
+    },
+    {
+        name: 'mute : si la réouverture est refusée, on me le dit', later: 6,
+        lives: [async (t) => { await t.ask('.mute 5', GROUP); return true; }, async (t) => {
+            return t.until(() => t.said(SELF, /rouvrir/));
+        }],
+        before: [null, (world) => { world.noGroupSetting = true; }]
+    },
+    // --- 4
+    {
+        name: 'fichier abîmé : les réglages des groupes sont repris de la copie',
+        lives: [async (t) => {
+            await t.ask('.antilink on', GROUP);
+            await t.ask('.welcome on', GROUP);
+            damage(t.file('userGroupData.json'));
+            return true;
+        }, async (t) => {
+            await t.ask('.antitag on', GROUP);
+            const data = t.json('userGroupData.json');
+            if (!data.antilink?.[GROUP]) return 'antilink perdu';
+            if (!data.antitag?.[GROUP]) return 'antitag non enregistré';
+            return await t.until(() => t.said(SELF, /abîmé/)) || 'pas prévenu';
+        }]
+    },
+    {
+        name: 'fichier abîmé sans copie : gardé de côté, et je suis prévenu',
+        lives: [async (t) => {
+            await t.ask('.antilink on', GROUP);
+            damage(t.file('userGroupData.json'));
+            fs.rmSync(`${t.file('userGroupData.json')}.bak`, { force: true });
+            return true;
+        }, async (t) => {
+            await t.ask('.antitag on', GROUP);
+            const kept = fs.readdirSync(t.file('')).some((name) => name.startsWith('userGroupData.json.abime'));
+            return kept && await t.until(() => t.said(SELF, /à refaire/)) || 'pas gardé ou pas prévenu';
+        }]
+    },
+    {
+        name: 'fiche du compte abîmée : le compte ne disparaît pas',
+        lives: [async (t) => {
+            fs.writeFileSync(t.file('../account.json'), '{"main": tr');
+            return t.account.list().includes(A) && t.account.info(A).main === true || 'compte disparu';
+        }]
+    },
+    {
+        name: 'fiche abîmée sans copie : compte gardé, mais pas relancé tout seul',
+        lives: [async (t) => {
+            const other = '22890000055';
+            t.account.prepare(other);
+            const file = t.file(`../../${other}/account.json`);
+            fs.writeFileSync(file, '{"main": tr');
+            fs.rmSync(`${file}.bak`, { force: true });
+            return t.account.list().includes(other) && !!t.account.info(other).disabled && t.account.info(other).main === false;
+        }]
+    },
+    {
+        name: 'compteur abîmé : rien n\'est écrit à mes contacts, et le mode reste le même',
+        lives: [async (t) => {
+            await t.ask('.mode public');
+            await say(t, 'coucou', PAUL);
+            fs.writeFileSync(t.file('messageCount.json'), '{"isPublic": tr');
+            fs.rmSync(`${t.file('messageCount.json')}.bak`, { force: true });
+            await t.receive(text('salut'), { chat: GODWIN });
+            await t.wait(300);
+            if (t.sent.some((s) => s.to === GODWIN)) return `écrit à Godwin : ${t.sent.find((s) => s.to === GODWIN).text}`;
+            await t.receive(text('.ping'), { chat: GODWIN });
+            return await t.until(() => t.said(GODWIN, /Pong/)) || 'mode public perdu';
+        }]
+    },
+    {
+        name: 'erreur sur un message ordinaire : rien n\'est écrit au contact',
+        lives: [async (t) => {
+            fs.rmSync(t.file('messageCount.json'), { force: true });
+            fs.mkdirSync(t.file('messageCount.json')); // illisible et non inscriptible
+            await t.receive(text('salut'), { chat: GODWIN });
+            await t.wait(400);
+            return !t.sent.some((s) => s.to === GODWIN);
+        }]
+    },
+    {
+        name: 'fichier abîmé : les personnes bannies le restent',
+        lives: [async (t) => {
+            await t.ask('.mode public');
+            await t.ask(tagging('.ban @22890000003', PAUL), GROUP);
+            damage(t.file('banned.json'));
+            return true;
+        }, async (t) => {
+            await t.receive(text('.ping'), { chat: PAUL });
+            await t.receive(text('.ping'), { chat: AWA });
+            await t.until(() => t.said(AWA, /Pong/));
+            return t.said(AWA, /Pong/) && !t.said(PAUL, /Pong/);
+        }]
+    },
+    // --- 5
+    {
+        name: 'chatbot : ne remet pas les anciens réglages après son attente',
+        lives: [async (t) => {
+            await t.mine('.chatbot on', GROUP);
+            await t.ask('.antilink on', GROUP);
+            await t.until(() => t.said(GROUP, /[Cc]hatbot.*(enabled|activé)/));
+            const data = t.json('userGroupData.json');
+            return !!data.chatbot[GROUP] && !!data.antilink[GROUP] || JSON.stringify(data);
+        }]
+    },
+    // --- 6
+    {
+        name: 'ban : la modération s\'applique aussi à la personne bannie',
+        lives: [async (t) => {
+            await t.ask('.antilink on', GROUP);
+            await t.ask('.antitag on', GROUP);
+            await t.ask(tagging('.ban @22890000003', PAUL), GROUP);
+            const link = await say(t, 'https://exemple.com', PAUL);
+            const tag = await say(t, tagging('tous', SELF, GODWIN, AWA, PAUL), PAUL);
+            return await t.deletes(link) && await t.deletes(tag);
+        }]
+    },
+    {
+        name: 'ban : mes commandes marchent dans la discussion de la personne bannie',
+        lives: [async (t) => {
+            await t.ask(tagging('.ban @22890000003', PAUL), GROUP);
+            await t.mine('.ping', PAUL);
+            return await t.until(() => t.said(PAUL, /Pong/)) && !t.said(PAUL, /banned|banni/);
+        }]
+    },
+    {
+        name: 'ban : reconnu par son numéro et par son identifiant masqué',
+        lives: [async (t) => {
+            masked(t);
+            await t.ask('.mode public');
+            await t.ask(tagging('.ban @903', LIDS[PAUL]), GROUP);
+            await t.receive(text('.ping'), { chat: PAUL });
+            await t.receive(text('.ping'), { chat: AWA });
+            await t.until(() => t.said(AWA, /Pong/));
+            return t.said(AWA, /Pong/) && !t.said(PAUL, /Pong/);
+        }, async (t) => {
+            await t.ask(tagging('.unban @22890000003', PAUL), GROUP);
+            await t.receive(text('.ping'), { ...inGroup(LIDS[PAUL]) });
+            return await t.until(() => t.said(GROUP, /Pong/)) || 'débanni à moitié';
+        }]
+    },
+    {
+        name: 'ban : je ne peux pas être banni de mon propre bot',
+        lives: [async (t) => {
+            masked(t);
+            await t.ask(tagging('.ban @900', LIDS[SELF]), GROUP);
+            return !t.json('banned.json').length;
+        }]
+    },
+    // --- 7
+    {
+        name: 'mention : répond seulement quand c\'est moi',
+        lives: [async (t) => {
+            await t.ask('.mention on');
+            await say(t, tagging('@22890000002 salut', AWA), GODWIN);
+            await t.wait(300);
+            if (t.said(GROUP, /^Hi$/)) return 'a répondu à la place d\'Awa';
+            await say(t, tagging('@900 salut', LIDS[SELF]), GODWIN);
+            return await t.until(() => t.said(GROUP, /^Hi$/)) || 'mention par identifiant masqué ignorée';
+        }]
+    },
+    // --- 8
+    ...[true, false].map((phones) => ({
+        name: `groupe masqué${phones ? '' : ', sans aucun numéro'} : antibadword, antilink et resetlink marchent`,
+        lives: [async (t) => {
+            masked(t, { phones });
+            await t.ask('.antibadword on', GROUP);
+            await t.ask('.antilink on', GROUP);
+            const word = await say(t, 'you idiot', LIDS[GODWIN]);
+            const link = await say(t, 'https://exemple.com', LIDS[GODWIN]);
+            if (!await t.deletes(word)) return 'gros mot laissé';
+            if (!await t.deletes(link)) return 'lien laissé';
+            await t.receive(text('.resetlink'), { chat: GROUP, participant: LIDS[SELF], fromMe: true });
+            return await t.until(() => t.said(GROUP, /NOUVEAULIEN/)) || 'resetlink refusé';
+        }]
+    })),
+    {
+        name: 'groupe masqué : je peux régler le chatbot sans être admin',
+        lives: [async (t) => {
+            masked(t, { me: null });
+            await t.receive(text('.chatbot on'), { chat: GROUP, participant: LIDS[SELF], fromMe: true });
+            return t.until(() => !!t.json('userGroupData.json').chatbot[GROUP]);
+        }]
+    },
+    // --- 9
+    {
+        name: 'exclusion refusée par WhatsApp : le bot le dit (kick, promote, demote)',
+        lives: [async (t) => {
+            t.world.refused = { [PAUL]: '406' };
+            for (const command of ['kick', 'promote', 'demote']) {
+                const from = t.sent.length;
+                await t.mine(tagging(`.${command} @22890000003`, PAUL), GROUP);
+                await t.until(() => t.sent.length > from);
+                await t.wait(200);
+                const reply = t.sent.slice(from).map((s) => s.text).join(' | ');
+                if (/success|PROMOTION|DEMOTION/.test(reply) || !/refus/i.test(reply)) return `${command} : ${reply}`;
+            }
+            const from = t.sent.length;
+            await t.mine(tagging('.kick @22890000002 @22890000003', AWA, PAUL), GROUP);
+            await t.until(() => t.sent.length > from);
+            await t.wait(200);
+            const reply = t.sent.slice(from).map((s) => s.text).join('\n');
+            return /@22890000002[^\n]*(exclu|kicked)/.test(reply) && /refus[^\n]*@22890000003|@22890000003[^\n]*refus/i.test(reply) || reply;
+        }]
+    },
+    {
+        name: 'exclusion automatique refusée : le bot ne dit pas « exclu » (antilink, antibadword, antitag, warn)',
+        lives: [async (t) => {
+            t.world.refused = { [PAUL]: '403' };
+            await t.ask('.antilink set kick', GROUP);
+            await t.ask(text('.antibadword set kick'), GROUP);
+            await t.ask('.antitag set kick', GROUP);
+            const from = t.sent.length;
+            for (const words of ['https://exemple.com', 'you idiot', tagging('tous', SELF, GODWIN, AWA, PAUL)]) await say(t, words, PAUL);
+            for (let i = 0; i < 3; i++) await t.ask(tagging('.warn @22890000003', PAUL), GROUP);
+            await t.until(() => t.calls.filter(([name]) => name === 'groupParticipantsUpdate').length >= 4);
+            await t.wait(300);
+            const reply = t.sent.slice(from).map((s) => s.text).join('\n');
+            if (/has been (kicked|removed)|a été exclu/.test(reply)) return reply;
+            return (reply.match(/pas pu exclure/g) || []).length >= 4 || reply;
+        }]
+    },
+    {
+        name: 'exclusion refusée après 3 avertissements : le compte des avertissements reste',
+        lives: [async (t) => {
+            t.world.refused = { [PAUL]: '403' };
+            await t.ask('.antilink set warn', GROUP);
+            for (let i = 0; i < 3; i++) await say(t, 'https://exemple.com', PAUL);
+            await t.until(() => t.said(GROUP, /pas pu exclure/));
+            t.world.refused = {};
+            await say(t, 'https://exemple.com', PAUL);
+            return t.until(() => t.said(GROUP, /a été exclu/));
+        }]
+    },
+    // --- 10
+    {
+        name: '.vv coupé : la vue unique est gardée, pas envoyée, et .vv en réponse la retrouve',
+        lives: [async (t) => {
+            await t.ask('.vv off');
+            await t.receive(viewOnce('GARDEE'), { chat: GODWIN, id: 'GARDEE' });
+            await t.wait(300);
+            await t.ask('.vv on');
+            return !t.sent.some((s) => s.file.includes('MEDIA-GARDEE')) || 'envoyée malgré .vv off';
+        }, async (t) => {
+            await t.wait(300);
+            if (t.sent.some((s) => s.file.includes('MEDIA-GARDEE'))) return 'envoyée au redémarrage';
+            t.world.noMedia = true; // le média de WhatsApp a expiré : seule la copie gardée peut servir
+            await t.mine({ extendedTextMessage: { text: '.vv', contextInfo: { stanzaId: 'GARDEE', participant: GODWIN, quotedMessage: viewOnce('GARDEE') } } }, GODWIN);
+            return await t.gets(GODWIN, 'GARDEE') || 'pas retrouvée';
+        }]
+    },
+    {
+        name: '.vv coupé : un téléchargement interrompu est repris au redémarrage',
+        lives: [async (t) => {
+            await t.ask('.vv off');
+            t.world.noMedia = true;
+            await t.receive(viewOnce('GARDEE'), { chat: GODWIN, id: 'GARDEE' });
+            await t.wait(200);
+            return true;
+        }, async (t) => {
+            await t.wait(400);
+            t.world.noMedia = true;
+            await t.mine({ extendedTextMessage: { text: '.vv', contextInfo: { stanzaId: 'GARDEE', participant: GODWIN, quotedMessage: viewOnce('GARDEE') } } }, GODWIN);
+            return await t.gets(GODWIN, 'GARDEE') && !t.sent.some((s) => s.to === SELF && s.file);
+        }]
+    },
+    {
+        name: '.sup coupé : rien n\'est envoyé quand un message est supprimé',
+        lives: [async (t) => {
+            await t.ask('.sup off');
+            await t.receive(image('M1'), { chat: GODWIN, id: 'M1' });
+            await t.revoke('M1', { chat: GODWIN });
+            await t.wait(400);
+            return !t.sent.some((s) => s.file.includes('MEDIA-M1'));
+        }]
+    }
+];
+
+if (process.argv[2] === '--phase') {
+    const { index, step } = JSON.parse(process.argv[3]);
+    const bug = BUGS[index];
+    live({ step: `vie${step}`, later: step ? bug.later : 0, prepare: bug.before?.[step] }, async ({ open, result }) => {
+        const t = await open(A, true);
+        result.verdict = await bug.lives[step](t);
+        result.sent = t.sent.slice(-6).map((s) => `${s.to} ${s.text || s.caption || (s.file ? '(média)' : JSON.stringify(s.delete || {}))}`.slice(0, 250));
+    });
+} else main();
+
+async function main() {
+    const words = process.argv.slice(2).map((word) => word.toLowerCase());
+    const { slot, life } = bench(__filename);
+    let passed = 0, failed = 0;
+    await Promise.all(BUGS.map((bug, index) => (words.length && !words.some((word) => bug.name.toLowerCase().includes(word)) ? null : slot(async (accounts) => {
+        for (let step = 0; step < bug.lives.length; step++) {
+            const { verdict, crash, sent, logs } = await life(accounts, { index, step });
+            if (verdict === true) continue;
+            failed++;
+            console.log(`ÉCHEC  ${bug.name}${typeof verdict === 'string' ? ` : ${verdict.slice(0, 300)}` : ''}`);
+            if (process.env.DETAIL || crash) console.log(JSON.stringify({ vie: step + 1, crash, sent, logs }, null, 1));
+            return;
+        }
+        passed++;
+        console.log(`OK     ${bug.name}`);
+    }))));
+    console.log(`\ntotal : ${passed} réussis, ${failed} échecs`);
+    process.exit(failed ? 1 : 0);
+}

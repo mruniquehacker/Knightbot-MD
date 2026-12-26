@@ -1,5 +1,8 @@
 const { setAntitag, getAntitag, removeAntitag } = require('../lib/index');
 const isAdmin = require('../lib/isAdmin');
+const isAccountOwner = require('../lib/isOwner');
+const alerts = require('../lib/alerts');
+const { changeMembers, refusals, tag } = require('../lib/groupMembers');
 
 async function handleAntitagCommand(sock, chatId, userMessage, senderId, isSenderAdmin, message) {
     try {
@@ -76,7 +79,7 @@ async function handleAntitagCommand(sock, chatId, userMessage, senderId, isSende
 async function handleTagDetection(sock, chatId, message, senderId) {
     try {
         const antitagSetting = await getAntitag(chatId, 'on');
-        if (!antitagSetting || !antitagSetting.enabled) return;
+        if (!antitagSetting || !antitagSetting.enabled || message.key.fromMe) return;
 
         // Get mentioned JIDs from contextInfo (proper mentions)
         const mentionedJids = message.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
@@ -120,6 +123,16 @@ async function handleTagDetection(sock, chatId, message, senderId) {
         // Check if it's a group message and has multiple mentions
         if (totalMentions >= 3) {
             // Get group participants to check if it's tagging most/all members
+            if (await isAccountOwner(senderId, sock, chatId)) return;
+            // les admins ont le droit de mentionner tout le monde
+            const { isSenderAdmin, isBotAdmin, unknown } = await isAdmin(sock, chatId, senderId);
+            if (isSenderAdmin) return;
+            if (unknown) {
+                return alerts.tell('⚠️ Antitag : un message n\'a pas été contrôlé dans un de tes groupes, car WhatsApp ne m\'a pas donné la liste des admins.', `antitag:liste:${chatId}`);
+            }
+            if (!isBotAdmin) {
+                return alerts.tell('⚠️ Antitag : je ne peux pas agir dans un de tes groupes, car je n\'y suis pas admin.', `antitag:admin:${chatId}`);
+            }
             const groupMetadata = await sock.groupMetadata(chatId);
             const participants = groupMetadata.participants || [];
             
@@ -164,12 +177,10 @@ async function handleTagDetection(sock, chatId, message, senderId) {
                     });
 
                     // Then kick the user
-                    await sock.groupParticipantsUpdate(chatId, [senderId], "remove");
-
-                    // Send notification
-                    const usernames = [`@${senderId.split('@')[0]}`];
+                    const { refused } = await changeMembers(sock, chatId, [senderId], 'remove');
                     await sock.sendMessage(chatId, {
-                        text: `🚫 *Antitag Detected!*\n\n${usernames.join(', ')} has been kicked for tagging all members.`,
+                        text: refused.length ? refusals(refused, 'exclure')[0]
+                            : `🚫 ${tag(senderId)} a été exclu pour avoir mentionné tout le groupe.`,
                         mentions: [senderId]
                     }, { quoted: message });
                 }

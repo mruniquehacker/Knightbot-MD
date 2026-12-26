@@ -1,11 +1,10 @@
 // .menu : accueil avec la liste des rubriques, puis le détail d'une rubrique avec des boutons.
 // Seule la personne qui a ouvert un menu peut le faire réagir.
 // Secours : ".menu texte" (tout en texte) et ".menu musique" (une rubrique directement).
-const fs = require('fs');
-const path = require('path');
 const crypto = require('crypto');
 const { getInteractiveResponse } = require('@whiskeysockets/baileys');
 const account = require('../lib/account');
+const jsonFile = require('../lib/jsonFile');
 const settings = require('../settings');
 const menu = require('../lib/menu');
 const { identitiesOf } = require('./viewonce');
@@ -27,7 +26,7 @@ const menusPath = () => account.dataPath('menus.json');
 
 function loadMenus() {
     try {
-        const data = JSON.parse(fs.readFileSync(menusPath(), 'utf8'));
+        const data = jsonFile.read(menusPath(), {}, { backup: false });
         return Object.fromEntries(Object.entries(data).filter(([, record]) => Date.now() - record.at < MENU_MS));
     } catch (error) {
         if (error.code !== 'ENOENT') console.error('Menus ouverts illisibles :', error.message);
@@ -37,8 +36,7 @@ function loadMenus() {
 
 function saveMenu(token, record) {
     const kept = Object.entries(loadMenus()).slice(-(MAX_MENUS - 1));
-    fs.mkdirSync(path.dirname(menusPath()), { recursive: true });
-    fs.writeFileSync(menusPath(), JSON.stringify(Object.fromEntries([...kept, [token, record]])));
+    jsonFile.write(menusPath(), Object.fromEntries([...kept, [token, record]]), { backup: false });
 }
 
 // La personne qui écrit : dans un groupe le participant, sinon la discussion

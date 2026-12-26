@@ -1,6 +1,5 @@
-const account = require('../lib/account');
-const fs = require('fs');
-const path = require('path');
+const { unban } = require('../lib/isBanned');
+const { identitiesOf, idsOfMember, findMember } = require('../lib/identity');
 const isAdmin = require('../lib/isAdmin');
 const isAccountOwner = require('../lib/isOwner');
 
@@ -44,22 +43,17 @@ async function unbanCommand(sock, chatId, message) {
     }
 
     try {
-        const bannedUsers = JSON.parse(fs.readFileSync(account.dataPath('banned.json')));
-        const index = bannedUsers.indexOf(userToUnban);
-        if (index > -1) {
-            bannedUsers.splice(index, 1);
-            fs.writeFileSync(account.dataPath('banned.json'), JSON.stringify(bannedUsers, null, 2));
-            
-            await sock.sendMessage(chatId, { 
-                text: `Successfully unbanned ${userToUnban.split('@')[0]}!`,
-                mentions: [userToUnban] 
-            });
-        } else {
-            await sock.sendMessage(chatId, { 
-                text: `${userToUnban.split('@')[0]} is not banned!`,
-                mentions: [userToUnban] 
-            });
+        const ids = await identitiesOf(sock, [userToUnban]);
+        if (isGroup) {
+            const { participants = [] } = await sock.groupMetadata(chatId).catch(() => ({}));
+            const member = findMember(participants, ids);
+            for (const id of member ? idsOfMember(member) : []) if (!ids.includes(id)) ids.push(id);
         }
+        const removed = unban(ids);
+        await sock.sendMessage(chatId, {
+            text: removed ? `Successfully unbanned ${userToUnban.split('@')[0]}!` : `${userToUnban.split('@')[0]} is not banned!`,
+            mentions: [userToUnban]
+        });
     } catch (error) {
         console.error('Error in unban command:', error);
         await sock.sendMessage(chatId, { text: 'Failed to unban user!' }, { quoted: message });

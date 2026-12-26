@@ -1,4 +1,4 @@
-const { isAdmin } = require('../lib/isAdmin');
+const { changeMembers, refusals } = require('../lib/groupMembers');
 
 // Function to handle manual promotions via command
 async function promoteCommand(sock, chatId, mentionedJids, message) {
@@ -22,7 +22,12 @@ async function promoteCommand(sock, chatId, mentionedJids, message) {
     }
 
     try {
-        await sock.groupParticipantsUpdate(chatId, userToPromote, "promote");
+        const { done, refused } = await changeMembers(sock, chatId, userToPromote, 'promote');
+        if (refused.length) {
+            await sock.sendMessage(chatId, { text: refusals(refused, 'nommer admin').join('\n'), mentions: refused.map(({ jid }) => jid) });
+        }
+        if (!done.length) return;
+        userToPromote = done;
         
         // Get usernames for each promoted user
         const usernames = await Promise.all(userToPromote.map(async jid => {

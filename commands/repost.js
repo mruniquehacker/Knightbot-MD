@@ -2,8 +2,8 @@
 // Règle principale : sans certitude sur la confidentialité de mes statuts, on ne publie rien.
 // Aucun message n'est envoyé à l'auteur ; toutes les réponses vont dans le self-chat.
 const account = require('../lib/account');
+const jsonFile = require('../lib/jsonFile');
 const fs = require('fs');
-const path = require('path');
 const nameSearch = require('../lib/nameSearch');
 const live = require('../lib/live');
 const { postStatus, revokeStatus, isOwnRevoke } = require('../lib/statusPost');
@@ -252,17 +252,16 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 function loadHistory() {
     try {
-        return JSON.parse(fs.readFileSync(historyPath(), 'utf8')).filter((e) => Date.now() - e.at < DAY_MS);
+        return jsonFile.read(historyPath(), []).filter((e) => Date.now() - e.at < DAY_MS);
     } catch (error) {
-        if (error.code !== 'ENOENT') console.error('Historique .repost illisible :', error.message);
+        console.error('Historique .repost illisible :', error.message);
         return [];
     }
 }
 
 function saveHistory(entries) {
     try {
-        fs.mkdirSync(account.current().dataDir, { recursive: true });
-        fs.writeFileSync(historyPath(), JSON.stringify(entries.slice(-100)));
+        jsonFile.write(historyPath(), entries.slice(-100));
     } catch (error) {
         console.error('Historique .repost non enregistré :', error.message);
     }

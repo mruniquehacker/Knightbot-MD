@@ -1,14 +1,12 @@
 const account = require('../lib/account');
-const fs = require('fs');
+const jsonFile = require('../lib/jsonFile');
 const isAccountOwner = require('../lib/isOwner');
 
 const pmblockerPath = () => account.dataPath('pmblocker.json');
 
 function readState() {
     try {
-        if (!fs.existsSync(pmblockerPath())) return { enabled: false, message: '⚠️ Direct messages are blocked!\nYou cannot DM this bot. Please contact the owner in group chats only.' };
-        const raw = fs.readFileSync(pmblockerPath(), 'utf8');
-        const data = JSON.parse(raw || '{}');
+        const data = jsonFile.read(pmblockerPath(), {});
         return {
             enabled: !!data.enabled,
             message: typeof data.message === 'string' && data.message.trim() ? data.message : '⚠️ Direct messages are blocked!\nYou cannot DM this bot. Please contact the owner in group chats only.'
@@ -25,7 +23,7 @@ function writeState(enabled, message) {
             enabled: !!enabled,
             message: typeof message === 'string' && message.trim() ? message : current.message
         };
-        fs.writeFileSync(pmblockerPath(), JSON.stringify(payload, null, 2));
+        jsonFile.write(pmblockerPath(), payload);
     } catch {}
 }
 

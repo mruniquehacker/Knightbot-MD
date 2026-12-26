@@ -5,17 +5,11 @@
 //   node tests/reglages.test.js             toutes les fonctions (environ une minute)
 //   node tests/reglages.test.js repost vv   seulement celles dont le nom contient un de ces mots
 //
-// Rien de réel n'est touché : le code est copié dans un dossier temporaire (sans session/, data/,
-// accounts/ ni .env), WhatsApp est faux (faux-whatsapp.js) et Internet est coupé.
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
-
-const A = '22890000000', B = '22890000099';
-const pn = (number) => `${number}@s.whatsapp.net`;
-const SELF = pn(A), GROUP = '1203630000001@g.us', STATUS = 'status@broadcast';
-const GODWIN = pn('22890000001'), AWA = pn('22890000002'), PAUL = pn('22890000003');
-const LIDS = { [SELF]: '900@lid', [pn(B)]: '999@lid', [GODWIN]: '901@lid', [AWA]: '902@lid', [PAUL]: '903@lid' };
+// Rien de réel n'est touché (voir banc.js).
+const {
+    A, B, pn, SELF, GROUP, STATUS, GODWIN, AWA, PAUL,
+    image, viewOnce, tagging, statusOf, inGroup, live, bench
+} = require('./banc');
 
 // ---------------------------------------------------------------------------
 // Les réglages : comment allumer et couper chacun, avec la vraie commande
@@ -54,12 +48,6 @@ const SETTINGS = {
 //   later  : minutes écoulées pendant l'arrêt
 // works et after renvoient true si tout va bien
 // ---------------------------------------------------------------------------
-const image = (id, more) => ({ imageMessage: { mimetype: 'image/jpeg', directPath: id, mediaKey: 'KEY', ...more } });
-const viewOnce = (id) => ({ viewOnceMessageV2: { message: image(id, { viewOnce: true }) } });
-const tagging = (text, ...people) => ({ extendedTextMessage: { text, contextInfo: { mentionedJid: people } } });
-const statusOf = (jid) => ({ chat: STATUS, participant: LIDS[jid], participantAlt: jid });
-const inGroup = (jid) => ({ chat: GROUP, participant: jid });
-
 const FEATURES = [
     {
         name: '.sup : messages supprimés', needs: ['sup'],
@@ -440,98 +428,9 @@ else main();
 // ---------------------------------------------------------------------------
 // Une vie du bot : démarrage, réglages, essais, arrêt net
 // ---------------------------------------------------------------------------
-async function runPhase({ index, step, settings }) {
-    const { world, wait, real } = require(path.join(__dirname, 'faux-whatsapp.js'));
-    const root = process.cwd();
+function runPhase({ index, step, settings }) {
     const feature = FEATURES[index]; // aucune : essai de toutes les autres commandes
-    const logs = [];
-    console.log = console.warn = console.info = (...args) => logs.push(args.map(String).join(' '));
-    console.error = (...args) => logs.push(args.map((a) => a?.stack || String(a)).join(' '));
-    process.on('unhandledRejection', (error) => logs.push(`Rejet non traité : ${error?.stack || error}`));
-    process.on('uncaughtException', (error) => logs.push(`Erreur non traitée : ${error?.stack || error}`));
-    if (step === 'after' && feature?.later) {
-        const now = Date.now;
-        Date.now = () => now() + feature.later * 60000;
-    }
-
-    world.lids = LIDS;
-    world.group.participants = [
-        { id: SELF, admin: 'superadmin' }, { id: GODWIN, admin: null }, { id: AWA, admin: null }, { id: PAUL, admin: null }
-    ];
-    const account = require(path.join(root, 'lib/account'));
-    const { useSqliteAuth } = require(path.join(root, 'lib/sqliteAuth'));
-    const { startAccount } = require(path.join(root, 'lib/connection'));
-
-    async function open(number, main) {
-        account.prepare(number, { main });
-        const auth = await useSqliteAuth(path.join(account.dirOf(number), 'session.db'));
-        Object.assign(auth.state.creds, { me: { id: `${number}:3@s.whatsapp.net`, lid: LIDS[pn(number)].replace('@', ':3@'), name: 'Kofi' }, account: {} });
-        await auth.saveCreds();
-        auth.close();
-        await startAccount(number);
-        const sock = world.sockets.get(number);
-        sock.ev.emit('connection.update', { connection: 'open' });
-        sock.ev.emit('connection.update', { receivedPendingNotifications: true });
-        await wait(100);
-        return tools(sock, number);
-    }
-
-    let count = 0;
-    function tools(sock, number) {
-        const self = pn(number);
-        const { sent, calls } = sock;
-        const until = async (test, ms = 4000) => {
-            for (const end = performance.now() + ms; performance.now() < end; await wait(20)) if (test()) return true;
-            return !!test();
-        };
-        const deliver = (content, { chat, id = `${step}${++count}`, ...key }) => {
-            const raw = JSON.parse(JSON.stringify(content), (_, value) => (value === 'KEY' ? Buffer.alloc(32, 7).toString('base64') : value));
-            const { message } = real.proto.WebMessageInfo.fromObject({ key: { id }, message: raw });
-            sock.ev.emit('messages.upsert', {
-                type: 'notify',
-                messages: [{ key: { remoteJid: chat, fromMe: false, id, ...key }, message, messageTimestamp: Math.floor(Date.now() / 1000), pushName: 'Ami' }]
-            });
-            return wait(60);
-        };
-        const asText = (content) => (typeof content === 'string' ? { conversation: content } : content);
-        const t = {
-            sent, calls, until, wait,
-            id: () => `${step}-${++count}-${process.pid}`,
-            cut: () => { world.cut = true; },
-            emit: (event, data) => sock.ev.emit(event, data),
-            receive: deliver,
-            mine: (content, chat = self, id) => deliver(asText(content),
-                { chat, fromMe: true, ...(chat.endsWith('@g.us') ? { participant: self } : {}), ...(id ? { id } : {}) }),
-            // écrit une commande et attend une réponse
-            ask: async (content, chat = self) => {
-                const from = sent.length;
-                await t.mine(content, chat);
-                await until(() => sent.length > from);
-            },
-            revoke: (id, { chat, ...key }) => deliver({ protocolMessage: { type: 0, key: { remoteJid: chat, id } } }, { chat, ...key }),
-            said: (chat, pattern, from = 0) => sent.slice(from).some((s) => s.to === chat && pattern.test(s.text || s.caption || '')),
-            gets: (chat, id) => until(() => sent.some((s) => (!chat || s.to === chat) && s.file.includes(`MEDIA-${id};`))),
-            publishes: (words) => until(() => calls.some(([name, to, message]) => {
-                const text = name === 'relayMessage' && to === STATUS && (message.imageMessage?.caption || message.extendedTextMessage?.text);
-                return text && (words instanceof RegExp ? words.test(text) : text.includes(words));
-            })),
-            deletes: (id) => until(() => sent.some((s) => s.delete?.id === id)),
-            did: (name, test) => until(() => calls.some(([called, ...args]) => called === name && test(...args))),
-            // répertoire et confidentialité des statuts, donnés une seule fois par WhatsApp
-            knows: async () => {
-                sock.ev.emit('contacts.upsert', [{ id: GODWIN, name: 'Godwin' }, { id: AWA, name: 'Awa' }, { id: pn(B), name: 'Kofi' }]);
-                sock.ev.emit('settings.update', { setting: 'statusPrivacy', value: { mode: 2, userJid: [] } });
-                await wait(200);
-            },
-            keep: (data) => fs.writeFileSync(path.join(process.env.ACCOUNTS_DIR, 'note.json'), JSON.stringify(data)),
-            kept: () => JSON.parse(fs.readFileSync(path.join(process.env.ACCOUNTS_DIR, 'note.json'), 'utf8')),
-            commandNames: () => [...require(path.join(root, 'lib/commandLoader')).loadCommands().byName.keys()]
-        };
-        return t;
-    }
-
-    const result = {};
-    try {
+    return live({ step, later: step === 'after' ? feature?.later : 0 }, async ({ open, result }) => {
         const t = await open(A, true);
         const other = feature?.needsOfB && await open(B, false);
         if (step === 'before') {
@@ -552,75 +451,25 @@ async function runPhase({ index, step, settings }) {
             for (const part of parts) if (feature[part]) result[part] = await feature[part](t);
         }
         result.sent = t.sent.slice(-6).map((s) => `${s.to} ${s.text || s.caption || (s.file ? '(média)' : JSON.stringify(s.delete || s.react || {}))}`.slice(0, 200));
-    } catch (error) {
-        result.crash = error.stack;
-    }
-    result.logs = logs.filter((line) => /rror|Erreur|échou|Rejet|❌/.test(line)).slice(-4).map((line) => line.slice(0, 300));
-    await wait(100);
-    fs.writeSync(1, `RESULTAT ${JSON.stringify(result)}\n`);
-    process.kill(process.pid, 'SIGKILL'); // arrêt net, comme une coupure de courant
+    });
 }
 
 // ---------------------------------------------------------------------------
 // Le test
 // ---------------------------------------------------------------------------
 async function main() {
-    const { spawn } = require('child_process');
-    const project = path.join(__dirname, '..');
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'mawulabs-test-'));
-    const code = path.join(temp, 'code');
-    for (const item of ['commands', 'lib', 'assets', 'main.js', 'config.js', 'settings.js', 'package.json']) {
-        fs.cpSync(path.join(project, item), path.join(code, item), { recursive: true });
-    }
-    fs.symlinkSync(path.join(project, 'node_modules'), path.join(code, 'node_modules'));
-    process.on('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
-    process.on('SIGINT', () => process.exit(130));
-
     const names = Object.keys(SETTINGS);
-    let dirs = 0;
-
-    // Pas plus de 5 bots à la fois
-    let free = 5;
-    const queue = [];
-    const slot = async (task) => {
-        if (!free) await new Promise((resolve) => queue.push(resolve));
-        else free--;
-        try {
-            return await task();
-        } finally {
-            if (queue.length) queue.shift()();
-            else free++;
-        }
-    };
-
-    const life = (accounts, order) => new Promise((resolve) => {
-        const child = spawn(process.execPath, [__filename, '--phase', JSON.stringify(order)], {
-            cwd: code, timeout: 60000, killSignal: 'SIGKILL',
-            env: {
-                PATH: process.env.PATH, HOME: temp, ACCOUNTS_DIR: accounts, NODE_ENV: 'test',
-                SYNC_OPEN_DELAY_MS: '600000', SYNC_SETTLE_MS: '10', REPOST_PAUSE_MS: '10'
-            }
-        });
-        let out = '', err = '';
-        child.stdout.on('data', (data) => { out += data; });
-        child.stderr.on('data', (data) => { err += data; });
-        child.on('close', () => {
-            const line = out.split('\n').find((l) => l.startsWith('RESULTAT '));
-            resolve(line ? JSON.parse(line.slice(9)) : { crash: `Le bot du test s'est arrêté : ${err.slice(-400) || out.slice(-400)}` });
-        });
-    });
+    const { slot, life } = bench(__filename);
 
     // Les deux vies d'une fonction. offFor(besoins) : les réglages à couper.
-    const lives = (index, offFor, alsoOn = []) => slot(async () => {
+    const lives = (index, offFor, alsoOn = []) => slot(async (accounts) => {
         const feature = FEATURES[index] || { needs: [] };
-        const accounts = path.join(temp, `comptes-${++dirs}`);
         const choose = (needs) => Object.fromEntries([
             ...offFor(needs).map((name) => [name, 'off']), ...[...needs, ...alsoOn].map((name) => [name, 'on'])
         ]);
         const settings = { mine: choose(feature.needs), ofB: feature.needsOfB ? choose(feature.needsOfB) : {} };
         const first = await life(accounts, { index, step: 'before', settings });
         const second = await life(accounts, { index, step: 'after', settings });
-        fs.rmSync(accounts, { recursive: true, force: true });
         const crash = first.crash || second.crash;
         return {
             commands: [first.commands, second.commands], crash,

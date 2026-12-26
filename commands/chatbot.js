@@ -1,34 +1,12 @@
 const account = require('../lib/account');
-const fs = require('fs');
-const path = require('path');
+const { loadUserGroupData, updateGroupData } = require('../lib/index');
 const fetch = require('node-fetch');
-
-const userGroupData = () => account.dataPath('userGroupData.json');
 
 // In-memory storage for chat history and user info, one per account
 const chatMemoryOf = account.local(() => ({
     messages: new Map(), // Stores last 5 messages per user
     userInfo: new Map()  // Stores user information
 }));
-
-// Load user group data
-function loadUserGroupData() {
-    try {
-        return JSON.parse(fs.readFileSync(userGroupData()));
-    } catch (error) {
-        console.error('❌ Error loading user group data:', error.message);
-        return { groups: [], chatbot: {} };
-    }
-}
-
-// Save user group data
-function saveUserGroupData(data) {
-    try {
-        fs.writeFileSync(userGroupData(), JSON.stringify(data, null, 2));
-    } catch (error) {
-        console.error('❌ Error saving user group data:', error.message);
-    }
-}
 
 // Add random delay between 2-5 seconds
 function getRandomDelay() {
@@ -77,115 +55,26 @@ async function handleChatbotCommand(sock, chatId, message, match) {
         });
     }
 
-    const data = loadUserGroupData();
-    
-    // Get bot's number
-    const botNumber = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-    
-    // Check if sender is bot owner
-    const senderId = message.key.participant || message.participant || message.pushName || message.key.remoteJid;
-    const isOwner = senderId === botNumber;
-
-    // If it's the bot owner, allow access immediately
-    if (isOwner) {
-        if (match === 'on') {
-            await showTyping(sock, chatId);
-            if (data.chatbot[chatId]) {
-                return sock.sendMessage(chatId, { 
-                    text: '*Chatbot is already enabled for this group*',
-                    quoted: message
-                });
-            }
-            data.chatbot[chatId] = true;
-            saveUserGroupData(data);
-            console.log(`✅ Chatbot enabled for group ${chatId}`);
-            return sock.sendMessage(chatId, { 
-                text: '*Chatbot has been enabled for this group*',
-                quoted: message
-            });
-        }
-
-        if (match === 'off') {
-            await showTyping(sock, chatId);
-            if (!data.chatbot[chatId]) {
-                return sock.sendMessage(chatId, { 
-                    text: '*Chatbot is already disabled for this group*',
-                    quoted: message
-                });
-            }
-            delete data.chatbot[chatId];
-            saveUserGroupData(data);
-            console.log(`✅ Chatbot disabled for group ${chatId}`);
-            return sock.sendMessage(chatId, { 
-                text: '*Chatbot has been disabled for this group*',
-                quoted: message
-            });
-        }
-    }
-
-    // For non-owners, check admin status
-    let isAdmin = false;
-    if (chatId.endsWith('@g.us')) {
-        try {
-            const groupMetadata = await sock.groupMetadata(chatId);
-            isAdmin = groupMetadata.participants.some(p => p.id === senderId && (p.admin === 'admin' || p.admin === 'superadmin'));
-        } catch (e) {
-            console.warn('⚠️ Could not fetch group metadata. Bot might not be admin.');
-        }
-    }
-
-    if (!isAdmin && !isOwner) {
-        await showTyping(sock, chatId);
-        return sock.sendMessage(chatId, {
-            text: '❌ Only group admins or the bot owner can use this command.',
-            quoted: message
-        });
-    }
-
-    if (match === 'on') {
-        await showTyping(sock, chatId);
-        if (data.chatbot[chatId]) {
-            return sock.sendMessage(chatId, { 
-                text: '*Chatbot is already enabled for this group*',
-                quoted: message
-            });
-        }
-        data.chatbot[chatId] = true;
-        saveUserGroupData(data);
-        console.log(`✅ Chatbot enabled for group ${chatId}`);
-        return sock.sendMessage(chatId, { 
-            text: '*Chatbot has been enabled for this group*',
-            quoted: message
-        });
-    }
-
-    if (match === 'off') {
-        await showTyping(sock, chatId);
-        if (!data.chatbot[chatId]) {
-            return sock.sendMessage(chatId, { 
-                text: '*Chatbot is already disabled for this group*',
-                quoted: message
-            });
-        }
-        delete data.chatbot[chatId];
-        saveUserGroupData(data);
-        console.log(`✅ Chatbot disabled for group ${chatId}`);
-        return sock.sendMessage(chatId, { 
-            text: '*Chatbot has been disabled for this group*',
-            quoted: message
-        });
-    }
-
+    // Les droits (admin, ou moi) sont déjà vérifiés par la commande, plus bas
     await showTyping(sock, chatId);
-    return sock.sendMessage(chatId, { 
-        text: '*Invalid command. Use .chatbot to see usage*',
-        quoted: message
+    const reply = (text) => sock.sendMessage(chatId, { text, quoted: message });
+    if (match !== 'on' && match !== 'off') return reply('*Invalid command. Use .chatbot to see usage*');
+
+    // Le fichier est relu ici, après l'attente : un autre réglage a pu changer entre-temps
+    const on = match === 'on';
+    const changed = updateGroupData((data) => {
+        data.chatbot = data.chatbot || {};
+        if (!!data.chatbot[chatId] === on) return false;
+        if (on) data.chatbot[chatId] = true;
+        else delete data.chatbot[chatId];
+        return true;
     });
+    return reply(`*Chatbot ${changed ? 'has been' : 'is already'} ${on ? 'enabled' : 'disabled'} for this group*`);
 }
 
 async function handleChatbotResponse(sock, chatId, message, userMessage, senderId) {
     const data = loadUserGroupData();
-    if (!data.chatbot[chatId]) return;
+    if (!data.chatbot?.[chatId]) return;
 
     try {
         // Get bot's ID - try multiple formats
@@ -438,7 +327,7 @@ module.exports.commands = [{
     name: 'chatbot', groupOnly: true,
     run: async (c) => {
         const { isSenderAdmin } = await require('../lib/isAdmin')(c.sock, c.chatId, c.senderId);
-        if (!isSenderAdmin && !c.fromMe) {
+        if (!isSenderAdmin && !c.isOwner) {
             c.skipReaction = true;
             return c.sock.sendMessage(c.chatId, { text: '*Only admins or bot owner can use this command*' }, { quoted: c.message });
         }

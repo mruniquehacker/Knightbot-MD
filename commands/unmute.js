@@ -1,5 +1,8 @@
+const mute = require('./mute');
+
 async function unmuteCommand(sock, chatId) {
     await sock.groupSettingUpdate(chatId, 'not_announcement'); // Unmute the group
+    mute.cancel(chatId); // la réouverture prévue par .mute <minutes> n'a plus lieu d'être
     await sock.sendMessage(chatId, { text: 'The group has been unmuted.' });
 }
 

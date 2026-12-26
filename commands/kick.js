@@ -1,4 +1,5 @@
 const isAdmin = require('../lib/isAdmin');
+const { changeMembers, refusals, tag } = require('../lib/groupMembers');
 
 async function kickCommand(sock, chatId, senderId, mentionedJids, message) {
     const isOwner = message.key.fromMe;
@@ -108,23 +109,10 @@ async function kickCommand(sock, chatId, senderId, mentionedJids, message) {
         return;
     }
 
-    try {
-        await sock.groupParticipantsUpdate(chatId, usersToKick, "remove");
-        
-        const usernames = await Promise.all(usersToKick.map(async jid => {
-            return `@${jid.split('@')[0]}`;
-        }));
-        
-        await sock.sendMessage(chatId, { 
-            text: `${usernames.join(', ')} has been kicked successfully!`,
-            mentions: usersToKick
-        });
-    } catch (error) {
-        console.error('Error in kick command:', error);
-        await sock.sendMessage(chatId, { 
-            text: 'Failed to kick user(s)!'
-        });
-    }
+    const { done, refused } = await changeMembers(sock, chatId, usersToKick, 'remove');
+    const lines = refusals(refused, 'exclure');
+    if (done.length) lines.unshift(`✅ ${done.map(tag).join(', ')} : exclu${done.length > 1 ? 's' : ''} du groupe.`);
+    await sock.sendMessage(chatId, { text: lines.join('\n'), mentions: usersToKick });
 }
 
 module.exports = kickCommand;

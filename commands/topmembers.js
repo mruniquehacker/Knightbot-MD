@@ -1,20 +1,9 @@
 const account = require('../lib/account');
-const fs = require('fs');
-const path = require('path');
+const jsonFile = require('../lib/jsonFile');
 
 const dataFilePath = () => account.dataPath('messageCount.json');
 
-function loadMessageCounts() {
-    if (fs.existsSync(dataFilePath())) {
-        const data = fs.readFileSync(dataFilePath());
-        return JSON.parse(data);
-    }
-    return {};
-}
-
-function saveMessageCounts(messageCounts) {
-    fs.writeFileSync(dataFilePath(), JSON.stringify(messageCounts, null, 2));
-}
+const loadMessageCounts = () => jsonFile.read(dataFilePath(), {});
 
 function incrementMessageCount(groupId, userId) {
     const messageCounts = loadMessageCounts();
@@ -29,7 +18,8 @@ function incrementMessageCount(groupId, userId) {
 
     messageCounts[groupId][userId] += 1;
 
-    saveMessageCounts(messageCounts);
+    // réécrit à chaque message : sans attendre le disque
+    jsonFile.write(dataFilePath(), messageCounts, { durable: false });
 }
 
 function topMembers(sock, chatId, isGroup) {

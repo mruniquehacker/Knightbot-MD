@@ -4,8 +4,7 @@
  */
 
 const account = require('../lib/account');
-const fs = require('fs');
-const path = require('path');
+const jsonFile = require('../lib/jsonFile');
 const isAccountOwner = require('../lib/isOwner');
 
 // Path to store the configuration
@@ -13,10 +12,7 @@ const configPath = () => account.dataPath('autotyping.json');
 
 // Initialize configuration file if it doesn't exist
 function initConfig() {
-    if (!fs.existsSync(configPath())) {
-        fs.writeFileSync(configPath(), JSON.stringify({ enabled: false }, null, 2));
-    }
-    return JSON.parse(fs.readFileSync(configPath()));
+    return jsonFile.read(configPath(), { enabled: false });
 }
 
 // Toggle autotyping feature
@@ -59,7 +55,7 @@ async function autotypingCommand(sock, chatId, message) {
         }
         
         // Save updated configuration
-        fs.writeFileSync(configPath(), JSON.stringify(config, null, 2));
+        jsonFile.write(configPath(), config);
         
         // Send confirmation message
         await sock.sendMessage(chatId, {

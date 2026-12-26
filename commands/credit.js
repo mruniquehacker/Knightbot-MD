@@ -3,7 +3,7 @@
 // Fichier data/credit.json de chaque compte ; relu à chaque publication, car l'auteur et la personne
 // qui republie peuvent être dans deux processus différents.
 const account = require('../lib/account');
-const fs = require('fs');
+const jsonFile = require('../lib/jsonFile');
 const path = require('path');
 const { getOwnerJid } = require('./viewonce');
 
@@ -12,10 +12,10 @@ const fileOf = (number) => path.join(account.dirOf(number), 'data', 'credit.json
 
 function read(number) {
     try {
-        const { enabled, name } = JSON.parse(fs.readFileSync(fileOf(number), 'utf8'));
+        const { enabled, name } = jsonFile.read(fileOf(number), {});
         return { enabled: enabled === true, name: typeof name === 'string' && name ? name : null };
     } catch (error) {
-        if (error.code !== 'ENOENT') console.error(`[${number}] Réglage .credit illisible :`, error.message);
+        console.error(`[${number}] Réglage .credit illisible :`, error.message);
         return { enabled: false, name: null };
     }
 }
@@ -23,8 +23,7 @@ function read(number) {
 function save(changes) {
     const { number } = account.current();
     const next = { ...read(number), ...changes };
-    fs.mkdirSync(path.dirname(fileOf(number)), { recursive: true });
-    fs.writeFileSync(fileOf(number), JSON.stringify(next, null, 2));
+    jsonFile.write(fileOf(number), next);
     return next;
 }
 

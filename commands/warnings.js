@@ -1,12 +1,11 @@
 const account = require('../lib/account');
 const fs = require('fs');
-const path = require('path');
 
 const warningsFilePath = () => account.dataPath('warnings.json');
 
 function loadWarnings() {
     if (!fs.existsSync(warningsFilePath())) {
-        fs.writeFileSync(warningsFilePath(), JSON.stringify({}), 'utf8');
+        require('../lib/jsonFile').write(warningsFilePath(), {});
     }
     const data = fs.readFileSync(warningsFilePath(), 'utf8');
     return JSON.parse(data);

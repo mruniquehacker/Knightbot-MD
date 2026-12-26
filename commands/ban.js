@@ -1,5 +1,5 @@
-const account = require('../lib/account');
-const fs = require('fs');
+const { ban } = require('../lib/isBanned');
+const { identitiesOf, idsOfMember, findMember, ownIds } = require('../lib/identity');
 const isAdmin = require('../lib/isAdmin');
 const isAccountOwner = require('../lib/isOwner');
 
@@ -42,32 +42,24 @@ async function banCommand(sock, chatId, message) {
         return;
     }
 
-    // Prevent banning the bot itself
-    try {
-        const botId = sock.user.id.split(':')[0] + '@s.whatsapp.net';
-        if (userToBan === botId || userToBan === botId.replace('@s.whatsapp.net', '@lid')) {
-            await sock.sendMessage(chatId, { text: 'You cannot ban the bot account.' }, { quoted: message });
-            return;
-        }
-    } catch {}
+    // Numéro ET identifiant masqué : la personne est reconnue partout
+    const ids = await identitiesOf(sock, [userToBan]);
+    if (isGroup) {
+        const { participants = [] } = await sock.groupMetadata(chatId).catch(() => ({}));
+        const member = findMember(participants, ids);
+        for (const id of member ? idsOfMember(member) : []) if (!ids.includes(id)) ids.push(id);
+    }
+    if (ids.some((id) => ownIds(sock).includes(id)) || await isAccountOwner(userToBan, sock, chatId)) {
+        await sock.sendMessage(chatId, { text: 'You cannot ban the bot account.' }, { quoted: message });
+        return;
+    }
 
     try {
-        // Add user to banned list
-        const bannedUsers = JSON.parse(fs.readFileSync(account.dataPath('banned.json')));
-        if (!bannedUsers.includes(userToBan)) {
-            bannedUsers.push(userToBan);
-            fs.writeFileSync(account.dataPath('banned.json'), JSON.stringify(bannedUsers, null, 2));
-            
-            await sock.sendMessage(chatId, { 
-                text: `Successfully banned @${userToBan.split('@')[0]}!`,
-                mentions: [userToBan] 
-            });
-        } else {
-            await sock.sendMessage(chatId, { 
-                text: `${userToBan.split('@')[0]} is already banned!`,
-                mentions: [userToBan] 
-            });
-        }
+        const added = ban(ids);
+        await sock.sendMessage(chatId, {
+            text: added ? `Successfully banned @${userToBan.split('@')[0]}!` : `${userToBan.split('@')[0]} is already banned!`,
+            mentions: [userToBan]
+        });
     } catch (error) {
         console.error('Error in ban command:', error);
         await sock.sendMessage(chatId, { text: 'Failed to ban user!' });

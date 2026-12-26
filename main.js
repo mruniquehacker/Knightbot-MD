@@ -28,6 +28,9 @@ setInterval(() => {
 
 const settings = require('./settings');
 const { isBanned } = require('./lib/isBanned');
+const { isPublic: isPublicMode } = require('./lib/mode');
+const { senderOf } = require('./lib/identity');
+const { reasonOf } = require('./lib/groupMembers');
 const isAccountOwner = require('./lib/isOwner');
 const { loadCommands, runCommand } = require('./lib/commandLoader');
 const { addCommandReaction } = require('./lib/reactions');
@@ -54,17 +57,6 @@ global.packname = settings.packname;
 global.author = settings.author;
 
 const commands = loadCommands();
-
-// Mode public (tout le monde) ou privé (propriétaire seul), réglé par .mode
-function isPublicMode() {
-    try {
-        const data = JSON.parse(fs.readFileSync(account.dataPath('messageCount.json')));
-        if (typeof data.isPublic === 'boolean') return data.isPublic;
-    } catch (error) {
-        console.error('Error checking access mode:', error);
-    }
-    return false; // dans le doute, mode privé
-}
 
 // Tout ce qu'une commande peut utiliser
 function buildContext(sock, message, senderId, isSenderOwner) {
@@ -107,10 +99,28 @@ async function handleButton(sock, message) {
     return false;
 }
 
+// La modération : pour tous les membres, bannis compris, quel que soit le mode.
+// Chaque contrôle est à part : une panne de l'un n'arrête pas les autres.
+async function moderate(ctx) {
+    const { sock, chatId, message, senderId, userMessage } = ctx;
+    const checks = {
+        antibadword: () => userMessage && handleBadwordDetection(sock, chatId, message, userMessage, senderId),
+        antilink: () => Antilink(message, sock),
+        // une commande connue peut mentionner plusieurs personnes
+        antitag: () => !commands.find(userMessage) && handleTagDetection(sock, chatId, message, senderId)
+    };
+    for (const [name, check] of Object.entries(checks)) {
+        try {
+            await check();
+        } catch (error) {
+            console.error(`Modération, ${name} :`, error);
+        }
+    }
+}
+
 // Ce qui s'applique à tous les messages d'un groupe qui ne sont pas une commande
 async function watchGroupMessage(ctx, answerWithChatbot) {
     const { sock, chatId, message, senderId, userMessage } = ctx;
-    await handleTagDetection(sock, chatId, message, senderId);
     await handleMentionDetection(sock, chatId, message);
     if (answerWithChatbot) await handleChatbotResponse(sock, chatId, message, userMessage, senderId);
 }
@@ -152,6 +162,7 @@ async function handleMessages(sock, { messages, type }) {
 async function handleMessage(sock, message) {
     if (!message?.message) return;
     const chatId = message.key?.remoteJid;
+    let isCommand = false; // une erreur n'est dite qu'à celui qui a tapé une vraie commande
     try {
         await handleAutoread(sock, message);
 
@@ -174,11 +185,13 @@ async function handleMessage(sock, message) {
         if (userMessage.startsWith('.')) {
             console.log(`📝 [${account.current().number}] Command used in ${isGroup ? 'group' : 'private'}: ${userMessage}`);
         }
-        const isPublic = isPublicMode();
+        const allowed = isPublicMode() || ctx.isOwner;
+        if (isGroup) await moderate(ctx);
 
-        if (isBanned(senderId) && !userMessage.startsWith('.unban')) {
+        // Moi, je ne suis jamais banni : mes commandes marchent aussi dans la discussion d'une personne bannie
+        if (!ctx.isOwner && !userMessage.startsWith('.unban') && await isBanned(sock, senderOf(message.key))) {
             // on ne répond que de temps en temps, pour éviter le spam
-            if (Math.random() < 0.1) {
+            if (allowed && userMessage.startsWith('.') && Math.random() < 0.1) {
                 await sock.sendMessage(chatId, { text: '❌ You are banned from using the bot. Contact an admin to get unbanned.' });
             }
             return;
@@ -190,12 +203,12 @@ async function handleMessage(sock, message) {
             return;
         }
 
-        if (!message.key.fromMe) incrementMessageCount(chatId, senderId);
-
-        // La modération passe avant tout, quel que soit le mode
-        if (isGroup) {
-            if (userMessage) await handleBadwordDetection(sock, chatId, message, userMessage, senderId);
-            await Antilink(message, sock);
+        if (!message.key.fromMe) {
+            try {
+                incrementMessageCount(chatId, senderId);
+            } catch (error) {
+                console.error('Message non compté (.topmembers) :', error.message);
+            }
         }
 
         // Blocage des messages privés (.pmblocker)
@@ -211,8 +224,6 @@ async function handleMessage(sock, message) {
             } catch (e) { }
         }
 
-        const allowed = isPublic || ctx.isOwner;
-
         if (!userMessage.startsWith('.')) {
             await handleAutotypingForMessage(sock, chatId, userMessage);
             if (isGroup) await watchGroupMessage(ctx, allowed);
@@ -221,12 +232,11 @@ async function handleMessage(sock, message) {
 
         if (!allowed) return;
 
+        isCommand = !!commands.find(userMessage);
         if (await dispatch(ctx)) await addCommandReaction(sock, message);
     } catch (error) {
-        console.error('❌ Error in message handler:', error.message);
-        if (chatId) {
-            await sock.sendMessage(chatId, { text: '❌ Failed to process command!' });
-        }
+        console.error('❌ Erreur sur un message :', error);
+        if (isCommand) await sock.sendMessage(chatId, { text: `❌ La commande n'a pas marché : ${reasonOf(error)}.` });
     }
 }
 

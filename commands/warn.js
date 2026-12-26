@@ -1,14 +1,15 @@
 const account = require('../lib/account');
 const fs = require('fs');
-const path = require('path');
 const isAdmin = require('../lib/isAdmin');
+const jsonFile = require('../lib/jsonFile');
+const { changeMembers, refusals } = require('../lib/groupMembers');
 
 const warningsPath = () => account.dataPath('warnings.json');
 
 // Initialize warnings file if it doesn't exist
 function initializeWarningsFile() {
     if (!fs.existsSync(warningsPath())) {
-        fs.writeFileSync(warningsPath(), JSON.stringify({}), 'utf8');
+        jsonFile.write(warningsPath(), {});
     }
 }
 
@@ -73,19 +74,14 @@ async function warnCommand(sock, chatId, senderId, mentionedJids, message) {
 
         try {
             // Read warnings, create empty object if file is empty
-            let warnings = {};
-            try {
-                warnings = JSON.parse(fs.readFileSync(warningsPath(), 'utf8'));
-            } catch (error) {
-                warnings = {};
-            }
+            const warnings = jsonFile.read(warningsPath(), {});
 
             // Initialize nested objects if they don't exist
             if (!warnings[chatId]) warnings[chatId] = {};
             if (!warnings[chatId][userToWarn]) warnings[chatId][userToWarn] = 0;
             
             warnings[chatId][userToWarn]++;
-            fs.writeFileSync(warningsPath(), JSON.stringify(warnings, null, 2));
+            jsonFile.write(warningsPath(), warnings);
 
             const warningMessage = `*『 WARNING ALERT 』*\n\n` +
                 `👤 *Warned User:* @${userToWarn.split('@')[0]}\n` +
@@ -103,9 +99,12 @@ async function warnCommand(sock, chatId, senderId, mentionedJids, message) {
                 // Add delay to avoid rate limiting
                 await new Promise(resolve => setTimeout(resolve, 1000));
 
-                await sock.groupParticipantsUpdate(chatId, [userToWarn], "remove");
-                delete warnings[chatId][userToWarn];
-                fs.writeFileSync(warningsPath(), JSON.stringify(warnings, null, 2));
+                const { refused } = await changeMembers(sock, chatId, [userToWarn], 'remove');
+                if (refused.length) { // les avertissements restent : le prochain .warn réessaiera
+                    await sock.sendMessage(chatId, { text: refusals(refused, 'exclure')[0], mentions: [userToWarn] });
+                    return;
+                }
+                jsonFile.update(warningsPath(), {}, (data) => { delete data[chatId]?.[userToWarn]; });
                 
                 const kickMessage = `*『 AUTO-KICK 』*\n\n` +
                     `@${userToWarn.split('@')[0]} has been removed from the group after receiving 3 warnings! ⚠️`;

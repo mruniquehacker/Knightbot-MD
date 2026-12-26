@@ -3,11 +3,12 @@ const fs = require('fs');
 const path = require('path');
 const axios = require('axios');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
+const jsonFile = require('../lib/jsonFile');
+const { normalizeJid, ownIds } = require('../lib/identity');
 
 function loadState() {
 	try {
-		const raw = fs.readFileSync(account.dataPath('mention.json'), 'utf8');
-        const state = JSON.parse(raw);
+		const state = jsonFile.read(account.dataPath('mention.json'), { enabled: false, assetPath: '', type: 'text' });
         // If using the built-in default asset, treat it as no custom asset and default to text "Hi"
         if (state && typeof state.assetPath === 'string' && state.assetPath.endsWith('assets/mention_default.webp')) {
             return { enabled: !!state.enabled, assetPath: '', type: 'text' };
@@ -24,7 +25,7 @@ const assetFile = (assetPath) => assetPath.startsWith('assets/')
     : account.dataPath(assetPath);
 
 function saveState(state) {
-	fs.writeFileSync(account.dataPath('mention.json'), JSON.stringify(state, null, 2));
+	jsonFile.write(account.dataPath('mention.json'), state);
 }
 
 async function ensureDefaultSticker(state) {
@@ -59,15 +60,8 @@ async function handleMentionDetection(sock, chatId, message) {
 		await ensureDefaultSticker(state);
 		if (!state.enabled) return;
 
-		// Normalize bot JID (handles formats like '12345:abcd@...')
-		const rawId = sock.user?.id || sock.user?.jid || '';
-		if (!rawId) return;
-		const botNum = rawId.split('@')[0].split(':')[0];
-		const botJids = [
-			`${botNum}@s.whatsapp.net`,
-			`${botNum}@whatsapp.net`,
-			rawId
-		];
+		// Mon numéro et mon identifiant masqué
+		const own = ownIds(sock);
 
 		// Extract contextInfo from multiple message types
 		const msg = message.message || {};
@@ -95,27 +89,12 @@ async function handleMentionDetection(sock, chatId, message) {
 		].filter(Array.isArray);
 		for (const arr of directMentionLists) mentioned = mentioned.concat(arr);
 
-		if (!mentioned.length) {
-			// Heuristic fallback: detect if the text includes the bot's number as a mention-like token
-			const rawText = (
-				msg.conversation ||
-				msg.extendedTextMessage?.text ||
-				msg.imageMessage?.caption ||
-				msg.videoMessage?.caption ||
-				''
-			).toString();
-			if (rawText) {
-				const safeBot = botNum.replace(/[-\s]/g, '');
-				const re = new RegExp(`@?${safeBot}\b`);
-				if (!re.test(rawText.replace(/\s+/g, ''))) return;
-			} else {
-				return;
-			}
-		}
-		const isBotMentioned = mentioned.some(j => botJids.includes(j));
-		if (!isBotMentioned) {
-			// If no formal mention but heuristic matched, proceed silently
-		}
+		// Réponse seulement si c'est moi qui suis mentionné
+		const written = (msg.conversation || msg.extendedTextMessage?.text || msg.imageMessage?.caption ||
+			msg.videoMessage?.caption || '').match(/@\d+/g) || [];
+		const isMe = mentioned.some((jid) => own.includes(normalizeJid(jid))) ||
+			(!mentioned.length && written.some((word) => own.some((id) => id.split('@')[0] === word.slice(1))));
+		if (!isMe) return;
 
 		// Send custom asset or default fallback
 		if (!state.assetPath) {

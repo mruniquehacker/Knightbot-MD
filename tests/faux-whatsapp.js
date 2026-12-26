@@ -33,6 +33,10 @@ const world = {
     sockets: new Map(), // numéro -> connexion
     cut: false,         // connexion coupée : plus rien ne part
     group: { subject: 'Groupe', participants: [] },
+    refused: {},        // jid -> code d'erreur de WhatsApp pour une exclusion, une promotion...
+    noMembers: false,   // WhatsApp ne donne pas la liste des membres
+    noMedia: false,     // médias introuvables
+    noGroupSetting: false, // ouverture et fermeture du groupe refusées
     lids: {}            // numéro@s.whatsapp.net -> @lid
 };
 
@@ -78,7 +82,19 @@ function makeSocket(config) {
             return options.messageId;
         },
         waUploadToServer: async (file, { mediaType }) => ({ mediaUrl: `https://mmg.whatsapp.net/${mediaType}`, directPath: `/v/${mediaType}` }),
-        groupMetadata: async (id) => ({ id, ...world.group }),
+        groupMetadata: async (id) => {
+            if (world.noMembers) throw Object.assign(new Error('rate-overlimit'), { data: 429 });
+            return { id, ...world.group };
+        },
+        groupParticipantsUpdate: async (chat, people, action) => {
+            await act('groupParticipantsUpdate')(chat, people, action);
+            return people.map((jid) => ({ jid, status: world.refused[jid] || '200' }));
+        },
+        groupSettingUpdate: async (chat, state) => {
+            if (world.noGroupSetting) throw Object.assign(new Error('forbidden'), { data: 403 });
+            return act('groupSettingUpdate')(chat, state);
+        },
+        groupRevokeInvite: async () => 'NOUVEAULIEN',
         groupFetchAllParticipating: async () => ({}),
         fetchBlocklist: async () => [],
         query: async (node) => ({
@@ -91,8 +107,7 @@ function makeSocket(config) {
         resyncAppState: async () => { },
         end: () => { }
     };
-    for (const name of ['readMessages', 'rejectCall', 'updateBlockStatus', 'sendPresenceUpdate', 'presenceSubscribe',
-        'groupSettingUpdate', 'groupParticipantsUpdate']) sock[name] = act(name);
+    for (const name of ['readMessages', 'rejectCall', 'updateBlockStatus', 'sendPresenceUpdate', 'presenceSubscribe']) sock[name] = act(name);
     world.sockets.set(numberOf(me?.id), sock);
     return sock;
 }
@@ -107,7 +122,10 @@ Module._load = function (request, ...rest) {
         fetchLatestBaileysVersion: async () => ({ version: [2, 3000, 0] }),
         makeCacheableSignalKeyStore: (keys) => keys,
         // une vraie photo, suivie de son nom pour la reconnaître à l'arrivée
-        downloadContentFromMessage: async (media) => Readable.from([Buffer.concat([picture, Buffer.from(`MEDIA-${media.directPath};`)])])
+        downloadContentFromMessage: async (media) => {
+            if (world.noMedia) throw new Error('média expiré');
+            return Readable.from([Buffer.concat([picture, Buffer.from(`MEDIA-${media.directPath};`)])]);
+        }
     };
 };
 

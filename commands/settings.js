@@ -25,7 +25,7 @@ async function settingsCommand(sock, chatId, message) {
         const isGroup = chatId.endsWith('@g.us');
         const dataDir = account.current().dataDir;
 
-        const mode = readJsonSafe(`${dataDir}/messageCount.json`, { isPublic: true });
+        const mode = { isPublic: require('../lib/mode').isPublic() };
         const autoStatus = readJsonSafe(`${dataDir}/autoStatus.json`, { enabled: false });
         const autoread = readJsonSafe(`${dataDir}/autoread.json`, { enabled: false });
         const autotyping = readJsonSafe(`${dataDir}/autotyping.json`, { enabled: false });
