@@ -1,11 +1,15 @@
-// .tiktok / .tt <lien> : télécharge une vidéo TikTok. Remplace Siputzx/ttdl (scraping cassé) par yt-dlp.
-// TikTok ne propose pas de recherche globale fiable sans compte, mais yt-dlp sait lister les vidéos
-// d'une chaîne précise : .tiktok chaîne <nom> <mots-clés> (ou .tiktok @<nom> <mots-clés>) cherche
-// parmi les vidéos récentes de cette chaîne celle qui correspond le mieux aux mots-clés.
+// .tiktok / .tt <lien> : télécharge une vidéo TikTok, avec yt-dlp.
+// .tiktok <compte> <mots-clés> (ou chaîne <compte>, ou @<compte>) : la vidéo récente de ce compte qui correspond le mieux.
+// Compte introuvable, vide ou sans rapport : recherche large (lib/tiktokSearch.js), 3 résultats numérotés ; je réponds
+// avec le numéro (commands/langage.js, takeAnswer).
 const fs = require('fs');
-const { fetchInfo, downloadMedia, listChannelVideos, bestKeywordMatch } = require('../lib/ytdlp');
+const { fetchInfo, downloadMedia, listChannelVideos, bestKeywordMatch, NOT_INSTALLED_MESSAGE } = require('../lib/ytdlp');
+const tiktokSearch = require('../lib/tiktokSearch');
+const { pending, pack, chatOf } = require('../lib/questions');
+const repost = require('./repost');
 
 const MAX_DURATION_SEC = 10 * 60;
+const PROPOSED = 3;
 const CHANNEL_WORD = /^(cha[iî]ne|compte|profil|channel)$/i;
 
 const TIKTOK_PATTERN = /https?:\/\/(?:www\.|vm\.|vt\.|m\.)?tiktok\.com\/\S+/i;
@@ -22,8 +26,8 @@ function extractLink(message) {
 }
 
 // Reconnaît ".tiktok chaîne <nom> <mots...>", ".tiktok compte <nom> <mots...>", ".tiktok @<nom> <mots...>",
-// et, à défaut, ".tiktok <nom> <mots...>" tout court (le 1er mot = la chaîne) — TikTok n'ayant pas
-// de recherche globale, le premier mot est de toute façon traité comme une chaîne dans tous les cas.
+// et, à défaut, ".tiktok <nom> <mots...>" tout court (le 1er mot = la chaîne) : si cette
+// chaîne n'existe pas, la recherche large prend tous les mots.
 // Retourne null seulement s'il n'y a pas assez de mots pour désigner une chaîne.
 function parseChannelSearch(text) {
     const tokens = text.split(/\s+/).filter(Boolean);
@@ -98,10 +102,9 @@ async function tiktokCommand(sock, chatId, message) {
 
     if (!url && !search) {
         await sock.sendMessage(chatId, {
-            text: 'Donne un lien TikTok, ou cherche sur une chaîne précise :\n' +
-                '.tiktok chaîne <nom> <mots-clés>\n' +
-                'Exemple : .tiktok chaîne family tiakola speed\n' +
-                "(TikTok ne permet pas encore une recherche sur l'ensemble du site, seulement sur une chaîne nommée.)"
+            text: 'Donne un lien TikTok, ou des mots à chercher.\n' +
+                'Exemple : .tiktok tiakola speed\n' +
+                'Dans un compte précis : .tiktok @<compte> <mots>'
         }, { quoted: message });
         return;
     }
@@ -114,27 +117,44 @@ async function tiktokCommand(sock, chatId, message) {
         return downloadAndSend(sock, chatId, message, url);
     }
 
-    let videos;
+    let videos = [];
     try {
         videos = await listChannelVideos(`https://www.tiktok.com/@${search.handle}`);
     } catch (error) {
-        await sock.sendMessage(chatId, { text: `❌ ${error.message}` }, { quoted: message });
-        return;
+        if (error.message === NOT_INSTALLED_MESSAGE) {
+            await sock.sendMessage(chatId, { text: `❌ ${error.message}` }, { quoted: message });
+            return;
+        }
+        // compte introuvable ou vide : la recherche large prend la suite
     }
 
     const match = bestKeywordMatch(videos, search.keywords);
-    if (!match) {
-        await sock.sendMessage(chatId, {
-            text: `❌ Aucune vidéo de @${search.handle} ne correspond à « ${search.keywords.join(' ')} » parmi les plus récentes.`
-        }, { quoted: message });
-        return;
-    }
+    if (!match) return propose(sock, chatId, message, [search.handle, ...search.keywords].join(' '));
 
     const videoUrl = match.url || match.webpage_url || `https://www.tiktok.com/@${search.handle}/video/${match.id}`;
     return downloadAndSend(sock, chatId, message, videoUrl, match.title);
 }
 
+// Recherche large : 3 résultats numérotés, puis j'attends mon numéro. Rien n'est envoyé avant.
+async function propose(sock, chatId, message, words) {
+    const say = (text) => sock.sendMessage(chatId, { text }, { quoted: message });
+    let found;
+    try {
+        found = (await tiktokSearch.searchTiktok(words)).slice(0, PROPOSED);
+    } catch (error) {
+        console.error('Recherche TikTok échouée :', error.message);
+        return say(`❌ Je n'ai pas trouvé de compte TikTok avec une vidéo pour « ${words} », et la recherche ne répond pas pour le moment. Réessaie dans quelques minutes, ou donne le lien de la vidéo.`);
+    }
+    if (!found.length) return say(`❌ Je n’ai rien trouvé sur TikTok pour « ${words} ». Essaie avec d'autres mots, ou donne le lien de la vidéo.`);
+
+    repost.clearChoice(); // le prochain numéro répond à cette liste-ci
+    pending.set(chatOf(sock, message), { kind: 'tiktok', message: pack(message), choices: found });
+    return say(`Je n'ai pas trouvé exactement « ${words} ». Voici ce qui s'en rapproche sur TikTok :\n\n` +
+        `${found.map(({ title, account }, i) => `${i + 1}. ${title}\n    @${account}`).join('\n')}\n\nRéponds juste avec le numéro (5 minutes).`);
+}
+
 module.exports = tiktokCommand;
+module.exports.send = (sock, chatId, message, { url, title }) => downloadAndSend(sock, chatId, message, url, title);
 
 module.exports.commands = [
     { name: 'tiktok', aliases: ['tt'], run: (c) => tiktokCommand(c.sock, c.chatId, c.message) }
@@ -148,11 +168,11 @@ module.exports.help = [
             "tiktok"
         ],
         "phrases": ["cherche tiakola speed sur tiktok", "télécharge https://vm.tiktok.com/…"],
-        "text": "Télécharge une vidéo TikTok.",
+        "text": "Télécharge une vidéo TikTok. Si le compte n’est pas trouvé, le bot propose 3 vidéos : réponds avec le numéro.",
         "example": ".tiktok https://vm.tiktok.com/xxxx",
         "options": [
-            ".tiktok chaîne <nom> <mots-clés> : cherche dans une chaîne",
-            ".tiktok @<nom> <mots-clés> : la même chose"
+            ".tiktok <mots> : cherche une vidéo",
+            ".tiktok @<compte> <mots> : cherche dans ce compte"
         ]
     }
 ];

@@ -2,9 +2,7 @@
 // font le travail. Réservé au numéro relié (message envoyé par moi), comme .repost, .sup et .vv.
 // Les questions se posent dans la discussion où la phrase a été écrite ; les résultats des réglages
 // et de la republication arrivent, comme d'habitude, dans la discussion avec moi-même.
-const { proto } = require('@whiskeysockets/baileys');
-const savedState = require('../lib/savedState');
-const { encode } = require('../lib/messageStore');
+const { pending, pack, unpack, inSelfChat, chatOf } = require('../lib/questions');
 const { parse, complete, describe } = require('../lib/langage');
 const viewonce = require('./viewonce');
 const antidelete = require('./antidelete');
@@ -27,17 +25,8 @@ const { buildContext, withCommand } = require('../lib/context');
 const { findMember } = require('../lib/identity');
 const { reasonOf } = require('../lib/groupMembers');
 
-const WAIT_MS = 5 * 60 * 1000;
 const MAX_SENT = 30; // statuts envoyés d'un coup, au plus
 const BOT = /^\.\s*bot(?![\p{L}\p{N}_-])/iu;
-
-// Discussion -> question ou liste en attente. Sur disque aussi : la réponse marche après un redémarrage.
-const pending = savedState('questions.json', { maxAge: WAIT_MS });
-// le message d'origine, sous une forme qui tient dans un fichier
-const pack = ({ key, message, pushName, messageTimestamp }) => ({
-    key, pushName, messageTimestamp: viewonce.toNumber(messageTimestamp), raw: encode(message)?.toString('base64') || ''
-});
-const unpack = ({ raw, ...rest }) => ({ ...rest, message: proto.Message.decode(Buffer.from(raw, 'base64')) });
 
 const NOT_UNDERSTOOD = 'Je n\'ai pas compris. Par exemple :\n' +
     '.bot republie le dernier statut de Godwin\n' +
@@ -54,17 +43,6 @@ const quotedTextOf = (message) => {
     return (content?.conversation || content?.extendedTextMessage?.text || content?.imageMessage?.caption || content?.videoMessage?.caption || '').trim();
 };
 const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
-
-const bare = (jid) => {
-    const [user, server] = String(jid || '').split('@');
-    return user && server ? `${user.split(':')[0]}@${server}` : null;
-};
-function inSelfChat(sock, message) {
-    const own = [viewonce.getOwnerJid(sock), bare(sock.user?.lid)];
-    return [message.key.remoteJid, message.key.remoteJidAlt].map(bare).some((jid) => jid && own.includes(jid));
-}
-// la discussion avec moi-même a deux adresses (numéro et @lid)
-const chatOf = (sock, message) => (inSelfChat(sock, message) ? 'moi' : message.key.remoteJid);
 
 // La mémoire du bot : questions, listes et réponses vont toujours dans ma discussion avec moi-même,
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
@@ -486,6 +464,19 @@ async function takeAnswer(sock, message, text) {
         const answer = number ? await memoire.content(sock, waiting.list, Number(number[1])) : await memoire.more(sock, waiting.list);
         if (!answer.sent) await tell(ctx, answer.text);
         pending.set(chat, { ...waiting, list: answer.list || waiting.list }); // la liste reste là pour le numéro suivant
+        return true;
+    }
+
+    // les vidéos proposées par .tiktok ; la liste reste si celle-ci ne part pas, pour en choisir une autre
+    if (waiting.kind === 'tiktok') {
+        if (!/^\d{1,2}$/.test(text)) return false;
+        const picked = waiting.choices[Number(text) - 1];
+        if (!picked) {
+            await say(ctx, '❌ Ce numéro n\'est pas dans la liste.');
+            return true;
+        }
+        pending.delete(chat); // pendant l'envoi, un second « 2 » ne la renvoie pas
+        if (await tiktok.send(sock, message.key.remoteJid, ctx.message, picked) !== true) pending.set(chat, waiting);
         return true;
     }
 

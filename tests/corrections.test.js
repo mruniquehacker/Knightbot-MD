@@ -23,6 +23,28 @@ const fakeYoutube = (answers = {}) => {
     });
 };
 
+// TikTok : « connu » a une vidéo, « vide » n'en a pas, les autres n'existent pas. La vidéo n° 1 de la recherche ne se télécharge pas.
+const fakeTiktok = () => {
+    const lib = (name) => require(path.join(process.cwd(), 'lib', name));
+    const { DownloadError } = lib('ytdlp');
+    fakeYoutube({
+        fetchInfo: async (url) => {
+            if (/url-1/.test(url)) throw new DownloadError('Ce contenu est privé.');
+            return { title: url, webpage_url: url, duration: 10 };
+        },
+        listChannelVideos: async (url) => {
+            if (/@connu$/.test(url)) return [{ title: 'La danse', url: 'https://www.tiktok.com/url-danse' }];
+            if (/@vide$/.test(url)) return [];
+            throw new DownloadError('Ce contenu n’a pas pu être récupéré.');
+        }
+    });
+    lib('tiktokSearch').searchTiktok = async (words) => {
+        if (/panne/.test(words)) throw new Error('fetch failed');
+        if (/rien/.test(words)) return [];
+        return ['Un', 'Deux', 'Trois', 'Quatre'].map((title, i) => ({ title, account: 'a', url: `https://www.tiktok.com/url-${i + 1}` }));
+    };
+};
+
 const TESTS = [
     // --- 1. Suppressions -----------------------------------------------------
     {
@@ -88,6 +110,52 @@ const TESTS = [
         }, async (t) => { // la question survit à un redémarrage
             await t.mine('oui', GROUP);
             return t.did('groupParticipantsUpdate', (chat, people, action) => action === 'remove' && people.join() === PAUL);
+        }]
+    },
+    // --- 5. TikTok -----------------------------------------------------------
+    {
+        name: 'tiktok : compte introuvable, vide ou sans rapport : 3 résultats numérotés, et le numéro envoie la vidéo',
+        prepare: () => fakeTiktok(),
+        lives: [async (t) => {
+            const videos = () => t.sent.filter((s) => s.video);
+            for (const [words, chat] of [['.tiktok inconnu speed', SELF], ['.bot cherche inconnu speed sur tiktok', SELF], ['.tiktok @vide speed', GROUP], ['.tiktok chaîne connu zzz', AWA]]) {
+                await t.ask(words, chat);
+                const { text: said } = t.sent.at(-1);
+                if (!/1\. Un[\s\S]*@a[\s\S]*2\. Deux[\s\S]*3\. Trois/.test(said) || /Quatre/.test(said)) return `${words} : ${said}`;
+            }
+            if (videos().length) return 'une vidéo est partie sans choix';
+            await t.mine('2', AWA);
+            if (!await t.until(() => videos().length)) return `« 2 » : ${t.sent.at(-1).text}`;
+            if (!/url-2/.test(videos()[0].caption)) return `mauvaise vidéo : ${videos()[0].caption}`;
+            await t.mine('2', AWA); // un message ordinaire, maintenant
+            await t.wait(300);
+            if (videos().length !== 1) return 'le second « 2 » a renvoyé la vidéo';
+            await t.receive(text('1'), inGroup(GODWIN)); // quelqu'un d'autre répond à ma liste
+            await t.wait(300);
+            return videos().length === 1 || 'un autre membre a choisi à ma place';
+        }, async (t) => { // la liste survit à un redémarrage
+            await t.mine('9', GROUP);
+            if (!await t.until(() => t.said(GROUP, /pas dans la liste/))) return '« 9 » sans réponse';
+            await t.mine('3', GROUP);
+            return await t.until(() => t.sent.some((s) => s.video && s.to === GROUP && /url-3/.test(s.caption))) || 'le choix est perdu après un redémarrage';
+        }]
+    },
+    {
+        name: 'tiktok : un compte trouvé envoie sa vidéo comme avant ; rien trouvé ou panne : c\'est dit',
+        prepare: () => fakeTiktok(),
+        lives: [async (t) => {
+            await t.mine('.tiktok @connu danse');
+            if (!await t.until(() => t.sent.some((s) => s.video && /url-danse/.test(s.caption)))) return t.sent.at(-1).text;
+            await t.ask('.tiktok @vide rien');
+            if (!/Je n’ai rien trouvé/.test(t.sent.at(-1).text)) return t.sent.at(-1).text;
+            await t.ask('.tiktok @vide panne');
+            if (!/recherche ne répond pas/.test(t.sent.at(-1).text)) return t.sent.at(-1).text;
+            // une vidéo qui ne part pas : la liste reste, pour en choisir une autre
+            await t.ask('.tiktok @vide speed');
+            await t.ask('1');
+            if (!/❌/.test(t.sent.at(-1).text)) return `vidéo impossible : ${t.sent.at(-1).text}`;
+            await t.mine('2');
+            return await t.until(() => t.sent.some((s) => s.video && /url-2/.test(s.caption))) || 'la liste est perdue après un échec';
         }]
     }
 ];

@@ -125,6 +125,33 @@ const TESTS = {
         }
         return true;
     },
+    'recherche TikTok : titres propres, seulement des vidéos, et un refus du moteur n’est pas « rien trouvé »': async () => {
+        const { searchTiktok } = require('../lib/tiktokSearch');
+        const link = (address, title) => `<h2><a rel="nofollow" class="result__a" href="//duckduckgo.com/l/?uddg=${encodeURIComponent(address)}&amp;rut=0b">${title}</a></h2>`;
+        const page = [
+            link('https://www.tiktok.com/@speed.mp3_/video/771', 'Tiakola - Pas comme &#x27;ça&#x27; <b>speed</b> &amp; lyrics | TikTok'), link('https://www.tiktok.com/@tiakola', 'Tiakola (@tiakola) | TikTok'),
+            link('https://www.tiktok.com/@speed.mp3_/video/771?lang=fr', 'la même'), link('https://exemple.com/@a/video/1', 'ailleurs'),
+            link('https://www.tiktok.com/@b/video/2', 'Deux - TikTok')
+        ].join('\n');
+        const real = global.fetch;
+        let asked = '', answer = [page, 200];
+        global.fetch = async (url) => { asked = String(url); return new Response(...[answer[0], { status: answer[1] }]); };
+        try {
+            const found = JSON.stringify(await searchTiktok('tiakola & speed'));
+            const wanted = JSON.stringify([{ title: 'Tiakola - Pas comme \'ça\' speed & lyrics', account: 'speed.mp3_', url: 'https://www.tiktok.com/@speed.mp3_/video/771' }, { title: 'Deux', account: 'b', url: 'https://www.tiktok.com/@b/video/2' }]);
+            if (found !== wanted) return found;
+            if (!/tiakola%20%26%20speed/.test(asked)) return asked;
+            answer = ['<div class="no-results">No results.</div>', 200];
+            if ((await searchTiktok('zzz')).length) return 'résultats inventés';
+            for (const refused of [['<div class="anomaly-modal__mask"></div>', 202], ['', 500]]) {
+                answer = refused;
+                if (await searchTiktok('zzz').then(() => true, () => false)) return 'refus pris pour « rien trouvé »';
+            }
+            return true;
+        } finally {
+            global.fetch = real;
+        }
+    },
     'trop long : c’est dit': async () => {
         const said = await failure(plan([{ hang: true }]).downloadMedia(VIDEO, { kind: 'video', tmpRoot: temp, timeout: 400 }));
         return /trop de temps/.test(said) || said;
