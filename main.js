@@ -157,9 +157,9 @@ async function handleMessage(sock, message) {
         const ctx = buildContext(sock, message, senderId, isSenderOwner);
         const { userMessage, isGroup } = ctx;
 
-        if (userMessage.startsWith('.')) {
-            console.log(`📝 [${account.current().number}] Command used in ${isGroup ? 'group' : 'private'}: ${userMessage}`);
-        }
+        // le nom de la commande seulement : ce qui suit est du contenu privé
+        const typed = commands.find(userMessage);
+        if (typed) console.log(`📝 [${account.current().number}] Command used in ${isGroup ? 'group' : 'private'}: .${typed.name}`);
         const allowed = isPublicMode() || ctx.isOwner;
         if (isGroup) await moderate(ctx);
 

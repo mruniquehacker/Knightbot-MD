@@ -217,6 +217,24 @@ const FEATURES = [
         }
     },
     {
+        name: 'archive : textes gardés et durée choisie', needs: [],
+        before: async (t) => {
+            await t.ask('.bot garde mes messages 90 jours');
+            await t.receive({ conversation: 'AVANT' }, { chat: GODWIN, id: 'AVANT' });
+        },
+        works: async (t) => {
+            await t.receive({ conversation: 'bonjour' }, { chat: GODWIN, id: t.id() });
+            const from = t.sent.length;
+            await t.ask('.bot qu\'est-ce que tu gardes sur moi ?');
+            return t.said(SELF, /[1-9]\d* messages?, dont/, from);
+        },
+        after: async (t) => {
+            const from = t.sent.length;
+            await t.ask('.bot qu\'est-ce que tu gardes sur moi ?');
+            return t.said(SELF, /[3-9] messages, dont[\s\S]*90 jours/, from);
+        }
+    },
+    {
         name: '.anticall : appels refusés', needs: ['anticall'],
         works: async (t) => {
             const id = t.id();

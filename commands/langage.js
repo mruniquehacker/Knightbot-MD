@@ -17,6 +17,8 @@ const tiktok = require('./tiktok');
 const instagram = require('./instagram');
 const facebook = require('./facebook');
 const helpCommand = require('./help');
+const archive = require('../lib/archive');
+const myData = require('../lib/myData');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 
@@ -51,7 +53,13 @@ function inSelfChat(sock, message) {
 // la discussion avec moi-même a deux adresses (numéro et @lid)
 const chatOf = (sock, message) => (inSelfChat(sock, message) ? 'moi' : message.key.remoteJid);
 
-const say = (ctx, text) => ctx.sock.sendMessage(ctx.message.key.remoteJid, { text });
+// La mémoire du bot : questions, listes et réponses vont toujours dans ma discussion avec moi-même,
+// même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
+const PRIVATE = ['data_show', 'data_erase', 'data_keep'];
+const isPrivate = (intent) => PRIVATE.includes(intent?.action);
+const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
+
+const say = (ctx, text) => (isPrivate(ctx.intent) ? tell(ctx, text) : ctx.sock.sendMessage(ctx.message.key.remoteJid, { text }));
 // Résultat d'un réglage : dans ma discussion avec moi-même, rien chez les autres
 const tell = (ctx, text) => ctx.sock.sendMessage(viewonce.getOwnerJid(ctx.sock), { text });
 
@@ -84,7 +92,7 @@ async function findTargets(ctx, queries, options, done, found = []) {
         const choices = narrowed.length ? narrowed : result.choices;
         if (choices.length === 1) return next(choices[0]);
         repost.clearChoice(); // le prochain « 1 » répond à cette liste-ci
-        pending.set(chatOf(ctx.sock, ctx.message), {
+        pending.set(waitingIn(ctx, ctx.intent), {
             kind: 'choice', message: pack(ctx.message), choices, id, intent: ctx.intent, chosen: ctx.chosen || {}
         });
         const lines = choices.map((c, i) => `${i + 1}. ${discreet(ctx, c.label)}${c.detail || ''}`);
@@ -272,6 +280,26 @@ function setting(ctx, intent) {
     });
 }
 
+// Une action sans retour attend « oui »
+function confirm(ctx, intent, question) {
+    pending.set('moi', { kind: 'confirm', message: pack(ctx.message), intent });
+    return tell(ctx, question);
+}
+
+function keepFor(ctx, intent) {
+    const { days } = intent;
+    if (!archive.CHOICES.includes(days)) return tell(ctx, 'Je peux garder le texte de tes messages 7, 30 ou 90 jours. Par exemple : « .bot garde mes messages 30 jours ».');
+    const lost = days < archive.days() ? archive.countOlder(days) : 0;
+    if (lost && !intent.confirmed) {
+        return confirm(ctx, intent, `⚠️ Garder ${days} jours efface tout de suite, pour toujours, ${myData.plural(lost, 'message')} plus ancien${lost > 1 ? 's' : ''}.
+
+Réponds *oui* pour continuer (5 minutes).`);
+    }
+    archive.setDays(days);
+    return tell(ctx, `✅ Je garde le texte de tes messages ${days} jours. Ceux qui sont plus anciens s'effacent tout seuls.
+Les médias ne changent pas : 3 jours pour les messages, 24 h pour les statuts.`);
+}
+
 // Ce que les commandes existantes ne savent pas faire : on le dit, et on n'exécute rien
 function unsupported(intent) {
     const once = intent.mode === 'once' || intent.mode === 'reply';
@@ -308,6 +336,9 @@ async function execute(ctx, intent) {
         case 'message_deleted':
         case 'calls': return setting(ctx, intent);
         case 'credit': return tell(ctx, credit.setEnabled(ctx.sock, intent.on));
+        case 'data_show': return tell(ctx, myData.describe());
+        case 'data_erase': return intent.confirmed ? tell(ctx, myData.erase()) : confirm(ctx, intent, myData.question());
+        case 'data_keep': return keepFor(ctx, intent);
         case 'menu': return helpCommand({ sock: ctx.sock, chatId: ctx.message.key.remoteJid, message: ctx.message, isOwner: true, args: '' });
         default: return say(ctx, NOT_UNDERSTOOD);
     }
@@ -320,7 +351,7 @@ async function proceed(ctx, intent, sentence) {
     if (!intent.missing) return execute(ctx, intent);
     // « reply » et « single » : il faut retaper la demande, aucune réponse n'est attendue
     if (!['reply', 'single'].includes(intent.missing)) {
-        pending.set(chatOf(ctx.sock, ctx.message), { kind: 'question', message: pack(ctx.message), intent, sentence });
+        pending.set(waitingIn(ctx, intent), { kind: 'question', message: pack(ctx.message), intent, sentence });
     }
     return say(ctx, describe(intent));
 }
@@ -330,11 +361,18 @@ async function takeAnswer(sock, message, text) {
     const chat = chatOf(sock, message);
     const waiting = text && pending.get(chat);
     if (!waiting) return false;
-    const ctx = { sock, message: unpack(waiting.message) };
+    const ctx = { sock, message: unpack(waiting.message), intent: waiting.intent };
 
     if (/^(non|annule[rz]?|stop|rien|laisse( tomber)?)$/i.test(text)) {
         pending.delete(chat);
         await say(ctx, 'D\'accord, je ne fais rien.');
+        return true;
+    }
+
+    if (waiting.kind === 'confirm') {
+        if (!/^oui\W*$/i.test(text)) return false;
+        pending.delete(chat);
+        await execute(ctx, { ...waiting.intent, confirmed: true });
         return true;
     }
 
@@ -390,7 +428,7 @@ async function handleSentence(sock, message) {
         const isReply = !!unwrap(contextOf(message)?.quotedMessage).content;
         const intent = parse(text, { isReply });
         if (intent.action === 'menu' && !text.replace(BOT, '').trim()) return false; // ".bot" seul : le menu habituel
-        await proceed({ sock, message }, intent, text);
+        await proceed({ sock, message, intent }, intent, text);
     } catch (error) {
         console.error('Phrase ".bot" échouée :', error);
         await sock.sendMessage(message.key.remoteJid, { text: '❌ Ça n\'a pas marché. Regarde le terminal du bot.' })

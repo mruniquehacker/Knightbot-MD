@@ -78,12 +78,6 @@ async function handleLinkDetection(sock, chatId, message, userMessage, senderId)
     const antilinkSetting = getAntilinkSetting(chatId);
     if (antilinkSetting === 'off') return;
 
-    console.log(`Antilink Setting for ${chatId}: ${antilinkSetting}`);
-    console.log(`Checking message for links: ${userMessage}`);
-    
-    // Log the full message object to diagnose message structure
-    console.log("Full message object: ", JSON.stringify(message, null, 2));
-
     let shouldDelete = false;
 
     const linkPatterns = {

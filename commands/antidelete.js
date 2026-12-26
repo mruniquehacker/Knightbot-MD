@@ -662,6 +662,10 @@ const statusStore = {
 
 module.exports = {
     statusStore,
+    // pour lib/archive.js
+    describeContent,
+    isOtherVersion: (link) => [...BETTER_VERSIONS, ...OTHER_VERSIONS].includes(link?.type),
+    albumOf: (link) => (link?.type === LINK.MEDIA_ALBUM ? link.parentId : null),
     // pour commands/langage.js
     sendStatus,
     setGeneral,
