@@ -28,7 +28,6 @@ setInterval(() => {
 
 const settings = require('./settings');
 const { isBanned } = require('./lib/isBanned');
-const { isPublic: isPublicMode } = require('./lib/mode');
 const { senderOf } = require('./lib/identity');
 const { reasonOf } = require('./lib/groupMembers');
 const isAccountOwner = require('./lib/isOwner');
@@ -37,13 +36,11 @@ const { Antilink } = require('./lib/antilink');
 const { handleBadwordDetection } = require('./lib/antibadword');
 
 // Modules qui agissent aussi en dehors des commandes
-const { handleTicTacToeMove } = require('./commands/tictactoe');
 const { incrementMessageCount } = require('./commands/topmembers');
 const { handleTagDetection } = require('./commands/antitag');
 const { handleMentionDetection } = require('./commands/mention');
 const { handleJoinEvent } = require('./commands/welcome');
 const { handleLeaveEvent } = require('./commands/goodbye');
-const ownerCommand = require('./commands/owner');
 
 global.packname = settings.packname;
 global.author = settings.author;
@@ -76,21 +73,7 @@ function buildContext(sock, message, senderId, isSenderOwner) {
     };
 }
 
-async function handleButton(sock, message) {
-    const buttonId = message.message.buttonsResponseMessage?.selectedButtonId;
-    const chatId = message.key.remoteJid;
-    if (buttonId === 'owner') {
-        await ownerCommand(sock, chatId);
-        return true;
-    }
-    if (buttonId === 'support') {
-        await sock.sendMessage(chatId, { text: `🔗 *Support*\n\n${settings.groupLink}` }, { quoted: message });
-        return true;
-    }
-    return false;
-}
-
-// La modération : pour tous les membres, bannis compris, quel que soit le mode.
+// La modération : pour tous les membres, bannis compris.
 // Chaque contrôle est à part : une panne de l'un n'arrête pas les autres.
 async function moderate(ctx) {
     const { sock, chatId, message, senderId, userMessage } = ctx;
@@ -152,7 +135,6 @@ async function handleMessage(sock, message) {
 
         const senderId = message.key.participant || message.key.remoteJid;
         const isSenderOwner = await isAccountOwner(senderId, sock, chatId);
-        if (await handleButton(sock, message)) return;
 
         const ctx = buildContext(sock, message, senderId, isSenderOwner);
         const { userMessage, isGroup } = ctx;
@@ -160,23 +142,10 @@ async function handleMessage(sock, message) {
         // le nom de la commande seulement : ce qui suit est du contenu privé
         const typed = commands.find(userMessage);
         if (typed) console.log(`📝 [${account.current().number}] Command used in ${isGroup ? 'group' : 'private'}: .${typed.name}`);
-        const allowed = isPublicMode() || ctx.isOwner;
         if (isGroup) await moderate(ctx);
 
         // Moi, je ne suis jamais banni : mes commandes marchent aussi dans la discussion d'une personne bannie
-        if (!ctx.isOwner && !userMessage.startsWith('.unban') && await isBanned(sock, senderOf(message.key))) {
-            // on ne répond que de temps en temps, pour éviter le spam
-            if (allowed && userMessage.startsWith('.') && Math.random() < 0.1) {
-                await sock.sendMessage(chatId, { text: '❌ You are banned from using the bot. Contact an admin to get unbanned.' });
-            }
-            return;
-        }
-
-        // Coup joué au morpion
-        if (/^[1-9]$/.test(userMessage) || userMessage === 'surrender') {
-            await handleTicTacToeMove(sock, chatId, senderId, userMessage);
-            return;
-        }
+        if (!ctx.isOwner && await isBanned(sock, senderOf(message.key))) return;
 
         if (!message.key.fromMe) {
             try {
@@ -191,7 +160,8 @@ async function handleMessage(sock, message) {
             return;
         }
 
-        if (!allowed) return;
+        // Seul le propriétaire du numéro relié lance des commandes, admin du groupe ou non
+        if (!ctx.isOwner) return;
 
         isCommand = !!commands.find(userMessage);
         await dispatch(ctx);

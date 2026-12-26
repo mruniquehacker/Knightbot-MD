@@ -66,7 +66,6 @@ const TESTS = [
     {
         name: 'admin nommé ou retiré par quelqu\'un : aucune annonce ; .promote et .demote répondent toujours',
         lives: [async (t) => {
-            await t.ask('.mode public');
             const from = t.sent.length;
             for (const action of ['promote', 'demote']) t.emit('group-participants.update', { id: GROUP, participants: [AWA], action, author: GODWIN });
             await t.wait(1000);

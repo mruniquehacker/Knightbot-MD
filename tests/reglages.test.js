@@ -24,7 +24,6 @@ const SETTINGS = {
     'credit': onOff('.credit'),
     'anticall': onOff('.anticall'),
     'mention': onOff('.mention'),
-    'mode': { on: '.mode public', off: '.mode private', chat: SELF },
     'antilink': onOff('.antilink', GROUP),
     'antibadword': onOff('.antibadword', GROUP),
     'antitag': onOff('.antitag', GROUP),
@@ -271,21 +270,15 @@ const FEATURES = [
         }
     },
     {
-        name: '.mode public : les autres peuvent utiliser le bot', needs: ['mode'],
-        works: async (t) => {
-            await t.receive({ conversation: '.ping' }, { chat: AWA });
-            return t.until(() => t.said(AWA, /Pong/));
-        }
-    },
-    {
-        name: '.ban : une personne bannie est ignorée', needs: ['mode'],
+        name: '.ban : une personne bannie est ignorée', needs: ['mention'], later: 61,
         start: (t) => t.ask(tagging('.ban @22890000003', PAUL), GROUP),
         works: async (t) => {
             const from = t.sent.length;
-            await t.receive({ conversation: '.ping' }, inGroup(PAUL));
-            await t.receive({ conversation: '.ping' }, { chat: AWA });
-            await t.until(() => t.said(AWA, /Pong/, from));
-            return t.said(AWA, /Pong/, from) && !t.said(GROUP, /Pong/, from);
+            await t.receive(tagging(`@${A} salut`, SELF), inGroup(PAUL));
+            await t.wait(200);
+            if (t.said(GROUP, /^Hi$/, from)) return false;
+            await t.receive(tagging(`@${A} salut`, SELF), inGroup(AWA));
+            return t.until(() => t.said(GROUP, /^Hi$/, from));
         }
     },
     {
@@ -361,34 +354,12 @@ const FEATURES = [
             await t.did('groupSettingUpdate', (chat, state) => state === 'announcement');
         },
         after: (t) => t.did('groupSettingUpdate', (chat, state) => state === 'not_announcement')
-    },
-    {
-        name: '.ttt : partie de morpion en cours', needs: ['mode'],
-        before: async (t) => {
-            await t.receive({ conversation: '.ttt' }, inGroup(GODWIN));
-            await t.until(() => t.said(GROUP, /Waiting for opponent/));
-            await t.receive({ conversation: '.ttt' }, inGroup(AWA));
-            await t.until(() => t.said(GROUP, /Game Started/));
-        },
-        after: async (t) => {
-            await t.receive({ conversation: '5' }, inGroup(GODWIN));
-            await t.receive({ conversation: '5' }, inGroup(AWA));
-            return t.until(() => t.said(GROUP, /TicTacToe Game|Not your turn/));
-        }
-    },
-    {
-        name: '.hangman : partie de pendu en cours', needs: [],
-        before: (t) => t.ask('.hangman', GROUP),
-        after: async (t) => {
-            await t.mine('.guess a', GROUP);
-            return t.until(() => t.said(GROUP, /guess! /));
-        }
     }
 ];
 
 // Les autres commandes : chacune doit répondre pareil, quels que soient les réglages.
 // Écartées : celles essayées plus haut, et .pair/.unpair (elles parlent au processus principal, absent ici).
-const ELSEWHERE = ['anticall', 'pair', 'unpair', 'vv', 'surrender', 'move'];
+const ELSEWHERE = ['anticall', 'pair', 'unpair', 'vv'];
 const answersOf = async (t) => {
     const names = t.commandNames().filter((name) => !ELSEWHERE.includes(name));
     const chatOf = (i) => `12036399${String(i).padStart(4, '0')}@g.us`; // un groupe par commande : on sait qui répond

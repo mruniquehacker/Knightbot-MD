@@ -69,36 +69,10 @@ const pictureOf = async (sent) => {
     return Buffer.isBuffer(image) && /^image\//.test((await FileType.fromBuffer(image))?.mime || '');
 };
 
-const MONTAGES = ['.heart', '.circle', '.lgbt', '.jail', '.glass', '.comrade', '.passed', '.triggered', '.simp', '.wasted @awa',
-    '.namecard Awa|1 mai|Prof', '.tweet Awa|awa|Bonjour <b> & "tous"', '.ytcomment Awa|Super'];
-const HOSTS = /qu\.ax|telegra|imgur|uguu/;
 const TESTS = {
-    'montages : marchent sans photo de profil, sans Internet': async () => {
+    'sans photo de profil : .groupinfo et .staff envoient une image valable': async () => {
         answers = () => null;
-        for (const text of MONTAGES) if (!await pictureOf(await ask(text, { mention: AWA }))) return text;
-        return true;
-    },
-    'montages : marchent en réponse à une image, sans hébergeur': async () => {
-        answers = () => null;
-        for (const text of MONTAGES) {
-            if (!await pictureOf(await ask(text, { reply: { imageMessage: {} } }))) return text;
-            if (asked.length) return `${text} a contacté ${asked}`;
-        }
-        return true;
-    },
-    'montages : .tonikawa et .stupid collent la photo sur le décor, en réponse aussi': async () => {
-        const decor = await sharp({ create: { width: 900, height: 512, channels: 3, background: '#0f0' } }).png().toBuffer();
-        answers = () => ({ type: 'image/png', body: decor });
-        for (const text of ['.tonikawa', '.stupid il a oublié']) {
-            if (!await pictureOf(await ask(text, { reply: { imageMessage: {} } }))) return text;
-            if (asked.some((url) => HOSTS.test(url))) return `${text} a contacté ${asked}`;
-        }
-        answers = () => null;
-        return /décor/.test(words(await ask('.stupid'))) || 'panne du décor non expliquée';
-    },
-    'sans photo de profil : .groupinfo, .staff et .character envoient une image valable': async () => {
-        answers = () => null;
-        for (const text of ['.groupinfo', '.staff', '.character']) if (!await pictureOf(await ask(text, { mention: AWA }))) return text;
+        for (const text of ['.groupinfo', '.staff']) if (!await pictureOf(await ask(text, { mention: AWA }))) return text;
         return true;
     },
     'sticker : toujours sous 500 Ko, même pour une vidéo très lourde': async () => {
@@ -163,53 +137,6 @@ const TESTS = {
         if (asked.some((url) => /openweather|appid|key=/i.test(url))) return asked.join(' ');
         answers = () => ({ body: {} });
         return /ne trouve pas la ville/.test(words(await ask('.weather Zzzz'))) || 'ville inconnue non dite';
-    },
-    'textes : au moins 50 par liste, sans doublon, et sans Internet': async () => {
-        const { listOf, pick } = require('../lib/textes');
-        for (const name of ['verites', 'actions', 'blagues', 'citations', 'faits', 'culture', 'reponses8', 'compliments']) {
-            const list = listOf(name).map((x) => JSON.stringify(x));
-            if (list.length < 50 || new Set(list).size !== list.length) return `${name} : ${list.length}`;
-            if (new Set(list.map(() => JSON.stringify(pick(name)))).size !== list.length) return `${name} : répétition avant la fin de la liste`;
-        }
-        if (listOf('culture').some((q) => q.pieges.length !== 3 || q.pieges.includes(q.reponse))) return 'question mal écrite';
-        answers = () => null;
-        for (const text of ['.truth', '.dare', '.joke', '.quote', '.fact', '.8ball Vais-je réussir ?', '.compliment @awa']) {
-            const said = words(await ask(text, { mention: AWA }));
-            if (asked.length || said.length < 5 || /undefined|error|sorry/i.test(said)) return `${text} : ${said}`;
-        }
-        return true;
-    },
-    'trivia : bonne et mauvaise réponse, par numéro ou par mot, sans accents': async () => {
-        const file = require('../lib/account').dataPath('trivia.json');
-        const game = () => JSON.parse(fs.readFileSync(file, 'utf8'))[GROUP]; // sur le disque : survit à un redémarrage
-        await ask('.trivia');
-        if (!/attend déjà/.test(words(await ask('.trivia')))) return 'deux questions à la fois';
-        if (!/pas dans la liste/.test(words(await ask('.answer zzz')))) return 'réponse hors liste acceptée';
-        const word = game().answer.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase();
-        if (!/Bravo/.test(words(await ask(`.answer ${word}`)))) return `bon mot refusé : ${word}`;
-        for (let i = 0; i < 60; i++) {
-            await ask('.trivia');
-            const { choices, answer } = game();
-            const right = i % 2 === 0;
-            const wanted = right ? answer : choices.find((x) => x !== answer);
-            const byNumber = !choices.includes(String(choices.indexOf(wanted) + 1));
-            const said = words(await ask(`.answer ${byNumber ? choices.indexOf(wanted) + 1 : wanted}`));
-            if (right !== /Bravo/.test(said)) return `${JSON.stringify(choices)} ${wanted} : ${said}`;
-        }
-        return /Aucune question/.test(words(await ask('.answer 1'))) || 'question pas terminée';
-    },
-    'meme : jamais une image sensible ni un fichier abîmé, et panne dite': async () => {
-        const meme = (url, more) => ({ url, title: 'Titre', nsfw: false, spoiler: false, ...more });
-        const memes = [meme('https://i.redd.it/a.jpg', { nsfw: true }), meme('https://i.redd.it/b.jpg', { spoiler: true }), meme('https://i.redd.it/c.gif'),
-            meme('https://i.redd.it/mort.jpg'), meme('https://i.redd.it/bon.jpg')];
-        answers = (url) => /meme-api/.test(url) ? { body: { memes } } : /bon/.test(url) ? { type: 'image/jpeg', body: picture } : { type: 'text/html', body: '<html>' };
-        for (let i = 0; i < 10; i++) {
-            const sent = await ask('.meme');
-            if (!await pictureOf(sent)) return words(sent) || 'pas une image';
-            if (asked.some((url) => /[abc]\.(jpg|gif)$/.test(url))) return `image sensible demandée : ${asked}`;
-        }
-        answers = () => ({ status: 503, body: 'panne' });
-        return /ne répond pas/.test(words(await ask('.meme'))) || 'panne non dite';
     },
     'tts : voix française par défaut, et panne dite': async () => {
         voices.length = 0;

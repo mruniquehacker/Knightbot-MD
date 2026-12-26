@@ -85,7 +85,7 @@ module.exports.help = [
         "names": [
             "ban"
         ],
-        "text": "Interdit à une personne d’utiliser le bot.",
+        "text": "Le bot ignore cette personne : plus de réponse à ses mentions, plus comptée dans .topmembers.",
         "example": ".ban @nom",
         "tip": "Mentionne la personne ou réponds à son message. En privé : propriétaire seul.",
         "part": "Membres"

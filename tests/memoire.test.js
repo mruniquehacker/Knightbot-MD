@@ -223,7 +223,6 @@ const TESTS = [
     {
         name: 'archive : une phrase d\'un autre que moi ne montre ni n\'efface rien',
         lives: [async (t) => {
-            await t.ask('.mode public');
             await says(t, 'à garder', AWA);
             const from = t.sent.length;
             await t.receive(text('.bot efface toutes mes données'), { chat: AWA });

@@ -17,9 +17,15 @@ const inMenu = (name) => new RegExp(`\\.${name}(?![\\p{L}\\p{N}_-])`, 'u').test(
 
 const REMOVED = ('pies china indonesia japan korea india malaysia thailand loli roseday emojimix emix sora spotify ' +
     'simpcard its-so-stupid face-palm animu clear alive gpt gemini chatbot flirt shayari shayri goodnight lovenight gn ' +
-    'horny lolice gay autostatus areact autoreact autoreaction autoread autotyping pmblocker').split(' ');
+    'horny lolice gay autostatus areact autoreact autoreaction autoread autotyping pmblocker ' +
+    // 26/12/2026, après les essais sur téléphone : code source, effets de texte, montages, anime, jeux, mode
+    'git github repo sc script metallic ice snow impressive matrix light neon devil purple thunder leaves 1917 arena hacker sand blackpink glitch fire ' +
+    'heart circle lgbt tonikawa comrade glass jail passed triggered oogway oogway2 namecard tweet ytcomment ' +
+    'nom poke cry kiss pat hug wink facepalm animuquote ' +
+    'dare 8ball hangman guess ttt tictactoe move surrender trivia answer truth ' +
+    'character compliment insult ship simp stupid itssostupid iss wasted waste fact joke meme quote mode').split(' ');
 const HIDDEN = 'lyrics ss ssweb screenshot removebg rmbg nobg remini enhance upscale url tourl tg stickertelegram tgsticker telesticker news'.split(' ');
-const KEPT = 'stupid itssostupid iss facepalm hug simp nom poke cry kiss pat wink animuquote heart circle lgbt tonikawa jail wasted tag hidetag move surrender ping menu bot'.split(' ');
+const KEPT = 'attp sticker crop take simage imagine flux dalle translate tts weather blur play video tiktok tag hidetag settings anticall mention ping menu bot'.split(' ');
 
 const SELF = '22890000000@s.whatsapp.net';
 let failed = 0;
@@ -35,6 +41,10 @@ check('commandes retirées : absentes du menu', !left(REMOVED, inMenu), left(REM
 check('commandes gardées : toujours là', !left(KEPT, (n) => !loaded.byName.has(n)), left(KEPT, (n) => !loaded.byName.has(n)));
 check('commandes gardées : toujours dans le menu', !left(KEPT, (n) => !inMenu(n)), left(KEPT, (n) => !inMenu(n)));
 check('commandes cachées : absentes du menu', !left(HIDDEN, inMenu), left(HIDDEN, inMenu));
+check('rubriques du menu : plus de jeux, d\'anime, de montages ni d\'effets', !/jeux|anime|montage|effets de texte|entre membres/i.test(menu), menu.match(/.*(jeux|anime|montage|effets de texte|entre membres).*/i)?.[0]);
+const GONE_FILES = ['github', 'textmaker', 'misc', 'anime', 'tictactoe', 'mode'].map((name) => `commands/${name}.js`)
+    .concat('lib/montage.js', 'lib/textes.js', 'lib/textes', 'lib/tictactoe.js', 'lib/mode.js').filter((file) => fs.existsSync(path.join(project, file)));
+check('fichiers des commandes retirées : supprimés, LICENSE gardé', !GONE_FILES.length && fs.existsSync(path.join(project, 'LICENSE')), GONE_FILES.join(' '));
 const described = loaded.help.flatMap((item) => item.names);
 const intercepted = ['sup', 'antidelete', 'statutsup', 'statutsave', 'repost', 'credit'];
 const ghosts = described.filter((n) => !loaded.byName.has(n) && !intercepted.includes(n));

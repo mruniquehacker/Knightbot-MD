@@ -23,6 +23,14 @@ const admin = (t, jid) => { t.world.group.participants.find((p) => p.id === jid)
 const deleted = (t, id) => t.sent.some((s) => s.delete?.id === id);
 const removed = (t, jid) => t.calls.some(([name, , people, action]) => name === 'groupParticipantsUpdate' && action === 'remove' && people.includes(jid));
 const say = async (t, words, from, id = t.id()) => { await t.receive(typeof words === 'string' ? text(words) : words, { ...inGroup(from), id }); return id; };
+// .mention activé : la personne bannie n'a pas de réponse, l'autre en a une
+const ignores = async (t, banned, other) => {
+    await t.receive(tagging(`@${A} salut`, SELF), inGroup(banned));
+    await t.wait(300);
+    if (t.said(GROUP, /^Hi$/)) return 'une personne bannie a eu une réponse';
+    await t.receive(tagging(`@${A} salut`, SELF), inGroup(other));
+    return t.until(() => t.said(GROUP, /^Hi$/));
+};
 const damage = (file) => fs.writeFileSync(file, fs.readFileSync(file, 'utf8').slice(0, 25)); // écriture coupée au milieu
 
 const BUGS = [
@@ -168,17 +176,16 @@ const BUGS = [
         }]
     },
     {
-        name: 'compteur abîmé : rien n\'est écrit à mes contacts, et le mode reste le même',
+        name: 'compteur abîmé : rien n\'est écrit à mes contacts, et mes commandes marchent',
         lives: [async (t) => {
-            await t.ask('.mode public');
             await say(t, 'coucou', PAUL);
-            fs.writeFileSync(t.file('messageCount.json'), '{"isPublic": tr');
+            fs.writeFileSync(t.file('messageCount.json'), '{"1203": tr');
             fs.rmSync(`${t.file('messageCount.json')}.bak`, { force: true });
             await t.receive(text('salut'), { chat: GODWIN });
             await t.wait(300);
             if (t.sent.some((s) => s.to === GODWIN)) return `écrit à Godwin : ${t.sent.find((s) => s.to === GODWIN).text}`;
-            await t.receive(text('.ping'), { chat: GODWIN });
-            return await t.until(() => t.said(GODWIN, /Pong/)) || 'mode public perdu';
+            await t.mine('.ping');
+            return t.until(() => t.said(SELF, /Pong/));
         }]
     },
     {
@@ -194,16 +201,11 @@ const BUGS = [
     {
         name: 'fichier abîmé : les personnes bannies le restent',
         lives: [async (t) => {
-            await t.ask('.mode public');
+            await t.ask('.mention on');
             await t.ask(tagging('.ban @22890000003', PAUL), GROUP);
             damage(t.file('banned.json'));
             return true;
-        }, async (t) => {
-            await t.receive(text('.ping'), { chat: PAUL });
-            await t.receive(text('.ping'), { chat: AWA });
-            await t.until(() => t.said(AWA, /Pong/));
-            return t.said(AWA, /Pong/) && !t.said(PAUL, /Pong/);
-        }]
+        }, async (t) => ignores(t, PAUL, AWA)]
     },
     // --- 14
     {
@@ -242,16 +244,13 @@ const BUGS = [
         name: 'ban : reconnu par son numéro et par son identifiant masqué',
         lives: [async (t) => {
             masked(t);
-            await t.ask('.mode public');
+            await t.ask('.mention on');
             await t.ask(tagging('.ban @903', LIDS[PAUL]), GROUP);
-            await t.receive(text('.ping'), { chat: PAUL });
-            await t.receive(text('.ping'), { chat: AWA });
-            await t.until(() => t.said(AWA, /Pong/));
-            return t.said(AWA, /Pong/) && !t.said(PAUL, /Pong/);
+            return ignores(t, PAUL, AWA);
         }, async (t) => {
             await t.ask(tagging('.unban @22890000003', PAUL), GROUP);
-            await t.receive(text('.ping'), { ...inGroup(LIDS[PAUL]) });
-            return await t.until(() => t.said(GROUP, /Pong/)) || 'débanni à moitié';
+            await t.receive(tagging(`@${A} salut`, SELF), inGroup(LIDS[PAUL]));
+            return await t.until(() => t.said(GROUP, /^Hi$/)) || 'débanni à moitié';
         }]
     },
     {
@@ -391,60 +390,6 @@ const BUGS = [
     },
     // --- Appels et mentions (26/12/2026)
     // --- 16 : rien d'important seulement en mémoire
-    {
-        name: 'morpion : la partie continue après chaque redémarrage, jusqu\'à la victoire',
-        lives: [async (t) => {
-            await t.ask('.mode public');
-            await say(t, '.ttt', GODWIN);
-            await t.until(() => t.said(GROUP, /Waiting for opponent/));
-            return true;
-        }, async (t) => {
-            await say(t, '.ttt', AWA);
-            if (!await t.until(() => t.said(GROUP, /Game Started/))) return 'salle d\'attente perdue';
-            for (const [who, cell] of [[GODWIN, '1'], [AWA, '4'], [GODWIN, '2']]) { await say(t, cell, who); await t.wait(80); }
-            return true;
-        }, async (t) => {
-            await say(t, '2', AWA);
-            if (!await t.until(() => t.said(GROUP, /already taken/))) return 'cases perdues';
-            await say(t, '5', AWA);
-            await t.wait(80);
-            await say(t, '3', GODWIN);
-            if (!await t.until(() => t.said(GROUP, /@22890000001 wins/))) return t.sent.at(-1)?.text;
-            const from = t.sent.length;
-            await say(t, '.ttt', GODWIN);
-            return await t.until(() => t.said(GROUP, /Waiting for opponent/, from)) || 'partie finie mais pas effacée';
-        }, async (t) => {
-            // une salle d'attente ne bloque personne pour toujours
-            await say(t, 'surrender', GODWIN);
-            await t.wait(200);
-            const from = t.sent.length;
-            await say(t, '.ttt', GODWIN);
-            return await t.until(() => t.said(GROUP, /Waiting for opponent/, from)) || 'impossible de quitter la salle d\'attente';
-        }, async (t) => {
-            t.advance(25 * 60);
-            await say(t, '.ttt', GODWIN);
-            return await t.until(() => t.said(GROUP, /Waiting for opponent/)) || 'une partie abandonnée depuis un jour bloque encore';
-        }]
-    },
-    {
-        name: 'pendu : mot, lettres et erreurs gardés après un redémarrage, puis partie effacée à la fin',
-        lives: [async (t) => {
-            await t.ask('.hangman', GROUP);
-            await t.ask('.guess z', GROUP); // dans aucun des mots
-            return true;
-        }, async (t) => {
-            const from = t.sent.length;
-            await t.ask('.guess z', GROUP);
-            if (!t.said(GROUP, /already guessed "z"/, from)) return `lettre oubliée : ${t.sent.at(-1).text}`;
-            await t.ask('.guess q', GROUP);
-            if (!t.said(GROUP, /4 tries left/, from)) return `erreurs oubliées : ${t.sent.at(-1).text}`;
-            for (const letter of 'abcdehijmnoprstvw') await t.ask(`.guess ${letter}`, GROUP);
-            return t.said(GROUP, /Congratulations/, from) || t.said(GROUP, /Game over/, from) || 'partie jamais finie';
-        }, async (t) => {
-            await t.ask('.guess a', GROUP);
-            return t.said(GROUP, /No game in progress/) || 'la partie finie est revenue';
-        }]
-    },
     {
         name: 'questions .bot : chaque sorte de question attend sa réponse après un redémarrage, une seule fois, et 5 minutes au plus',
         lives: [async (t) => {

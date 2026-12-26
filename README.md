@@ -34,7 +34,7 @@ node index.js --add 22890000000 --pairing-code   # liaison par code à 8 caract�
 node index.js                                    # démarre tous les comptes
 ```
 
-Arrête le bot avant `--add`. Un nouveau compte est en mode privé (`.mode public` pour l'ouvrir).
+Arrête le bot avant `--add`. Seul le propriétaire du numéro relié peut lancer des commandes.
 
 Les comptes sont répartis en processus de 25 (`ACCOUNTS_PER_PROCESS`), démarrés à 3 secondes d'intervalle (`START_DELAY_MS`).
 

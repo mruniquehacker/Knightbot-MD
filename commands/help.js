@@ -1,5 +1,5 @@
 // .menu : accueil avec la liste des rubriques, puis le détail d'une rubrique avec des boutons.
-// Seule la personne qui a ouvert un menu peut le faire réagir.
+// Moi seul peux ouvrir un menu et le faire réagir.
 // Secours : ".menu texte" (tout en texte) et ".menu musique" (une rubrique directement).
 const crypto = require('crypto');
 const { getInteractiveResponse } = require('@whiskeysockets/baileys');
@@ -7,7 +7,6 @@ const account = require('../lib/account');
 const jsonFile = require('../lib/jsonFile');
 const settings = require('../settings');
 const menu = require('../lib/menu');
-const { identitiesOf } = require('./viewonce');
 
 const MENU_MS = 7 * 24 * 3600 * 1000;
 const MAX_MENUS = 100;
@@ -19,7 +18,7 @@ function entries() {
 }
 
 // ---------------------------------------------------------------------------
-// Menus ouverts : menus.json du compte (jeton -> qui l'a ouvert)
+// Menus ouverts : menus.json du compte (jeton -> quand, et avec la rubrique Owner ou non)
 // ---------------------------------------------------------------------------
 
 const menusPath = () => account.dataPath('menus.json');
@@ -39,22 +38,10 @@ function saveMenu(token, record) {
     jsonFile.write(menusPath(), Object.fromEntries([...kept, [token, record]]), { backup: false });
 }
 
-// La personne qui écrit : dans un groupe le participant, sinon la discussion
-function authorOf(sock, key) {
-    const isGroup = key.remoteJid.endsWith('@g.us');
-    return identitiesOf(sock, isGroup ? [key.participant, key.participantAlt] : [key.remoteJid, key.remoteJidAlt]);
-}
-
-async function newMenu(sock, message, owner) {
+function newMenu(owner) {
     const token = crypto.randomBytes(8).toString('hex');
-    const me = !!message.key.fromMe;
-    saveMenu(token, { at: Date.now(), me, ids: me ? [] : await authorOf(sock, message.key), owner });
+    saveMenu(token, { at: Date.now(), owner });
     return token;
-}
-
-async function openedBy(sock, message, record) {
-    if (message.key.fromMe || record.me) return !!message.key.fromMe && record.me;
-    return (await authorOf(sock, message.key)).some((id) => record.ids.includes(id));
 }
 
 // ---------------------------------------------------------------------------
@@ -104,12 +91,12 @@ async function helpCommand(c) {
         const names = menu.visibleSections(owner).map((s) => `.menu ${s.id}`).join('\n');
         return sock.sendMessage(chatId, { text: `Rubrique inconnue. Essaie :\n${names}\n.menu texte` }, { quoted: message });
     }
-    const token = await newMenu(sock, message, owner);
+    const token = newMenu(owner);
     if (section) return sendSection(sock, chatId, token, section);
     return sendHome(sock, chatId, token, owner, (message.pushName || '').trim());
 }
 
-// Clic sur une rubrique ou un bouton, quel que soit le mode du bot
+// Clic sur une rubrique ou un bouton
 async function handleClick(sock, message) {
     const response = getInteractiveResponse(message);
     const match = response?.id?.match(/^menu:([0-9a-f]+):(\w+)$/);
@@ -117,7 +104,7 @@ async function handleClick(sock, message) {
     const [, token, target] = match;
     const record = loadMenus()[token];
     // menu d'un autre compte, trop ancien, ou clic d'une autre personne : silence
-    if (!record || !(await openedBy(sock, message, record))) return true;
+    if (!record || !message.key.fromMe) return true;
 
     const chatId = message.key.remoteJid;
     if (target === 'home') await sendHome(sock, chatId, token, record.owner, (message.pushName || '').trim());
@@ -136,6 +123,6 @@ module.exports.commands = [
     { name: 'bot', aliases: ['list'], noArgs: true, run: helpCommand }
 ];
 module.exports.help = [
-    { section: 'outils', part: 'Le bot', names: ['menu'], text: 'Ouvre ce menu.', example: '.menu musique', options: ['.menu : la liste des rubriques', '.menu texte : tout en texte', '.menu <rubrique> : l\'ouvrir directement'], tip: 'Seule la personne qui a ouvert le menu peut utiliser ses boutons.' },
+    { section: 'outils', part: 'Le bot', names: ['menu'], text: 'Ouvre ce menu.', example: '.menu musique', options: ['.menu : la liste des rubriques', '.menu texte : tout en texte', '.menu <rubrique> : l\'ouvrir directement'], tip: 'Toi seul peux utiliser ses boutons.' },
     { section: 'outils', part: 'Le bot', names: ['bot'], text: 'Seul : ouvre le menu. Suivi d\'une phrase : fait ce que tu demandes.', example: '.bot republie le dernier statut de Godwin', options: ['.bot enregistre les statuts de tout le monde sauf Paul', '.bot désactive les vues uniques ici', '.bot joue Tiakola'], tip: 'Les phrases sont réservées au numéro relié au bot.' }
 ];

@@ -92,13 +92,7 @@ async function main({ from = __dirname } = {}) {
     const oldStore = path.join(from, 'baileys_store.json');
     if (fs.existsSync(oldStore)) fs.copyFileSync(oldStore, path.join(dir, 'store.json'));
 
-    // Le mode actuel est conservé : avant, sans réglage, le bot était public
-    const modeFile = path.join(dataDir, 'messageCount.json');
-    let mode = {};
-    try { mode = JSON.parse(fs.readFileSync(modeFile, 'utf8')); } catch (_) { /* absent */ }
-    if (typeof mode.isPublic !== 'boolean') mode.isPublic = true;
     fs.mkdirSync(dataDir, { recursive: true });
-    fs.writeFileSync(modeFile, JSON.stringify(mode, null, 2));
 
     // Média choisi avec .setmention
     try {
@@ -115,7 +109,7 @@ async function main({ from = __dirname } = {}) {
 
     account.prepare(number, { main: true, disabled: null });
     fs.renameSync(part, target);
-    console.log(`✅ Compte ${number} prêt (mode ${mode.isPublic ? 'public' : 'privé'}). Lance : node index.js`);
+    console.log(`✅ Compte ${number} prêt. Lance : node index.js`);
     console.log('session/ et data/ sont intacts : garde-les tant que tu n\'as pas tout vérifié.');
 }
 
