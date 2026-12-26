@@ -7,13 +7,6 @@ const crypto = require('crypto');
 
 const ANIMU_BASE = 'https://api.some-random-api.com/animu';
 
-function normalizeType(input) {
-    const lower = (input || '').toLowerCase();
-    if (lower === 'facepalm' || lower === 'face_palm') return 'face-palm';
-    if (lower === 'quote' || lower === 'animu-quote' || lower === 'animuquote') return 'quote';
-    return lower;
-}
-
 async function sendAnimu(sock, chatId, message, type) {
     const endpoint = `${ANIMU_BASE}/${type}`;
     const res = await axios.get(endpoint);
@@ -115,51 +108,25 @@ async function sendAnimu(sock, chatId, message, type) {
     );
 }
 
-async function animeCommand(sock, chatId, message, args) {
-    const subArg = args && args[0] ? args[0] : '';
-    const sub = normalizeType(subArg);
+// Nom de la commande -> thème du service
+const THEMES = {
+    nom: 'nom', poke: 'poke', cry: 'cry', kiss: 'kiss', pat: 'pat', hug: 'hug', wink: 'wink', facepalm: 'face-palm', animuquote: 'quote'
+};
 
-    const supported = [
-        'nom', 'poke', 'cry', 'kiss', 'pat', 'hug', 'wink', 'face-palm', 'quote'
-    ];
-
+async function animeCommand(sock, chatId, message, name) {
     try {
-        if (!sub) {
-            // Fetch supported types from API for dynamic help
-            try {
-                const res = await axios.get(ANIMU_BASE);
-                const apiTypes = res.data && res.data.types ? res.data.types.map(s => s.replace('/animu/', '')).join(', ') : supported.join(', ');
-                await sock.sendMessage(chatId, { text: `Usage: .animu <type>\nTypes: ${apiTypes}` }, { quoted: message });
-            } catch {
-                await sock.sendMessage(chatId, { text: `Usage: .animu <type>\nTypes: ${supported.join(', ')}` }, { quoted: message });
-            }
-            return;
-        }
-
-        if (!supported.includes(sub)) {
-            await sock.sendMessage(chatId, { text: `❌ Unsupported type: ${sub}. Try one of: ${supported.join(', ')}` }, { quoted: message });
-            return;
-        }
-
-        await sendAnimu(sock, chatId, message, sub);
+        await sendAnimu(sock, chatId, message, THEMES[name]);
     } catch (err) {
-        console.error('Error in animu command:', err);
-        await sock.sendMessage(chatId, { text: '❌ An error occurred while fetching animu.' }, { quoted: message });
+        console.error(`Erreur .${name} :`, err);
+        await sock.sendMessage(chatId, { text: '❌ Le service d’images anime ne répond pas pour le moment. Réessaie plus tard.' }, { quoted: message });
     }
 }
 
 module.exports = { animeCommand };
 
-const ALIASES = ['nom', 'poke', 'cry', 'kiss', 'pat', 'hug', 'wink', 'facepalm', 'face-palm', 'animuquote', 'loli'];
-const TYPE_OF = { facepalm: 'face-palm', animuquote: 'quote' };
-
-module.exports.commands = [
-    { name: 'animu', run: (c) => animeCommand(c.sock, c.chatId, c.message, c.userMessage.split(/\s+/).slice(1)) },
-    ...ALIASES.map((alias) => ({ name: alias, run: (c) => animeCommand(c.sock, c.chatId, c.message, [TYPE_OF[alias] || alias]) }))
-];
+module.exports.commands = Object.keys(THEMES).map((name) => ({ name, run: (c) => animeCommand(c.sock, c.chatId, c.message, name) }));
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    { section: 'outils', part: 'Anime et photos', names: ALIASES, text: 'Sticker ou image d’anime sur le thème choisi.', example: '.hug' },
-    { section: 'outils', part: 'Anime et photos', names: ['animu'], text: 'La même chose, avec le thème en argument.', example: '.animu pat' }
+    { section: 'outils', part: 'Anime', names: Object.keys(THEMES), text: 'Sticker ou citation d’anime sur le thème choisi.', example: '.hug' }
 ];

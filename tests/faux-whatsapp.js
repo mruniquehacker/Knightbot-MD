@@ -115,7 +115,6 @@ function makeSocket(config) {
 const load = Module._load;
 Module._load = function (request, ...rest) {
     const loaded = load.call(this, request, ...rest);
-    if (request === 'node-fetch') return fakeFetch;
     if (request !== '@whiskeysockets/baileys') return loaded;
     return {
         ...loaded, default: makeSocket,
@@ -128,11 +127,5 @@ Module._load = function (request, ...rest) {
         }
     };
 };
-
-// Internet est coupé, sauf l'intelligence artificielle du .chatbot
-async function fakeFetch(url) {
-    if (!/\/ai\/chatbot/.test(String(url))) throw new Error('Internet coupé pour le test');
-    return { ok: true, json: async () => ({ status: true, result: 'Réponse du robot' }) };
-}
 
 module.exports = { world, wait, real };

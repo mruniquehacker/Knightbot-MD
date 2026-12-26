@@ -32,7 +32,7 @@ async function settingsCommand(sock, chatId, message) {
         const pmblocker = readJsonSafe(`${dataDir}/pmblocker.json`, { enabled: false });
         const anticall = readJsonSafe(`${dataDir}/anticall.json`, { enabled: false });
         const userGroupData = readJsonSafe(`${dataDir}/userGroupData.json`, {
-            antilink: {}, antibadword: {}, welcome: {}, goodbye: {}, chatbot: {}, antitag: {}
+            antilink: {}, antibadword: {}, welcome: {}, goodbye: {}, antitag: {}
         });
         const autoReaction = Boolean(userGroupData.autoReaction);
 
@@ -42,7 +42,6 @@ async function settingsCommand(sock, chatId, message) {
         const antibadwordOn = groupId ? Boolean(userGroupData.antibadword && userGroupData.antibadword[groupId]) : false;
         const welcomeOn = groupId ? Boolean(userGroupData.welcome && userGroupData.welcome[groupId]) : false;
         const goodbyeOn = groupId ? Boolean(userGroupData.goodbye && userGroupData.goodbye[groupId]) : false;
-        const chatbotOn = groupId ? Boolean(userGroupData.chatbot && userGroupData.chatbot[groupId]) : false;
         const antitagCfg = groupId ? (userGroupData.antitag && userGroupData.antitag[groupId]) : null;
 
         const lines = [];
@@ -72,7 +71,6 @@ async function settingsCommand(sock, chatId, message) {
             }
             lines.push(`• Welcome: ${welcomeOn ? 'ON' : 'OFF'}`);
             lines.push(`• Goodbye: ${goodbyeOn ? 'ON' : 'OFF'}`);
-            lines.push(`• Chatbot: ${chatbotOn ? 'ON' : 'OFF'}`);
             if (antitagCfg && antitagCfg.enabled) {
                 lines.push(`• Antitag: ON (action: ${antitagCfg.action || 'delete'})`);
             } else {

@@ -44,7 +44,6 @@ const { handleTicTacToeMove } = require('./commands/tictactoe');
 const { incrementMessageCount } = require('./commands/topmembers');
 const { handleTagDetection } = require('./commands/antitag');
 const { handleMentionDetection } = require('./commands/mention');
-const { handleChatbotResponse } = require('./commands/chatbot');
 const { readState: readPmBlockerState } = require('./commands/pmblocker');
 const { handleJoinEvent } = require('./commands/welcome');
 const { handleLeaveEvent } = require('./commands/goodbye');
@@ -118,23 +117,13 @@ async function moderate(ctx) {
     }
 }
 
-// Ce qui s'applique à tous les messages d'un groupe qui ne sont pas une commande
-async function watchGroupMessage(ctx, answerWithChatbot) {
-    const { sock, chatId, message, senderId, userMessage } = ctx;
-    await handleMentionDetection(sock, chatId, message);
-    if (answerWithChatbot) await handleChatbotResponse(sock, chatId, message, userMessage, senderId);
-}
-
 // Exécute la commande tapée. Renvoie false s'il ne faut ni "écrit..." ni réaction.
 async function dispatch(ctx) {
     const found = commands.find(ctx.userMessage);
 
     if (!found) {
-        // commande inconnue : le message reste soumis à la surveillance du groupe
-        if (ctx.isGroup) {
-            if (ctx.userMessage) await handleChatbotResponse(ctx.sock, ctx.chatId, ctx.message, ctx.userMessage, ctx.senderId);
-            await watchGroupMessage(ctx, false);
-        }
+        // commande inconnue : le message peut quand même mentionner le compte
+        if (ctx.isGroup) await handleMentionDetection(ctx.sock, ctx.chatId, ctx.message);
         return true;
     }
 
@@ -226,7 +215,7 @@ async function handleMessage(sock, message) {
 
         if (!userMessage.startsWith('.')) {
             await handleAutotypingForMessage(sock, chatId, userMessage);
-            if (isGroup) await watchGroupMessage(ctx, allowed);
+            if (isGroup) await handleMentionDetection(sock, chatId, message);
             return;
         }
 

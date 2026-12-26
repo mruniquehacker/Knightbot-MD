@@ -70,9 +70,6 @@ async function miscCommand(sock, chatId, message, args) {
                 await simpleAvatarOnly('heart');
                 break;
             
-            case 'horny':
-                await simpleAvatarOnly('horny');
-                break;
             case 'circle':
                 await simpleAvatarOnly('circle');
                 break;
@@ -82,28 +79,9 @@ async function miscCommand(sock, chatId, message, args) {
             case 'lied':
                 await simpleAvatarOnly('lied');
                 break;
-            case 'lolice':
-                await simpleAvatarOnly('lolice');
-                break;
-            case 'simpcard':
-                await simpleAvatarOnly('simpcard');
-                break;
             case 'tonikawa':
                 await simpleAvatarOnly('tonikawa');
                 break;
-
-            case 'its-so-stupid': {
-                const dog = rest.join(' ').trim();
-                if (!dog) {
-                    await sock.sendMessage(chatId, { text: 'Usage: .misc its-so-stupid <text>' }, { quoted: message });
-                    return;
-                }
-                const avatarUrl = await getQuotedOrOwnImageUrl(sock, message);
-                const url = `https://api.some-random-api.com/canvas/misc/its-so-stupid?dog=${encodeURIComponent(dog)}&avatar=${encodeURIComponent(avatarUrl)}`;
-                const response = await axios.get(url, { responseType: 'arraybuffer' });
-                await sock.sendMessage(chatId, { image: Buffer.from(response.data) }, { quoted: message });
-                break;
-            }
 
             case 'namecard': {
                 // .misc namecard username|birthday|description(optional)
@@ -171,7 +149,6 @@ async function miscCommand(sock, chatId, message, args) {
             }
             // Overlay endpoints
             case 'comrade':
-            case 'gay':
             case 'glass':
             case 'jail':
             case 'passed':
@@ -185,7 +162,7 @@ async function miscCommand(sock, chatId, message, args) {
             }
 
             default:
-                await sock.sendMessage(chatId, { text: 'Usage: .misc <heart|horny|circle|lgbt|lesbian|nonbinary|pansexual|transgender|lied|lolice|simpcard|tonikawa|its-so-stupid <text>|namecard u|b|d?|nobitches <text>|oogway <q>|oogway2 <q>|tweet dn|un|c|theme?|youtube-comment un|c>' }, { quoted: message });
+                await sock.sendMessage(chatId, { text: 'Montage inconnu.' }, { quoted: message });
                 break;
         }
     } catch (error) {
@@ -196,8 +173,8 @@ async function miscCommand(sock, chatId, message, args) {
 
 module.exports = { miscCommand, handleHeart };
 
-const AVATAR_STYLES = ['horny', 'circle', 'lgbt', 'lolice', 'simpcard', 'tonikawa', 'its-so-stupid', 'namecard',
-    'oogway', 'oogway2', 'tweet', 'ytcomment', 'comrade', 'gay', 'glass', 'jail', 'passed', 'triggered'];
+const AVATAR_STYLES = ['circle', 'lgbt', 'tonikawa', 'namecard',
+    'oogway', 'oogway2', 'tweet', 'ytcomment', 'comrade', 'glass', 'jail', 'passed', 'triggered'];
 
 module.exports.commands = [
     { name: 'heart', run: (c) => handleHeart(c.sock, c.chatId, c.message) },
@@ -210,8 +187,8 @@ module.exports.commands = [
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    { section: 'outils', part: 'Montages sur une photo', names: ['heart', ...AVATAR_STYLES.filter((s) => !['its-so-stupid', 'namecard', 'oogway', 'oogway2', 'tweet', 'ytcomment'].includes(s))], text: 'Applique l’effet du nom choisi à une photo.', example: '.jail @nom', tip: 'Photo utilisée : l’image à laquelle tu réponds, sinon la photo de profil de la personne mentionnée, sinon la tienne. L’image est envoyée à un service en ligne.' },
-    { section: 'outils', part: 'Montages sur une photo', names: ['its-so-stupid', 'oogway', 'oogway2'], text: 'Montage avec ta phrase.', example: '.oogway La patience est une force' },
+    { section: 'outils', part: 'Montages sur une photo', names: ['heart', ...AVATAR_STYLES.filter((s) => !['namecard', 'oogway', 'oogway2', 'tweet', 'ytcomment'].includes(s))], text: 'Applique l’effet du nom choisi à une photo.', example: '.jail @nom', tip: 'Photo utilisée : l’image à laquelle tu réponds, sinon la photo de profil de la personne mentionnée, sinon la tienne. L’image est envoyée à un service en ligne.' },
+    { section: 'outils', part: 'Montages sur une photo', names: ['oogway', 'oogway2'], text: 'Montage avec ta phrase.', example: '.oogway La patience est une force' },
     { section: 'outils', part: 'Montages sur une photo', names: ['namecard'], text: 'Carte de profil.', example: '.namecard Godwin|12/03|Développeur', options: ['nom|date d’anniversaire|description (facultative)'] },
     { section: 'outils', part: 'Montages sur une photo', names: ['tweet'], text: 'Faux tweet.', example: '.tweet Godwin|godwin|Salut à tous', options: ['nom|pseudo|message|light ou dark (facultatif)'] },
     { section: 'outils', part: 'Montages sur une photo', names: ['ytcomment'], text: 'Faux commentaire YouTube.', example: '.ytcomment Godwin|Super vidéo', options: ['nom|commentaire'] }

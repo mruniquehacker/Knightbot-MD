@@ -205,17 +205,6 @@ const BUGS = [
             return t.said(AWA, /Pong/) && !t.said(PAUL, /Pong/);
         }]
     },
-    // --- 5
-    {
-        name: 'chatbot : ne remet pas les anciens réglages après son attente',
-        lives: [async (t) => {
-            await t.mine('.chatbot on', GROUP);
-            await t.ask('.antilink on', GROUP);
-            await t.until(() => t.said(GROUP, /[Cc]hatbot.*(enabled|activé)/));
-            const data = t.json('userGroupData.json');
-            return !!data.chatbot[GROUP] && !!data.antilink[GROUP] || JSON.stringify(data);
-        }]
-    },
     // --- 6
     {
         name: 'ban : la modération s\'applique aussi à la personne bannie',
@@ -288,11 +277,11 @@ const BUGS = [
         }]
     })),
     {
-        name: 'groupe masqué : je peux régler le chatbot sans être admin',
+        name: 'groupe masqué : je peux régler .welcome sans être admin',
         lives: [async (t) => {
             masked(t, { me: null });
-            await t.receive(text('.chatbot on'), { chat: GROUP, participant: LIDS[SELF], fromMe: true });
-            return t.until(() => !!t.json('userGroupData.json').chatbot[GROUP]);
+            await t.receive(text('.welcome on'), { chat: GROUP, participant: LIDS[SELF], fromMe: true });
+            return t.until(() => !!t.json('userGroupData.json').welcome[GROUP]);
         }]
     },
     // --- 9

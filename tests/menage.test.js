@@ -1,0 +1,41 @@
+// Le ménage du 26/12/2026 : ce qui a été retiré, caché ou gardé.
+//
+//   node tests/menage.test.js
+//
+// Ne lance pas le bot : charge seulement les commandes et le menu.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+process.env.ACCOUNTS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mawulabs-menage-'));
+process.on('exit', () => fs.rmSync(process.env.ACCOUNTS_DIR, { recursive: true, force: true }));
+const project = path.join(__dirname, '..');
+const loaded = require('../lib/commandLoader').loadCommands();
+const { build, renderAll } = require('../lib/menu');
+const menu = renderAll(build(loaded), true);
+const inMenu = (name) => new RegExp(`\\.${name}(?![\\p{L}\\p{N}_-])`, 'u').test(menu);
+
+const REMOVED = ('pies china indonesia japan korea india malaysia thailand loli roseday emojimix emix sora spotify ' +
+    'simpcard its-so-stupid face-palm animu clear alive gpt gemini chatbot flirt shayari shayri goodnight lovenight gn ' +
+    'horny lolice gay').split(' ');
+const KEPT = 'stupid itssostupid iss facepalm hug simp nom poke cry kiss pat wink animuquote heart circle lgbt tonikawa jail wasted tag hidetag move surrender ping menu bot'.split(' ');
+
+let failed = 0;
+const check = (name, ok, detail = '') => {
+    if (!ok) failed++;
+    console.log(`${ok ? 'OK    ' : 'ÉCHEC '} ${name}${ok || !detail ? '' : ` : ${detail}`}`);
+};
+const left = (list, test) => list.filter(test).map((name) => `.${name}`).join(' ');
+
+check('toutes les commandes se chargent', !loaded.errors.length, loaded.errors.join(' / '));
+check('commandes retirées : elles n\'existent plus', !left(REMOVED, (n) => loaded.byName.has(n)), left(REMOVED, (n) => loaded.byName.has(n)));
+check('commandes retirées : absentes du menu', !left(REMOVED, inMenu), left(REMOVED, inMenu));
+check('commandes gardées : toujours là', !left(KEPT, (n) => !loaded.byName.has(n)), left(KEPT, (n) => !loaded.byName.has(n)));
+check('commandes gardées : toujours dans le menu', !left(KEPT, (n) => !inMenu(n)), left(KEPT, (n) => !inMenu(n)));
+const described = loaded.help.flatMap((item) => item.names);
+const intercepted = ['sup', 'antidelete', 'statutsup', 'statutsave', 'repost', 'credit'];
+const ghosts = described.filter((n) => !loaded.byName.has(n) && !intercepted.includes(n));
+check('le menu ne décrit que des commandes qui existent', !ghosts.length, ghosts.join(' '));
+
+console.log(`\n${new Set([...loaded.byName.values()].map((c) => c.name)).size + 5} commandes, ${failed} échec(s)`);
+process.exit(failed ? 1 : 0);

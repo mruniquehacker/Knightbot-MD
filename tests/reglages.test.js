@@ -33,7 +33,6 @@ const SETTINGS = {
     'antilink': onOff('.antilink', GROUP),
     'antibadword': onOff('.antibadword', GROUP),
     'antitag': onOff('.antitag', GROUP),
-    'chatbot': onOff('.chatbot', GROUP),
     'welcome': onOff('.welcome', GROUP),
     'goodbye': onOff('.goodbye', GROUP)
 };
@@ -325,15 +324,6 @@ const FEATURES = [
             const id = t.id();
             await t.receive(tagging('tout le monde', SELF, GODWIN, AWA, PAUL), { ...inGroup(GODWIN), id });
             return t.deletes(id);
-        }
-    },
-    {
-        // .mode private réserve le bot au propriétaire : le chatbot s'y tait aussi, d'où « mode »
-        name: '.chatbot : réponses dans le groupe', needs: ['chatbot', 'mode'],
-        works: async (t) => {
-            const from = t.sent.length;
-            await t.receive(tagging(`@${A} ça va ?`, SELF), inGroup(GODWIN));
-            return t.until(() => t.said(GROUP, /Réponse du robot/, from));
         }
     },
     {
