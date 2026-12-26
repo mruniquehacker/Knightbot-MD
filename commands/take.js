@@ -91,6 +91,7 @@ module.exports.help = [
         "names": [
             "take"
         ],
+        "phrases": ["mets ce sticker à mon nom", "mets ce sticker au nom de Kofi"],
         "text": "Reprend un sticker sous ton propre nom de pack.",
         "example": ".take MawuLabs",
         "tip": "En réponse à un sticker."

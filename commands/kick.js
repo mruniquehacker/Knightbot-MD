@@ -128,6 +128,7 @@ module.exports.help = [
         "names": [
             "kick"
         ],
+        "phrases": ["exclus Paul", "retire Paul du groupe"],
         "text": "Retire une personne du groupe.",
         "example": ".kick @nom",
         "tip": "Mentionne la personne ou réponds à son message.",

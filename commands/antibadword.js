@@ -40,6 +40,7 @@ module.exports.help = [
         "names": [
             "antibadword"
         ],
+        "phrases": ["bloque les gros mots", "exclus ceux qui disent des gros mots", "autorise les gros mots"],
         "text": "Agit quand un membre écrit un gros mot.",
         "example": ".antibadword on",
         "options": [

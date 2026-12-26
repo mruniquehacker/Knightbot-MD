@@ -51,6 +51,7 @@ module.exports.help = [
         "names": [
             "staff"
         ],
+        "phrases": ["qui sont les admins ?"],
         "text": "Liste les administrateurs.",
         "example": ".staff",
         "part": "Informations"

@@ -169,6 +169,7 @@ module.exports.help = [
         "names": [
             "delete"
         ],
+        "phrases": ["supprime ce message", "supprime les 5 derniers messages", "supprime les 3 derniers messages de Paul"],
         "text": "Supprime des messages récents.",
         "example": ".del 5",
         "options": [

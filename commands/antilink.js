@@ -145,6 +145,7 @@ module.exports.help = [
         "names": [
             "antilink"
         ],
+        "phrases": ["bloque les liens", "exclus ceux qui envoient des liens", "autorise les liens"],
         "text": "Agit quand un membre envoie un lien.",
         "example": ".antilink on",
         "options": [

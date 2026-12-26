@@ -136,6 +136,7 @@ module.exports.help = [
         "names": [
             "attp"
         ],
+        "phrases": ["fais un sticker avec le texte Bonjour"],
         "text": "Sticker animé avec ton texte qui clignote.",
         "example": ".attp Bonjour"
     }

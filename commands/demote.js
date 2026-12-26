@@ -119,6 +119,7 @@ module.exports.help = [
         "names": [
             "demote"
         ],
+        "phrases": ["retire Paul des admins"],
         "text": "Retire le rôle d’admin à une personne.",
         "example": ".demote @nom",
         "tip": "Mentionne la personne ou réponds à son message.",

@@ -102,6 +102,7 @@ module.exports.help = [
         "names": [
             "setgname"
         ],
+        "phrases": ["renomme le groupe Famille"],
         "text": "Change le nom du groupe.",
         "example": ".setgname Famille",
         "part": "Réglages du groupe",
@@ -112,6 +113,7 @@ module.exports.help = [
         "names": [
             "setgdesc"
         ],
+        "phrases": ["change la description du groupe : Groupe de la famille"],
         "text": "Change la description du groupe.",
         "example": ".setgdesc Groupe de la famille",
         "part": "Réglages du groupe",
@@ -122,6 +124,7 @@ module.exports.help = [
         "names": [
             "setgpp"
         ],
+        "phrases": ["mets cette photo en photo du groupe"],
         "text": "Change la photo du groupe.",
         "example": ".setgpp",
         "tip": "En réponse à une image ou un sticker.",

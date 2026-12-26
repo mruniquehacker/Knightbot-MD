@@ -181,6 +181,7 @@ module.exports.help = [
         "names": [
             "crop"
         ],
+        "phrases": ["fais un sticker carré"],
         "text": "Fait un sticker recadré en carré.",
         "example": ".crop",
         "tip": "Réponds à une image, une vidéo ou un sticker."

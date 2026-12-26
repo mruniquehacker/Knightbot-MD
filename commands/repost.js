@@ -630,6 +630,7 @@ module.exports.help = [
         "names": [
             "repost"
         ],
+        "phrases": ["republie ce statut", "republie le dernier statut de Godwin", "republie les 2 derniers statuts de Godwin", "supprime le dernier repost"],
         "text": "Republie sur ton statut un statut enregistré par le bot (moins de 24 h).",
         "example": ".repost Godwin 2 derniers",
         "options": [

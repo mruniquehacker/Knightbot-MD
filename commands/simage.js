@@ -65,6 +65,7 @@ module.exports.help = [
         "names": [
             "simage"
         ],
+        "phrases": ["transforme ce sticker en image"],
         "text": "Transforme un sticker en image.",
         "example": ".simage",
         "tip": "En réponse à un sticker."

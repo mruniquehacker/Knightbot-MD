@@ -706,6 +706,7 @@ module.exports.help = [
             "sup",
             "antidelete"
         ],
+        "phrases": ["active les messages supprimés", "récupère les messages supprimés de Awa", "désactive les messages supprimés ici"],
         "text": "Quand quelqu’un supprime un message, tu le reçois dans ta discussion avec toi-même.",
         "example": ".sup off ici",
         "options": [
@@ -725,6 +726,7 @@ module.exports.help = [
         "names": [
             "statutsup"
         ],
+        "phrases": ["active les statuts supprimés", "récupère les statuts supprimés de Godwin", "désactive les statuts supprimés de Godwin"],
         "text": "Quand un statut (ou un statut de groupe) est supprimé, tu le reçois.",
         "example": ".statutsup off Godwin",
         "options": [
@@ -740,6 +742,7 @@ module.exports.help = [
         "names": [
             "statutsave"
         ],
+        "phrases": ["enregistre les statuts de Godwin", "enregistre les statuts de tout le monde sauf Paul", "envoie-moi le dernier statut de Godwin", "n'enregistre plus les statuts de Godwin"],
         "text": "Enregistre chaque statut dès sa publication dans ta discussion avec toi-même. Coupé au départ.",
         "example": ".statutsave on Godwin",
         "options": [

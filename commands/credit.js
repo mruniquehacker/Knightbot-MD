@@ -107,7 +107,7 @@ module.exports.intercept = handleCreditCommand;
 // Description pour .menu (lib/menu.js)
 module.exports.help = [{
     section: 'statuts',
-    names: ['credit'],
+    names: ['credit'], phrases: ['active la mention quand on reposte mes statuts', 'désactive la mention quand on reposte mes statuts'],
     text: 'Ajoute « 🔁 repris chez <ton nom> » quand un autre utilisateur du bot republie un de tes statuts. Coupé au départ.',
     example: '.credit on',
     options: ['.credit on / .credit off', '.credit nom <pseudo> : le nom affiché', '.credit : voir le réglage'],

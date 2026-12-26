@@ -23,6 +23,9 @@ const memoire = require('./memoire');
 const modifies = require('./modifies');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
+const { buildContext, withCommand } = require('../lib/context');
+const { findMember } = require('../lib/identity');
+const { reasonOf } = require('../lib/groupMembers');
 
 const WAIT_MS = 5 * 60 * 1000;
 const MAX_SENT = 30; // statuts envoyés d'un coup, au plus
@@ -38,10 +41,18 @@ const unpack = ({ raw, ...rest }) => ({ ...rest, message: proto.Message.decode(B
 
 const NOT_UNDERSTOOD = 'Je n\'ai pas compris. Par exemple :\n' +
     '.bot republie le dernier statut de Godwin\n' +
-    '.bot enregistre les statuts de tout le monde';
+    '.bot joue Cœur de pirate\n' +
+    '.bot génère une image de coucher de soleil\n\n' +
+    'Toutes les phrases : .menu';
 
 const textOf = (message) => (message.message?.conversation || message.message?.extendedTextMessage?.text || '').trim();
+// une phrase peut aussi être la légende d'une photo ou d'une vidéo
+const captionOf = (message) => (message.message?.imageMessage?.caption || message.message?.videoMessage?.caption || '').trim();
 const contextOf = (message) => message.message?.extendedTextMessage?.contextInfo;
+const quotedTextOf = (message) => {
+    const { content } = unwrap(contextOf(message)?.quotedMessage);
+    return (content?.conversation || content?.extendedTextMessage?.text || content?.imageMessage?.caption || content?.videoMessage?.caption || '').trim();
+};
 const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 
 const bare = (jid) => {
@@ -121,9 +132,63 @@ const queryOf = (target) => {
 // Les actions
 // ---------------------------------------------------------------------------
 
-function play(ctx, query) {
-    return song(ctx.sock, ctx.message.key.remoteJid, ctx.message, query)
+function play(ctx, { query, video: wantsVideo }) {
+    return (wantsVideo ? video : song)(ctx.sock, ctx.message.key.remoteJid, ctx.message, query)
         .then((sent) => sent === true && say(ctx, `✅ Voilà « ${query} ».`));
+}
+
+let commands = null;
+const commandList = () => (commands ||= require('../lib/commandLoader').loadCommands()); // chargé au premier besoin : ce fichier en fait partie
+
+// Mon message, avec la commande à la place de la phrase. La photo, la citation et les mentions restent.
+function asCommand(message, text, people) {
+    const content = message.message || {};
+    const media = ['imageMessage', 'videoMessage'].find((type) => content[type]);
+    if (media) return { ...message, message: { ...content, [media]: { ...content[media], caption: text } } };
+    const contextInfo = { ...content.extendedTextMessage?.contextInfo, ...(people.length ? { mentionedJid: people } : {}) };
+    return { ...message, message: { extendedTextMessage: { ...content.extendedTextMessage, text, contextInfo } } };
+}
+
+// Lance une vraie commande, avec ses vérifications habituelles. Ses réponses citent ma phrase, pas la commande.
+async function launch(ctx, { name, args }, people) {
+    const { runCommand } = require('../lib/commandLoader');
+    const { message } = ctx;
+    const asked = asCommand(message, `.${name}${args ? ` ${args}` : ''}`, people);
+    const sock = Object.create(ctx.sock, {
+        sendMessage: { value: (to, content, options) => ctx.sock.sendMessage(to, content, options?.quoted === asked ? { ...options, quoted: message } : options) }
+    });
+    const context = buildContext(sock, asked, message.key.participant || message.key.remoteJid, true);
+    const found = commandList().find(context.userMessage);
+    if (!found) throw new Error(`commande .${name} introuvable`);
+    try {
+        await runCommand(found.command, withCommand(context, found));
+    } catch (error) {
+        console.error(`Phrase traduite en .${name}, échec :`, error);
+        await say(ctx, `❌ Ça n'a pas marché : ${reasonOf(error)}.`);
+    }
+}
+
+// Une commande dite en phrase. « exclus Paul » : Paul est cherché dans mes contacts, puis dans le groupe.
+function runNamed(ctx, intent) {
+    const chatId = ctx.message.key.remoteJid;
+    const isGroup = chatId.endsWith('@g.us');
+    if (intent.group && !isGroup) return say(ctx, 'Écris cette phrase dans le groupe concerné.');
+    if (intent.people) return launch(ctx, intent, intent.people);
+    return findTargets(ctx, queryOf(intent.target), { peopleOnly: true }, async (targets) => {
+        const members = targets.length && isGroup ? (await ctx.sock.groupMetadata(chatId)).participants || [] : [];
+        const people = [];
+        for (const target of targets) {
+            const member = findMember(members, target.ids);
+            // les autres commandes n'ont de sens que pour un membre ; .ban vaut partout
+            if (isGroup && !member && !['ban', 'unban'].includes(intent.name)) return say(ctx, `❌ ${nameOfTarget(target)} n'est pas dans ce groupe.`);
+            people.push(member?.id || target.ids[0]);
+        }
+        // trouvée par son nom : je montre qui j'ai compris avant d'exclure
+        if (intent.name === 'kick' && people.length) {
+            return confirm(ctx, { ...intent, people }, `Exclure ${targets.map((target) => discreet(ctx, target.label)).join(' et ')} du groupe ?\nRéponds *oui* (5 minutes).`);
+        }
+        return launch(ctx, intent, people);
+    });
 }
 
 async function download(ctx, url) {
@@ -285,8 +350,8 @@ function setting(ctx, intent) {
 
 // Une action sans retour attend « oui »
 function confirm(ctx, intent, question) {
-    pending.set('moi', { kind: 'confirm', message: pack(ctx.message), intent });
-    return tell(ctx, question);
+    pending.set(waitingIn(ctx, intent), { kind: 'confirm', message: pack(ctx.message), intent });
+    return say({ ...ctx, intent }, question);
 }
 
 // Une liste tirée de l'archive : envoyée dans ma discussion, puis en attente de « suite » ou de « le 3 »
@@ -353,7 +418,8 @@ function unsupported(intent) {
 async function execute(ctx, intent) {
     ctx = { ...ctx, intent }; // pour reprendre la demande après une liste (findTargets)
     switch (intent.action) {
-        case 'play': return play(ctx, intent.query);
+        case 'command': return runNamed(ctx, intent);
+        case 'play': return play(ctx, intent);
         case 'download': return download(ctx, intent.url);
         case 'repost': return republish(ctx, intent);
         case 'repost_cancel': return cancelRepost(ctx, intent);
@@ -439,6 +505,10 @@ async function takeAnswer(sock, message, text) {
     if (intent.missing === 'target' && wordsIn(text) <= 8) {
         next = complete(intent, text);
         if (next === intent) return false;
+        if (next.target.type !== 'name' && intent.action === 'command') {
+            await say(ctx, 'Donne le nom d\'une personne.');
+            return true;
+        }
         if (next.target.type === 'all' && !(isPrivate(intent) && !intent.mytho)) {
             await say(ctx, intent.mytho ? 'Donne le nom d\'une seule personne.' : 'Donne le nom d\'un contact : je ne republie pas ceux de tout le monde d\'un coup.');
             return true;
@@ -451,8 +521,10 @@ async function takeAnswer(sock, message, text) {
         if (next.action === 'unknown' || next.missing === 'action') return false;
     } else if (intent.missing === 'topic' && wordsIn(text) <= 8) {
         next = complete(intent, text);
+    } else if (intent.missing === 'words' && wordsIn(text) <= 100) {
+        next = complete(intent, text);
     } else if (intent.missing === 'query' && wordsIn(text) <= 15) {
-        next = { action: 'play', query: text };
+        next = { action: 'play', video: intent.video, query: text };
     }
     if (!next) return false;
 
@@ -464,7 +536,8 @@ async function takeAnswer(sock, message, text) {
 // Renvoie true si le message était pour ".bot". Ne lève jamais d'erreur.
 async function handleSentence(sock, message) {
     if (!message.key.fromMe) return false;
-    const text = textOf(message);
+    const caption = captionOf(message);
+    const text = BOT.test(caption) ? caption : textOf(message);
     try {
         if (!BOT.test(text)) {
             if (text.startsWith('.')) { // une autre commande annule la question en cours
@@ -478,7 +551,7 @@ async function handleSentence(sock, message) {
         if (pending.get(chatOf(sock, message))?.kind === 'list' && await takeAnswer(sock, message, rest)) return true;
         pending.delete(chatOf(sock, message));
         const isReply = !!unwrap(contextOf(message)?.quotedMessage).content;
-        const intent = parse(text, { isReply });
+        const intent = parse(text, { isReply, hasMedia: !!caption, quotedText: quotedTextOf(message) });
         if (intent.action === 'menu' && !text.replace(BOT, '').trim()) return false; // ".bot" seul : le menu habituel
         await proceed({ sock, message, intent }, intent, text);
     } catch (error) {

@@ -47,5 +47,5 @@ module.exports.commands = [
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    { section: 'outils', part: 'IA', names: ['imagine'], text: 'Crée une image à partir d’une description.', example: '.imagine un coucher de soleil sur la mer' }
+    { section: 'outils', part: 'IA', names: ['imagine'], phrases: ['génère une image de coucher de soleil', 'dessine un lion avec une couronne'], text: 'Crée une image à partir d’une description.', example: '.imagine un coucher de soleil sur la mer' }
 ];

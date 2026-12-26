@@ -55,6 +55,7 @@ module.exports.help = [
         "names": [
             "tagall"
         ],
+        "phrases": ["mentionne tout le monde"],
         "text": "Liste et mentionne tous les membres.",
         "example": ".tagall",
         "part": "Mentions",

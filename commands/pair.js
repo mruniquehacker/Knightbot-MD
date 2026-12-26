@@ -72,14 +72,14 @@ module.exports.commands = [
 module.exports.help = [
     {
         section: 'owner',
-        names: ['pair'],
+        names: ['pair'], phrases: ['relie le numéro 22890000000'],
         text: 'Relie le numéro d\'un utilisateur : petit guide, puis le code seul.',
         example: '.pair 22890000000',
         tip: 'Tape-la dans ta discussion avec la personne : elle reçoit directement le guide et le code.'
     },
     {
         section: 'owner',
-        names: ['unpair'],
+        names: ['unpair'], phrases: ['coupe le numéro 22890000000'],
         text: 'Coupe un compte sans le déconnecter du téléphone. Il reste coupé après un redémarrage.',
         example: '.unpair 22890000000'
     }

@@ -66,6 +66,7 @@ module.exports.help = [
         "names": [
             "promote"
         ],
+        "phrases": ["nomme Awa admin"],
         "text": "Nomme une personne administratrice.",
         "example": ".promote @nom",
         "tip": "Mentionne la personne ou réponds à son message.",

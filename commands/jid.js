@@ -18,6 +18,7 @@ module.exports.help = [
         "names": [
             "jid"
         ],
+        "phrases": ["donne l'identifiant de cette discussion"],
         "text": "Affiche l’identifiant technique de la discussion.",
         "example": ".jid",
         "part": "Informations"

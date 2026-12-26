@@ -19,6 +19,7 @@ module.exports.help = [
         "names": [
             "unmute"
         ],
+        "phrases": ["rouvre le groupe"],
         "text": "Rouvre le groupe à tout le monde.",
         "example": ".unmute",
         "part": "Discussion"

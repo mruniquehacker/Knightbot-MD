@@ -84,6 +84,7 @@ module.exports.help = [
         "names": [
             "blur"
         ],
+        "phrases": ["floute cette photo"],
         "text": "Floute une photo.",
         "example": ".blur",
         "tip": "En réponse à une image, ou en légende.",

@@ -38,5 +38,5 @@ module.exports.commands = [
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    { section: 'videos', names: ['facebook'], text: 'Télécharge une vidéo Facebook.', example: '.fb https://www.facebook.com/…' }
+    { section: 'videos', names: ['facebook'], phrases: ['télécharge https://www.facebook.com/…'], text: 'Télécharge une vidéo Facebook.', example: '.fb https://www.facebook.com/…' }
 ];

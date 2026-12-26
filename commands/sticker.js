@@ -211,6 +211,7 @@ module.exports.help = [
         "names": [
             "sticker"
         ],
+        "phrases": ["fais un sticker", "transforme cette vidéo en sticker"],
         "text": "Transforme une photo ou une vidéo en sticker.",
         "example": ".sticker",
         "tip": "Réponds à l’image, ou envoie-la avec .sticker en légende."

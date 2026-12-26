@@ -119,6 +119,7 @@ module.exports.help = [
         "names": [
             "cleartmp"
         ],
+        "phrases": ["vide les fichiers temporaires"],
         "text": "Vide les fichiers temporaires du serveur.",
         "example": ".cleartmp"
     }

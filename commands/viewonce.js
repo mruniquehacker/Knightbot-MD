@@ -662,6 +662,7 @@ module.exports.help = [
         "names": [
             "vv"
         ],
+        "phrases": ["récupère cette vue unique", "active les vues uniques", "désactive les vues uniques de Godwin", "désactive les vues uniques ici"],
         "text": "Les vues uniques reçues arrivent dans ta discussion avec toi-même. En réponse à une vue unique, .vv la renvoie.",
         "example": ".vv",
         "options": [

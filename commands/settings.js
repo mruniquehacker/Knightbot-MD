@@ -89,6 +89,7 @@ module.exports.help = [
         "names": [
             "settings"
         ],
+        "phrases": ["montre mes réglages"],
         "text": "Affiche l’état des réglages.",
         "example": ".settings",
         "who": "owner"

@@ -32,6 +32,7 @@ const { senderOf } = require('./lib/identity');
 const { reasonOf } = require('./lib/groupMembers');
 const isAccountOwner = require('./lib/isOwner');
 const { loadCommands, runCommand } = require('./lib/commandLoader');
+const { buildContext, withCommand } = require('./lib/context');
 const { Antilink } = require('./lib/antilink');
 const { handleBadwordDetection } = require('./lib/antibadword');
 
@@ -46,32 +47,6 @@ global.packname = settings.packname;
 global.author = settings.author;
 
 const commands = loadCommands();
-
-// Tout ce qu'une commande peut utiliser
-function buildContext(sock, message, senderId, isSenderOwner) {
-    const chatId = message.key.remoteJid;
-    const content = message.message;
-    const rawText = (content.conversation?.trim() ||
-        content.extendedTextMessage?.text?.trim() ||
-        content.imageMessage?.caption?.trim() ||
-        content.videoMessage?.caption?.trim() ||
-        '');
-    const userMessage = (rawText || content.buttonsResponseMessage?.selectedButtonId?.trim() || '')
-        .toLowerCase().replace(/\.\s+/g, '.').trim();
-    const contextInfo = content.extendedTextMessage?.contextInfo;
-
-    return {
-        sock, message, chatId, senderId,
-        isGroup: chatId.endsWith('@g.us'),
-        rawText, userMessage,
-        fromMe: !!message.key.fromMe,
-        isOwner: !!(message.key.fromMe || isSenderOwner),
-        isSenderAdmin: false,
-        isBotAdmin: false,
-        quoted: contextInfo?.quotedMessage,
-        mentioned: contextInfo?.mentionedJid || []
-    };
-}
 
 // La modération : pour tous les membres, bannis compris.
 // Chaque contrôle est à part : une panne de l'un n'arrête pas les autres.
@@ -102,15 +77,7 @@ async function dispatch(ctx) {
         return;
     }
 
-    const { command, name, rest } = found;
-    Object.assign(ctx, {
-        command: name,
-        rest,
-        args: rest.trim(),
-        rawArgs: ctx.rawText.replace(/^\.\s*[\p{L}\p{N}_-]+/u, '').trim()
-    });
-
-    await runCommand(command, ctx);
+    await runCommand(found.command, withCommand(ctx, found));
 }
 
 // Seulement les messages reçus en direct ('notify'). Ceux reçus hors ligne ('append') sont enregistrés

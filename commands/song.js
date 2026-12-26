@@ -88,6 +88,7 @@ module.exports.help = [
         "names": [
             "play"
         ],
+        "phrases": ["joue Cœur de pirate", "télécharge la chanson Calm Down"],
         "text": "Cherche une chanson et l’envoie en audio.",
         "example": ".play Tiakola, Cœur de pirate",
         "options": [

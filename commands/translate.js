@@ -1,15 +1,6 @@
 // .translate / .trt <texte> <langue>, ou .trt <langue> en réponse à un message. Sans langue : en français.
 // Une erreur d'un service n'est jamais envoyée comme si c'était la traduction.
-const LANGUAGES = {
-    fr: 'français francais', en: 'anglais', es: 'espagnol', de: 'allemand', it: 'italien', pt: 'portugais', nl: 'néerlandais neerlandais',
-    ru: 'russe', ar: 'arabe', zh: 'chinois', ja: 'japonais', ko: 'coréen coreen', hi: 'hindi', tr: 'turc', pl: 'polonais', sw: 'swahili',
-    ee: 'ewe éwé', yo: 'yoruba', ha: 'haoussa', ln: 'lingala', wo: 'wolof', bm: 'bambara', ig: 'igbo', ak: 'twi', am: 'amharique',
-    uk: 'ukrainien', ro: 'roumain', el: 'grec', he: 'hébreu hebreu', sv: 'suédois suedois', vi: 'vietnamien', th: 'thaï thai', id: 'indonésien', fa: 'persan', la: 'latin', ht: 'créole creole'
-};
-const languageOf = (word) => {
-    const w = String(word || '').toLowerCase();
-    return Object.keys(LANGUAGES).find((code) => code === w || LANGUAGES[code].split(' ').includes(w));
-};
+const { languageOf } = require('../lib/langues');
 
 async function ask(url) {
     const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(15000) });
@@ -73,5 +64,5 @@ module.exports.commands = [{ name: 'translate', aliases: ['trt'], run: translate
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    { section: 'outils', part: 'Utile', names: ['translate'], text: 'Traduit un texte.', example: '.trt Bonjour en', options: ['En réponse à un message : .trt <langue>', '.trt <texte> <langue> : fr, en, es…', 'Sans langue : en français'] }
+    { section: 'outils', part: 'Utile', names: ['translate'], phrases: ['traduis bonjour en anglais', 'traduis ce message'], text: 'Traduit un texte.', example: '.trt Bonjour en', options: ['En réponse à un message : .trt <langue>', '.trt <texte> <langue> : fr, en, es…', 'Sans langue : en français'] }
 ];

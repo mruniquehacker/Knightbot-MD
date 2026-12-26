@@ -207,6 +207,7 @@ module.exports.help = [
         "names": [
             "antitag"
         ],
+        "phrases": ["interdis de mentionner tout le monde", "désactive l'anti-mention"],
         "text": "Agit quand un membre mentionne tout le monde.",
         "example": ".antitag on",
         "options": [

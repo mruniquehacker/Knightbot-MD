@@ -25,5 +25,5 @@ module.exports.commands = [{ name: 'warnings', groupOnly: true, run: warningsCom
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    { section: 'groupes', part: 'Membres', names: ['warnings'], text: 'Affiche les avertissements d’une personne.', example: '.warnings @nom', tip: 'Mentionne la personne ou réponds à son message.' }
+    { section: 'groupes', part: 'Membres', names: ['warnings'], phrases: ['combien d\'avertissements a Paul ?'], text: 'Affiche les avertissements d’une personne.', example: '.warnings @nom', tip: 'Mentionne la personne ou réponds à son message.' }
 ];

@@ -11,6 +11,17 @@ const path = require('path');
 const { A, B, pn, SELF, GROUP, STATUS, GODWIN, AWA, PAUL, LIDS, image, viewOnce, tagging, statusOf, inGroup, live, bench } = require('./banc');
 
 const text = (words) => ({ conversation: words });
+const PICTURE = fs.readFileSync(path.join(__dirname, '../assets/bot_image.jpg'));
+// Remplace yt-dlp : answers.fetchInfo, answers.downloadMedia... (à appeler dans prepare, avant le démarrage du bot)
+const fakeYoutube = (answers = {}) => {
+    const file = path.join(process.cwd(), 'temp-faux-media');
+    fs.writeFileSync(file, 'MEDIA');
+    Object.assign(require(path.join(process.cwd(), 'lib/ytdlp')), {
+        fetchInfo: async () => ({ title: 'Titre', webpage_url: 'https://www.youtube.com/watch?v=1', duration: 100 }),
+        downloadMedia: async () => ({ filePath: file, cleanup: () => { } }),
+        ...answers
+    });
+};
 
 const TESTS = [
     // --- 1. Suppressions -----------------------------------------------------
@@ -33,6 +44,50 @@ const TESTS = [
             if (t.sent.length > from) return `répondu : ${t.sent[from].to} ${t.sent[from].text}`;
             await t.mine('.ping', GROUP);
             return t.until(() => t.said(GROUP, /Pong/));
+        }]
+    },
+    // --- 2. Langage naturel --------------------------------------------------
+    {
+        name: 'phrases : « génère une image » crée l\'image, « joue la vidéo » envoie une vidéo, pas un audio',
+        prepare: () => {
+            fakeYoutube();
+            const real = global.fetch;
+            global.fetch = async (url, ...rest) => (/pollinations/.test(url) ? new Response(PICTURE, { headers: { 'content-type': 'image/jpeg' } }) : real(url, ...rest));
+        },
+        lives: [async (t) => {
+            await t.mine('.bot génère une image de coucher de soleil');
+            if (!await t.until(() => t.sent.some((s) => s.image && /coucher de soleil/.test(s.caption || '')))) return 'pas d\'image';
+            await t.mine('.bot joue moi la vidéo coeur de pirate de tiakola');
+            if (!await t.until(() => t.sent.some((s) => s.video))) return `pas de vidéo : ${t.sent.at(-1).text}`;
+            if (t.sent.some((s) => s.audio)) return 'un audio est parti';
+            await t.mine('.bot joue Cœur de pirate');
+            if (!await t.until(() => t.sent.some((s) => s.audio))) return 'plus d\'audio pour une chanson';
+            // la question posée attend la réponse
+            await t.ask('.bot joue la vidéo');
+            const from = t.sent.length;
+            await t.mine('La nocturne');
+            return await t.until(() => t.sent.slice(from).some((s) => s.video)) || 'la réponse à « Quel titre ? » n\'envoie pas de vidéo';
+        }]
+    },
+    {
+        name: 'phrases : exclure par le nom demande « oui », et ne touche jamais une personne absente du groupe',
+        lives: [async (t) => {
+            await t.knows();
+            t.emit('contacts.upsert', [{ id: PAUL, name: 'Paul' }, { id: pn('22890000077'), name: 'Yao' }]);
+            await t.wait(100);
+            await t.ask('.bot exclus Yao', GROUP);
+            if (!t.said(GROUP, /Yao n'est pas dans ce groupe/)) return t.sent.at(-1).text;
+            await t.ask('.bot exclus Paul'); // dans ma discussion
+            if (!t.said(SELF, /dans le groupe concerné/)) return t.sent.at(-1).text;
+            await t.ask('.bot exclus Paul', GROUP);
+            if (!t.said(GROUP, /Exclure .*Paul/)) return t.sent.at(-1).text;
+            if (/22890000003/.test(t.sent.at(-1).text)) return 'numéro entier montré dans le groupe';
+            const kicked = () => t.calls.filter(([name, , , action]) => name === 'groupParticipantsUpdate' && action === 'remove');
+            if (kicked().length) return 'exclu sans attendre « oui »';
+            return true;
+        }, async (t) => { // la question survit à un redémarrage
+            await t.mine('oui', GROUP);
+            return t.did('groupParticipantsUpdate', (chat, people, action) => action === 'remove' && people.join() === PAUL);
         }]
     }
 ];

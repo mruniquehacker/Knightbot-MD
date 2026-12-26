@@ -48,6 +48,7 @@ module.exports.help = [
         "names": [
             "tagnotadmin"
         ],
+        "phrases": ["mentionne ceux qui ne sont pas admins"],
         "text": "Mentionne les membres qui ne sont pas admins.",
         "example": ".tagnotadmin",
         "part": "Mentions",

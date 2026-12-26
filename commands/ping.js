@@ -57,6 +57,7 @@ module.exports.help = [
         "names": [
             "ping"
         ],
+        "phrases": ["tu es là ?"],
         "text": "Temps de réponse du bot.",
         "example": ".ping",
         "part": "Le bot"

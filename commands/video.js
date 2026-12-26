@@ -81,6 +81,7 @@ module.exports.help = [
         "names": [
             "video"
         ],
+        "phrases": ["joue la vidéo La nocturne de Tiakola", "envoie-moi le clip de Cœur de pirate"],
         "text": "Cherche une vidéo YouTube et l’envoie.",
         "example": ".video Tiakola, Cœur de pirate",
         "options": [

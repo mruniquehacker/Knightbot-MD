@@ -80,6 +80,7 @@ module.exports.help = [
         "names": [
             "instagram"
         ],
+        "phrases": ["télécharge https://www.instagram.com/reel/…"],
         "text": "Télécharge une photo, une vidéo ou un reel Instagram.",
         "example": ".ig https://www.instagram.com/reel/…"
     }

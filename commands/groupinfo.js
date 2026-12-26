@@ -60,6 +60,7 @@ module.exports.help = [
         "names": [
             "groupinfo"
         ],
+        "phrases": ["donne les infos du groupe"],
         "text": "Affiche les informations du groupe.",
         "example": ".groupinfo",
         "part": "Informations"

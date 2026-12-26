@@ -119,6 +119,7 @@ module.exports.help = [
         "names": [
             "mute"
         ],
+        "phrases": ["ferme le groupe", "ferme le groupe pendant 30 minutes"],
         "text": "Ferme le groupe : seuls les admins peuvent écrire.",
         "example": ".mute 30",
         "options": [

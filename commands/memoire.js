@@ -147,19 +147,23 @@ module.exports = { edited, deleted, find, more, content };
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [{
-    section: 'messages', names: ['bot'],
-    text: 'La mémoire du bot : retrouver ce qui a été dit, modifié ou supprimé. Tout arrive dans ta discussion avec toi-même.',
-    example: '.bot montre-moi tout ce que Awa a supprimé cette semaine',
-    options: [
-        '.bot qu\'est-ce que Awa m\'a dit sur le loyer ?',
-        '.bot retrouve le lien que Awa a envoyé hier',
-        '.bot détecteur de mytho sur Awa : samedi',
-        '.bot montre-moi les messages modifiés de Awa',
-        '.bot coupe les messages modifiés ici',
-        '.bot qu\'est-ce que tu gardes sur moi ?',
-        '.bot garde mes messages 7 jours (7, 30 ou 90)',
-        '.bot efface toutes mes données'
+    section: 'messages', names: ['bot'], title: 'La mémoire du bot',
+    phrases: [
+        'montre-moi tout ce que Awa a supprimé cette semaine',
+        'qu\'est-ce que Awa m\'a dit sur le loyer ?',
+        'retrouve le lien que Awa a envoyé hier',
+        'détecteur de mytho sur Awa : samedi',
+        'qu\'est-ce que tu gardes sur moi ?',
+        'garde mes messages 7 jours',
+        'efface toutes mes données'
     ],
+    text: 'La mémoire du bot : retrouver ce qui a été dit, modifié ou supprimé. Tout arrive dans ta discussion avec toi-même.',
+    options: ['Durée possible : 7, 30 ou 90 jours'],
     tip: 'Après une liste : « suite » pour continuer, « le 3 » pour recevoir le numéro 3.',
+    who: 'owner'
+}, {
+    section: 'messages', names: ['bot'], title: 'Messages modifiés',
+    phrases: ['montre-moi les messages modifiés de Awa', 'coupe les messages modifiés ici', 'active les messages modifiés'],
+    text: 'Quand quelqu\'un modifie un message, tu reçois AVANT et APRÈS dans ta discussion avec toi-même. Activé au départ, à part des messages supprimés.',
     who: 'owner'
 }];

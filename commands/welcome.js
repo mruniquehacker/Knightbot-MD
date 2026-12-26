@@ -159,6 +159,7 @@ module.exports.help = [
         "names": [
             "welcome"
         ],
+        "phrases": ["active le message de bienvenue", "change le message de bienvenue : Bienvenue {user} dans {group}", "coupe le message de bienvenue"],
         "text": "Message d’accueil des nouveaux membres.",
         "example": ".welcome set Bienvenue {user} dans {group}",
         "options": [

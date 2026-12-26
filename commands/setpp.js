@@ -83,6 +83,7 @@ module.exports.help = [
         "names": [
             "setpp"
         ],
+        "phrases": ["mets cette photo en photo de profil"],
         "text": "Change la photo de profil du compte.",
         "example": ".setpp",
         "tip": "En réponse à une image."

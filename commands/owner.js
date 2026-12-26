@@ -27,6 +27,7 @@ module.exports.help = [
         "names": [
             "owner"
         ],
+        "phrases": ["qui est ton propriétaire ?"],
         "text": "Envoie le contact du propriétaire du bot.",
         "example": ".owner",
         "part": "Le bot"

@@ -11,7 +11,9 @@ async function speak(text, language) {
     try {
         const file = path.join(dir, 'voix.mp3');
         const voice = new gTTS(text, language);
-        await new Promise((resolve, reject) => voice.save(file, (error) => (error ? reject(new Error(String(error))) : resolve())));
+        // connexion coupée : la bibliothèque ne rappelle jamais
+        const late = new Promise((_, reject) => setTimeout(() => reject(new Error('pas de réponse en 20 s')), 20000).unref());
+        await Promise.race([late, new Promise((resolve, reject) => voice.save(file, (error) => (error ? reject(new Error(String(error))) : resolve())))]);
         const audio = fs.readFileSync(file);
         // Google peut répondre par une page d'erreur au lieu du son
         if (!(audio[0] === 0xFF && (audio[1] & 0xE0) === 0xE0) && audio.toString('latin1', 0, 3) !== 'ID3') throw new Error('réponse sans son');
@@ -40,5 +42,5 @@ module.exports.commands = [{ name: 'tts', run: (c) => ttsCommand(c.sock, c.chatI
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    { section: 'outils', part: 'Utile', names: ['tts'], text: 'Lit un texte à voix haute, en français.', example: '.tts Bonjour à tous', options: ['Autre langue : .tts /en Hello everyone'] }
+    { section: 'outils', part: 'Utile', names: ['tts'], phrases: ['lis à voix haute : bonjour à tous', 'lis ce message'], text: 'Lit un texte à voix haute, en français.', example: '.tts Bonjour à tous', options: ['Autre langue : .tts /en Hello everyone'] }
 ];

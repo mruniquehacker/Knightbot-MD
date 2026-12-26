@@ -98,6 +98,7 @@ module.exports.help = [
         "names": [
             "tag"
         ],
+        "phrases": ["dis à tout le monde que la réunion est à 18h"],
         "text": "Envoie un message qui mentionne tout le monde.",
         "example": ".tag Réunion à 18 h",
         "tip": "Ou en réponse à un message.",

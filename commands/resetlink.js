@@ -43,6 +43,7 @@ module.exports.help = [
         "names": [
             "resetlink"
         ],
+        "phrases": ["change le lien du groupe"],
         "text": "Annule le lien d’invitation et en crée un nouveau.",
         "example": ".resetlink",
         "tip": "Le bot doit être admin.",

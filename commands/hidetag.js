@@ -67,6 +67,7 @@ module.exports.help = [
         "names": [
             "hidetag"
         ],
+        "phrases": ["mentionne tout le monde discrètement : on commence"],
         "text": "Envoie un texte qui notifie tout le monde sans afficher les mentions.",
         "example": ".hidetag Bonjour à tous",
         "part": "Mentions",

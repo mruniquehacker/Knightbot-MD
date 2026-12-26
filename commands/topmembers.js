@@ -61,6 +61,7 @@ module.exports.help = [
         "names": [
             "topmembers"
         ],
+        "phrases": ["qui parle le plus ici ?"],
         "text": "Classement des membres les plus actifs.",
         "example": ".topmembers",
         "part": "Informations"

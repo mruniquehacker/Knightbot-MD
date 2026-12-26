@@ -156,6 +156,7 @@ module.exports.help = [
         "names": [
             "warn"
         ],
+        "phrases": ["avertis Paul"],
         "text": "Donne un avertissement. Au troisième, la personne est retirée.",
         "example": ".warn @nom",
         "tip": "Mentionne la personne ou réponds à son message.",

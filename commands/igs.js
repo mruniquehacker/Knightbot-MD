@@ -46,6 +46,6 @@ module.exports.commands = [
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    { section: 'stickers', names: ['igs'], text: 'Fait un sticker à partir d’une publication Instagram.', example: '.igs https://www.instagram.com/p/…', tip: 'D’une vidéo, seules les premières secondes sont gardées.' },
-    { section: 'stickers', names: ['igsc'], text: 'Pareil, recadré en carré.', example: '.igsc https://www.instagram.com/p/…' }
+    { section: 'stickers', names: ['igs'], phrases: ['fais un sticker avec https://www.instagram.com/p/…'], text: 'Fait un sticker à partir d’une publication Instagram.', example: '.igs https://www.instagram.com/p/…', tip: 'D’une vidéo, seules les premières secondes sont gardées.' },
+    { section: 'stickers', names: ['igsc'], phrases: ['fais un sticker carré avec https://www.instagram.com/p/…'], text: 'Pareil, recadré en carré.', example: '.igsc https://www.instagram.com/p/…' }
 ];

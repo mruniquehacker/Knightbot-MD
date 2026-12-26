@@ -256,6 +256,7 @@ module.exports.help = [
         "names": [
             "setmention"
         ],
+        "phrases": ["réponds avec ça quand on me mentionne"],
         "text": "Choisit ce que le bot envoie quand on te mentionne.",
         "example": ".setmention",
         "tip": "En réponse au texte, sticker, image, vidéo ou audio voulu.",
@@ -266,6 +267,7 @@ module.exports.help = [
         "names": [
             "mention"
         ],
+        "phrases": ["réponds quand on me mentionne", "ne réponds plus quand on me mentionne"],
         "text": "Active ou coupe cette réponse aux mentions. Une réponse par personne et par heure.",
         "example": ".mention on",
         "options": [

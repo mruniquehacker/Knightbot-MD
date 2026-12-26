@@ -41,5 +41,5 @@ module.exports.commands = [{ name: 'weather', run: (c) => weatherCommand(c.sock,
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    { section: 'outils', part: 'Utile', names: ['weather'], text: 'Météo d’une ville.', example: '.weather Lomé', options: ['Deux villes du même nom : .weather Paris, France'] }
+    { section: 'outils', part: 'Utile', names: ['weather'], phrases: ['météo à Lomé', 'quel temps fait-il à Kara ?'], text: 'Météo d’une ville.', example: '.weather Lomé', options: ['Deux villes du même nom : .weather Paris, France'] }
 ];

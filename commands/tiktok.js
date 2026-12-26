@@ -147,6 +147,7 @@ module.exports.help = [
         "names": [
             "tiktok"
         ],
+        "phrases": ["cherche tiakola speed sur tiktok", "télécharge https://vm.tiktok.com/…"],
         "text": "Télécharge une vidéo TikTok.",
         "example": ".tiktok https://vm.tiktok.com/xxxx",
         "options": [

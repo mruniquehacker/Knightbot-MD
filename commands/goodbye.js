@@ -145,6 +145,7 @@ module.exports.help = [
         "names": [
             "goodbye"
         ],
+        "phrases": ["active le message d'au revoir", "change le message d'au revoir : Au revoir {user}", "coupe le message d'au revoir"],
         "text": "Message quand un membre part.",
         "example": ".goodbye set Au revoir {user}",
         "options": [
