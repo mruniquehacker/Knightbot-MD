@@ -9,7 +9,7 @@
 const fs = require('fs');
 const {
     A, SELF, GROUP, GODWIN, AWA, PAUL, LIDS,
-    image, viewOnce, tagging, inGroup, live, bench
+    image, viewOnce, tagging, statusOf, inGroup, live, bench
 } = require('./banc');
 
 const text = (words) => ({ conversation: words });
@@ -390,6 +390,95 @@ const BUGS = [
         }]
     },
     // --- Appels et mentions (26/12/2026)
+    // --- 16 : rien d'important seulement en mémoire
+    {
+        name: 'morpion : la partie continue après chaque redémarrage, jusqu\'à la victoire',
+        lives: [async (t) => {
+            await t.ask('.mode public');
+            await say(t, '.ttt', GODWIN);
+            await t.until(() => t.said(GROUP, /Waiting for opponent/));
+            return true;
+        }, async (t) => {
+            await say(t, '.ttt', AWA);
+            if (!await t.until(() => t.said(GROUP, /Game Started/))) return 'salle d\'attente perdue';
+            for (const [who, cell] of [[GODWIN, '1'], [AWA, '4'], [GODWIN, '2']]) { await say(t, cell, who); await t.wait(80); }
+            return true;
+        }, async (t) => {
+            await say(t, '2', AWA);
+            if (!await t.until(() => t.said(GROUP, /already taken/))) return 'cases perdues';
+            await say(t, '5', AWA);
+            await t.wait(80);
+            await say(t, '3', GODWIN);
+            if (!await t.until(() => t.said(GROUP, /@22890000001 wins/))) return t.sent.at(-1)?.text;
+            const from = t.sent.length;
+            await say(t, '.ttt', GODWIN);
+            return await t.until(() => t.said(GROUP, /Waiting for opponent/, from)) || 'partie finie mais pas effacée';
+        }, async (t) => {
+            // une salle d'attente ne bloque personne pour toujours
+            await say(t, 'surrender', GODWIN);
+            await t.wait(200);
+            const from = t.sent.length;
+            await say(t, '.ttt', GODWIN);
+            return await t.until(() => t.said(GROUP, /Waiting for opponent/, from)) || 'impossible de quitter la salle d\'attente';
+        }, async (t) => {
+            t.advance(25 * 60);
+            await say(t, '.ttt', GODWIN);
+            return await t.until(() => t.said(GROUP, /Waiting for opponent/)) || 'une partie abandonnée depuis un jour bloque encore';
+        }]
+    },
+    {
+        name: 'pendu : mot, lettres et erreurs gardés après un redémarrage, puis partie effacée à la fin',
+        lives: [async (t) => {
+            await t.ask('.hangman', GROUP);
+            await t.ask('.guess z', GROUP); // dans aucun des mots
+            return true;
+        }, async (t) => {
+            const from = t.sent.length;
+            await t.ask('.guess z', GROUP);
+            if (!t.said(GROUP, /already guessed "z"/, from)) return `lettre oubliée : ${t.sent.at(-1).text}`;
+            await t.ask('.guess q', GROUP);
+            if (!t.said(GROUP, /4 tries left/, from)) return `erreurs oubliées : ${t.sent.at(-1).text}`;
+            for (const letter of 'abcdehijmnoprstvw') await t.ask(`.guess ${letter}`, GROUP);
+            return t.said(GROUP, /Congratulations/, from) || t.said(GROUP, /Game over/, from) || 'partie jamais finie';
+        }, async (t) => {
+            await t.ask('.guess a', GROUP);
+            return t.said(GROUP, /No game in progress/) || 'la partie finie est revenue';
+        }]
+    },
+    {
+        name: 'questions .bot : chaque sorte de question attend sa réponse après un redémarrage, une seule fois, et 5 minutes au plus',
+        lives: [async (t) => {
+            await t.knows();
+            t.emit('contacts.upsert', [{ id: PAUL, name: 'Awa Coiffure' }]);
+            await t.wait(1300);
+            for (const [id, jid] of [['G1', GODWIN], ['G2', GODWIN], ['A1', AWA]]) await t.receive(image(id, { caption: `statut ${id}` }), { ...statusOf(jid), id });
+            await t.mine('.bot refuse les appels sauf ceux de Awa'); // deux contacts : une liste
+            await t.until(() => t.said(SELF, /Plusieurs résultats/));
+            await t.mine('.bot envoie-moi les 2 derniers statuts', GROUP); // une question, dans une autre discussion
+            return await t.until(() => t.said(GROUP, /De qui/)) || t.sent.at(-1)?.text;
+        }, async (t) => {
+            await t.mine('Godwin', GROUP);
+            if (!await t.gets(SELF, 'G1') || !await t.gets(SELF, 'G2')) return `question « de qui » perdue : ${t.sent.at(-1)?.text}`;
+            const list = await t.mine('9');
+            if (!await t.until(() => t.said(SELF, /pas dans la liste/))) return 'liste perdue';
+            await t.mine('1');
+            return await t.until(() => t.said(SELF, /Je refuse les appels, sauf ceux de Awa/)) || t.sent.at(-1)?.text;
+        }, async (t) => {
+            const from = t.sent.length;
+            await t.mine('1'); // déjà répondu : ne recommence pas
+            await t.mine('Godwin', GROUP);
+            await t.wait(500);
+            if (t.sent.length !== from) return `refait : ${t.sent.at(-1).text}`;
+            await t.mine('.bot republie les statuts de Godwin');
+            return await t.until(() => t.said(SELF, /Combien/)) || t.sent.at(-1)?.text;
+        }, async (t) => {
+            t.advance(6);
+            const from = t.sent.length;
+            await t.mine('1');
+            await t.wait(600);
+            return t.sent.length === from && !t.calls.some(([name]) => name === 'relayMessage') || 'répond à une question de plus de 5 minutes';
+        }]
+    },
     {
         name: 'mention : coupée au départ ; une seule réponse par personne et par heure, même après un redémarrage',
         lives: [async (t) => {

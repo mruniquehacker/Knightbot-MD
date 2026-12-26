@@ -2,7 +2,9 @@
 // font le travail. Réservé au numéro relié (message envoyé par moi), comme .repost, .sup et .vv.
 // Les questions se posent dans la discussion où la phrase a été écrite ; les résultats des réglages
 // et de la republication arrivent, comme d'habitude, dans la discussion avec moi-même.
-const account = require('../lib/account');
+const { proto } = require('@whiskeysockets/baileys');
+const savedState = require('../lib/savedState');
+const { encode } = require('../lib/messageStore');
 const { parse, complete, describe } = require('../lib/langage');
 const viewonce = require('./viewonce');
 const antidelete = require('./antidelete');
@@ -22,8 +24,13 @@ const WAIT_MS = 5 * 60 * 1000;
 const MAX_SENT = 30; // statuts envoyés d'un coup, au plus
 const BOT = /^\.\s*bot(?![\p{L}\p{N}_-])/iu;
 
-// Par compte : discussion -> question ou liste en attente
-const memory = account.local(() => ({ pending: new Map() }));
+// Discussion -> question ou liste en attente. Sur disque aussi : la réponse marche après un redémarrage.
+const pending = savedState('questions.json', { maxAge: WAIT_MS });
+// le message d'origine, sous une forme qui tient dans un fichier
+const pack = ({ key, message, pushName, messageTimestamp }) => ({
+    key, pushName, messageTimestamp: viewonce.toNumber(messageTimestamp), raw: encode(message)?.toString('base64') || ''
+});
+const unpack = ({ raw, ...rest }) => ({ ...rest, message: proto.Message.decode(Buffer.from(raw, 'base64')) });
 
 const NOT_UNDERSTOOD = 'Je n\'ai pas compris. Par exemple :\n' +
     '.bot republie le dernier statut de Godwin\n' +
@@ -58,11 +65,14 @@ const discreet = (ctx, label) => (inSelfChat(ctx.sock, ctx.message) ? label
 // ---------------------------------------------------------------------------
 
 // Cherche chaque nom l'un après l'autre : le nom entier d'abord, puis ses parties.
-// Plusieurs contacts possibles : liste numérotée, et la suite reprend après la réponse.
+// Plusieurs contacts possibles : liste numérotée. Après la réponse, la demande est reprise du début,
+// avec le choix fait (ctx.chosen).
 async function findTargets(ctx, queries, options, done, found = []) {
     if (!queries.length) return done(found);
     const [query, ...rest] = queries;
-    const next = (target) => findTargets({ ...ctx }, rest, options, done, [...found, { ...target, role: query.role }]);
+    const next = (target) => findTargets(ctx, rest, options, done, [...found, { ...target, role: query.role }]);
+    const id = [query.role, query.kind, query.name].join('|');
+    if (ctx.chosen?.[id]) return next(ctx.chosen[id]);
 
     const result = await viewonce.resolveTarget(ctx.sock, ctx.message, query.name, 'on',
         { command: '.bot', peopleOnly: options.peopleOnly, what: options.what });
@@ -74,9 +84,8 @@ async function findTargets(ctx, queries, options, done, found = []) {
         const choices = narrowed.length ? narrowed : result.choices;
         if (choices.length === 1) return next(choices[0]);
         repost.clearChoice(); // le prochain « 1 » répond à cette liste-ci
-        memory().pending.set(chatOf(ctx.sock, ctx.message), {
-            kind: 'choice', message: ctx.message, at: Date.now(), choices,
-            then: (sock, picked) => { ctx.sock = sock; return next(picked); }
+        pending.set(chatOf(ctx.sock, ctx.message), {
+            kind: 'choice', message: pack(ctx.message), choices, id, intent: ctx.intent, chosen: ctx.chosen || {}
         });
         const lines = choices.map((c, i) => `${i + 1}. ${discreet(ctx, c.label)}${c.detail || ''}`);
         const more = !narrowed.length && result.total > choices.length ? `\n… et ${result.total - choices.length} autres : précise le nom.` : '';
@@ -279,6 +288,7 @@ function unsupported(intent) {
 }
 
 async function execute(ctx, intent) {
+    ctx = { ...ctx, intent }; // pour reprendre la demande après une liste (findTargets)
     switch (intent.action) {
         case 'play': return play(ctx, intent.query);
         case 'download': return download(ctx, intent.url);
@@ -310,22 +320,17 @@ async function proceed(ctx, intent, sentence) {
     if (!intent.missing) return execute(ctx, intent);
     // « reply » et « single » : il faut retaper la demande, aucune réponse n'est attendue
     if (!['reply', 'single'].includes(intent.missing)) {
-        memory().pending.set(chatOf(ctx.sock, ctx.message), { kind: 'question', message: ctx.message, at: Date.now(), intent, sentence });
+        pending.set(chatOf(ctx.sock, ctx.message), { kind: 'question', message: pack(ctx.message), intent, sentence });
     }
     return say(ctx, describe(intent));
 }
 
 // La réponse à une question, si ce message en est une. Sinon il reste un message ordinaire.
 async function takeAnswer(sock, message, text) {
-    const { pending } = memory();
     const chat = chatOf(sock, message);
-    const waiting = pending.get(chat);
-    if (!waiting || !text) return false;
-    if (Date.now() - waiting.at >= WAIT_MS) {
-        pending.delete(chat);
-        return false;
-    }
-    const ctx = { sock, message: waiting.message };
+    const waiting = text && pending.get(chat);
+    if (!waiting) return false;
+    const ctx = { sock, message: unpack(waiting.message) };
 
     if (/^(non|annule[rz]?|stop|rien|laisse( tomber)?)$/i.test(text)) {
         pending.delete(chat);
@@ -339,7 +344,7 @@ async function takeAnswer(sock, message, text) {
         if (!picked) await say(ctx, '❌ Ce numéro n\'est pas dans la liste.');
         else {
             pending.delete(chat); // un second « 1 » ne fait pas la chose deux fois
-            await waiting.then(sock, picked);
+            await execute({ ...ctx, chosen: { ...waiting.chosen, [waiting.id]: picked } }, waiting.intent);
         }
         return true;
     }
@@ -376,12 +381,12 @@ async function handleSentence(sock, message) {
     try {
         if (!BOT.test(text)) {
             if (text.startsWith('.')) { // une autre commande annule la question en cours
-                memory().pending.delete(chatOf(sock, message));
+                pending.delete(chatOf(sock, message));
                 return false;
             }
             return await takeAnswer(sock, message, text);
         }
-        memory().pending.delete(chatOf(sock, message));
+        pending.delete(chatOf(sock, message));
         const isReply = !!unwrap(contextOf(message)?.quotedMessage).content;
         const intent = parse(text, { isReply });
         if (intent.action === 'menu' && !text.replace(BOT, '').trim()) return false; // ".bot" seul : le menu habituel

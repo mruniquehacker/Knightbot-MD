@@ -1,13 +1,16 @@
-const account = require('../lib/account');
+const savedState = require('../lib/savedState');
 const TicTacToe = require('../lib/tictactoe');
 
-// Parties en cours, par compte
-const gamesOf = account.local(() => ({}));
+// Parties en cours : elles survivent à un redémarrage, et s'effacent après un jour sans coup joué
+const games = savedState('morpion.json', {
+    maxAge: 24 * 3600 * 1000,
+    revive: (room) => ({ ...room, game: Object.assign(new TicTacToe(), room.game) })
+});
 
 async function tictactoeCommand(sock, chatId, senderId, text) {
     try {
         // Check if player is already in a game
-        if (Object.values(gamesOf()).find(room => 
+        if (games.values().find(room => 
             room.id.startsWith('tictactoe') && 
             [room.game.playerX, room.game.playerO].includes(senderId)
         )) {
@@ -18,7 +21,7 @@ async function tictactoeCommand(sock, chatId, senderId, text) {
         }
 
         // Look for existing room
-        let room = Object.values(gamesOf()).find(room => 
+        let room = games.values().find(room => 
             room.state === 'WAITING' && 
             (text ? room.name === text : true)
         );
@@ -28,6 +31,7 @@ async function tictactoeCommand(sock, chatId, senderId, text) {
             room.o = chatId;
             room.game.playerO = senderId;
             room.state = 'PLAYING';
+            games.set(room.id, room);
 
             const arr = room.game.render().map(v => ({
                 'X': '❎',
@@ -76,12 +80,12 @@ ${arr.slice(6).join('')}
             };
 
             if (text) room.name = text;
+            games.set(room.id, room);
 
             await sock.sendMessage(chatId, { 
                 text: `⏳ *Waiting for opponent*\nType *.ttt ${text || ''}* to join!`
             });
 
-            gamesOf()[room.id] = room;
         }
 
     } catch (error) {
@@ -95,15 +99,21 @@ ${arr.slice(6).join('')}
 async function handleTicTacToeMove(sock, chatId, senderId, text) {
     try {
         // Find player's game
-        const room = Object.values(gamesOf()).find(room => 
+        const room = games.values().find(room => 
             room.id.startsWith('tictactoe') && 
             [room.game.playerX, room.game.playerO].includes(senderId) && 
             room.state === 'PLAYING'
         );
 
-        if (!room) return;
-
         const isSurrender = /^(surrender|give up)$/i.test(text);
+
+        if (!room && isSurrender) {
+            const waiting = games.values().find((r) => r.state === 'WAITING' && r.game.playerX === senderId);
+            if (!waiting) return;
+            games.delete(waiting.id);
+            await sock.sendMessage(chatId, { text: 'Partie annulée : tu n\'attends plus d\'adversaire.' });
+        }
+        if (!room) return;
         
         if (!isSurrender && !/^[1-9]$/.test(text)) return;
 
@@ -126,6 +136,8 @@ async function handleTicTacToeMove(sock, chatId, senderId, text) {
             });
             return;
         }
+
+        if (!isSurrender) games.set(room.id, room);
 
         let winner = room.game.winner;
         let isTie = room.game.turns === 9;
@@ -155,7 +167,7 @@ async function handleTicTacToeMove(sock, chatId, senderId, text) {
             });
             
             // Delete the game immediately after surrender
-            delete gamesOf()[room.id];
+            games.delete(room.id);
             return;
         }
 
@@ -202,7 +214,7 @@ ${!winner && !isTie ? '• Type a number (1-9) to make your move\n• Type *surr
         }
 
         if (winner || isTie) {
-            delete gamesOf()[room.id];
+            games.delete(room.id);
         }
 
     } catch (error) {

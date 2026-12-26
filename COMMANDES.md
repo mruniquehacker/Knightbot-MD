@@ -14,7 +14,7 @@ Comment c’est testé : le vrai code du bot, avec un faux WhatsApp. Internet é
 
 ## ✅ Marchent (126)
 
-🌐 = dépend d’un service en ligne. 🔧 = réparée ou refaite pendant ce ménage (40).
+🌐 = dépend d’un service en ligne. 🔧 = réparée ou refaite pendant ce ménage (43).
 
 | Thème | Commande | Raison |
 |---|---|---|
@@ -38,8 +38,8 @@ Comment c’est testé : le vrai code du bot, avec un faux WhatsApp. Internet é
 | Jeux et textes | `.truth` `.dare` `.joke` `.quote` `.fact` `.8ball` `.compliment` | 🔧 En français, sans Internet : au moins 50 textes chacune, sans répétition avant la fin de la liste. |
 | Jeux et textes | `.trivia` `.answer` | 🔧 58 questions en français, sans Internet. Réponse par numéro ou par mot. La question en cours survit à un redémarrage. |
 | Jeux et textes | `.meme` | 🌐 🔧 Mèmes en français, sans clé. Ceux signalés « sensibles » sont écartés, mais l’humour noir peut passer. |
-| Jeux et textes | `.ttt` | Partie à deux jouée. Perdue si le bot redémarre (audit, n° 16). |
-| Jeux et textes | `.hangman` `.guess` | Partie jouée. Perdue si le bot redémarre (audit, n° 16). |
+| Jeux et textes | `.ttt` | 🔧 Partie à deux jouée. Survit à un redémarrage ; effacée après un jour sans coup. |
+| Jeux et textes | `.hangman` `.guess` | 🔧 Partie jouée. Survit à un redémarrage. |
 | Jeux et textes | `.insult` `.ship` | Répond bien (`.insult` est encore en anglais). |
 | Jeux et textes | `.move` `.surrender` | Marchent. Doublons gardés : au morpion, un chiffre seul ou « surrender » sans point suffit. |
 | Stickers | `.attp` `.sticker` `.crop` `.take` `.simage` | Sticker ou image valide. |
