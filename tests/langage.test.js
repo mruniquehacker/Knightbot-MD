@@ -79,6 +79,17 @@ const cases = [
     ['.bot récupère le dernier message supprimé de Paul', { action: 'message_deleted', mode: 'once', selection: last(1), target: 'Paul' }],
     ['.bot désactive tout', { action: 'unknown' }],
     ['.bot balance le son de Himra', { action: 'play', query: 'Himra' }],
+    // Mention quand on reposte mes statuts
+    ['.bot active la mention quand on reposte mes statuts', { action: 'credit', on: true }],
+    ['.bot désactive la mention quand on reposte mes statuts', { action: 'credit', on: false }],
+    ['.bot ne mets plus la mention sur mes statuts', { action: 'credit', on: false }],
+    ['.bot enlève le crédit sur mes statuts', { action: 'credit', on: false }],
+    ['.bot supprime la mention quand on republie mes statuts', { action: 'credit', on: false }],
+    ['.bot ajoute la mention quand on republie mes statuts', { action: 'credit', on: true }],
+    ['.bot active la mention quand je reposte Paul', { action: 'unknown' }],
+    ['.bot republie le dernier statut de Crédit Agricole', { action: 'repost', target: 'Crédit Agricole', selection: last(1) }],
+    ['.bot désactive les statuts de Crédit Agricole', { action: 'status_save', on: false, target: 'Crédit Agricole' }],
+    ['.bot joue la mention', { action: 'play', query: 'la mention' }],
     // Musique, liens, reste
     ['.bot joue moi Tiakola cœur de pirate', { action: 'play', query: 'Tiakola cœur de pirate' }],
     ['.bot il faut jouer Tiakola', { action: 'play', query: 'Tiakola' }],

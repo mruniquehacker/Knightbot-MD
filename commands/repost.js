@@ -11,6 +11,7 @@ const { unwrap } = require('../lib/messageContent');
 const appSync = require('../lib/appSync');
 const { getOwnerJid, identitiesOf, resolveTarget, isPhoneJid, digitsOf } = require('./viewonce');
 const { statusStore } = require('./antidelete');
+const credit = require('./credit');
 
 // Par compte : file de publication et liste de contacts en attente d'un numéro
 const memory = account.local(() => ({ queue: Promise.resolve(), choice: null }));
@@ -283,14 +284,16 @@ async function authorName(sock, entry) {
 
 // Un statut neuf, jamais un transfert : le média téléchargé ou le texte, sans rien reprendre du
 // contexte d'origine (contextInfo), qui ferait apparaître « reposté » ou « transféré »
-async function publish(sock, { name, entry }, jids, track) {
-    const caption = entry.text || undefined; // exactement celle d'origine
+// mention : nom à créditer en dernière ligne, si l'auteur l'a demandé (.credit)
+async function publish(sock, { name, entry }, jids, track, mention) {
+    // exactement le texte d'origine, sinon rien
+    const caption = [entry.text, mention && credit.lineFor(mention)].filter(Boolean).join('\n') || undefined;
     const extra = entry.extra || {};
     const background = extra.backgroundArgb || DEFAULT_BACKGROUND;
     const post = (content, options) => postStatus(sock, content, jids, options, track);
 
     if (entry.type === 'text') {
-        return post({ text: entry.text }, {
+        return post({ text: caption }, {
             backgroundColor: background, textArgb: extra.textArgb, ...(extra.font ? { font: extra.font } : {})
         });
     }
@@ -320,6 +323,8 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
         await appSync.ensure(sock); // une seule synchronisation silencieuse s'il manque quelque chose
         let published = 0;
         let author = null;
+        let credited = 0;
+        let creditName = null;
         const failures = [];
         let stopped = false;
         for (const [position, status] of statuses.entries()) {
@@ -338,12 +343,16 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
                 const record = { at: Date.now(), name, keys: [], jids: list.jids };
                 const remember = () => saveHistory([...loadHistory().filter((e) => e.at !== record.at),
                     ...(record.keys.length ? [record] : [])]);
+                // réglage de l'auteur, relu à chaque fois ; un vocal n'a pas de légende
+                const mention = status.test || ['audio', 'voice'].includes(status.entry.type) ? null
+                    : credit.creditFor(await identitiesOf(sock, status.entry.senderIds), status.entry.pushName);
                 await publish(sock, status, list.jids, {
                     sending: (key) => { record.keys.push(key); remember(); },
                     refused: (key) => { record.keys = record.keys.filter((k) => k.id !== key.id); remember(); }
-                });
+                }, mention);
                 console.log(`[repost] confirmé par WhatsApp en ${seconds()} s`);
                 published++;
+                if (mention) { credited++; creditName = mention; }
                 author = name === 'un contact' ? null : name;
             } catch (error) {
                 if (error instanceof Refusal && !published) throw error;
@@ -362,6 +371,7 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
         const lines = [];
         if (published === 1) lines.push(`✅ Statut${of(author)} republié`);
         else if (published) lines.push(`✅ ${published} statuts${of(author)} republiés`);
+        if (credited) lines.push(`Mention ajoutée${credited < published ? ` (${credited} sur ${published})` : ''} : « ${credit.lineFor(creditName)} »`);
         if (failures.length) lines.push(`❌ ${stopped ? 'Publication interrompue' : `${failures.length} non publié(s)`} : ${[...new Set(failures)].join(' ; ')}`);
         return lines.join('\n');
     });

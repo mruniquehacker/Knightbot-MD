@@ -7,6 +7,7 @@ const { parse, complete, describe } = require('../lib/langage');
 const viewonce = require('./viewonce');
 const antidelete = require('./antidelete');
 const repost = require('./repost');
+const credit = require('./credit');
 const song = require('./song');
 const video = require('./video');
 const tiktok = require('./tiktok');
@@ -285,6 +286,7 @@ async function execute(ctx, intent) {
             return setting(ctx, intent);
         case 'status_deleted':
         case 'message_deleted': return setting(ctx, intent);
+        case 'credit': return tell(ctx, credit.setEnabled(ctx.sock, intent.on));
         case 'menu': return helpCommand({ sock: ctx.sock, chatId: ctx.message.key.remoteJid, message: ctx.message, isOwner: true, args: '' });
         default: return say(ctx, NOT_UNDERSTOOD);
     }
