@@ -132,8 +132,8 @@ async function handleClick(sock, message) {
 module.exports = helpCommand;
 module.exports.intercept = handleClick;
 module.exports.commands = [
-    { name: 'menu', aliases: ['help'], typing: true, run: helpCommand },
-    { name: 'bot', aliases: ['list'], noArgs: true, typing: true, run: helpCommand }
+    { name: 'menu', aliases: ['help'], run: helpCommand },
+    { name: 'bot', aliases: ['list'], noArgs: true, run: helpCommand }
 ];
 module.exports.help = [
     { section: 'outils', part: 'Le bot', names: ['menu'], text: 'Ouvre ce menu.', example: '.menu musique', options: ['.menu : la liste des rubriques', '.menu texte : tout en texte', '.menu <rubrique> : l\'ouvrir directement'], tip: 'Seule la personne qui a ouvert le menu peut utiliser ses boutons.' },

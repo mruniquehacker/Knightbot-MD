@@ -8,3 +8,4 @@ Objectif : qu'une fonction n'en casse plus jamais une autre sans prévenir.
 - Rien d'important seulement en mémoire : tout survit à un redémarrage.
 - Chaque bug signalé par l'utilisateur devient d'abord un test qui échoue, puis on corrige.
 - Avant de finir une tâche, dire à l'utilisateur quelles autres fonctions elle touche.
+- Aucune action automatique visible par les autres sans que l'utilisateur l'ait demandée.

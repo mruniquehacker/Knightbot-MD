@@ -107,7 +107,7 @@ function makeSocket(config) {
         resyncAppState: async () => { },
         end: () => { }
     };
-    for (const name of ['readMessages', 'rejectCall', 'updateBlockStatus', 'sendPresenceUpdate', 'presenceSubscribe']) sock[name] = act(name);
+    for (const name of ['readMessages', 'sendReceipt', 'sendReceipts', 'chatModify', 'rejectCall', 'updateBlockStatus', 'sendPresenceUpdate', 'presenceSubscribe']) sock[name] = act(name);
     world.sockets.set(numberOf(me?.id), sock);
     return sock;
 }

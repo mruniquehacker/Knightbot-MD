@@ -17,7 +17,7 @@ const inMenu = (name) => new RegExp(`\\.${name}(?![\\p{L}\\p{N}_-])`, 'u').test(
 
 const REMOVED = ('pies china indonesia japan korea india malaysia thailand loli roseday emojimix emix sora spotify ' +
     'simpcard its-so-stupid face-palm animu clear alive gpt gemini chatbot flirt shayari shayri goodnight lovenight gn ' +
-    'horny lolice gay').split(' ');
+    'horny lolice gay autostatus areact autoreact autoreaction autoread autotyping').split(' ');
 const HIDDEN = 'lyrics ss ssweb screenshot removebg rmbg nobg remini enhance upscale url tourl tg stickertelegram tgsticker telesticker news'.split(' ');
 const KEPT = 'stupid itssostupid iss facepalm hug simp nom poke cry kiss pat wink animuquote heart circle lgbt tonikawa jail wasted tag hidetag move surrender ping menu bot'.split(' ');
 

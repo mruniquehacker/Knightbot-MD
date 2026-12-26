@@ -6,10 +6,8 @@ const USAGE = 'Usage: .mode public/private\n\nExample:\n.mode public - Allow eve
 async function modeCommand(c) {
     const reply = (text) => c.sock.sendMessage(c.chatId, { text }, { quoted: c.message });
     const action = c.userMessage.split(' ')[1];
-    if (action !== 'public' && action !== 'private') {
-        c.skipReaction = true;
+    if (action !== 'public' && action !== 'private')
         return reply(action ? USAGE : `Current bot mode: *${mode.isPublic() ? 'public' : 'private'}*\n\n${USAGE}`);
-    }
 
     try {
         mode.setPublic(action === 'public');

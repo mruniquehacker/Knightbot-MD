@@ -21,11 +21,6 @@ const SETTINGS = {
     'statutsave': onOff('.statutsave'),
     'vv': onOff('.vv'),
     'credit': onOff('.credit'),
-    'autostatus': onOff('.autostatus'),
-    'autostatus react': onOff('.autostatus react'),
-    'autoread': onOff('.autoread'),
-    'autotyping': onOff('.autotyping'),
-    'areact': onOff('.areact'),
     'anticall': onOff('.anticall'),
     'pmblocker': onOff('.pmblocker'),
     'mention': onOff('.mention'),
@@ -223,45 +218,6 @@ const FEATURES = [
         }
     },
     {
-        name: '.autostatus : statuts vus', needs: ['autostatus'],
-        works: async (t) => {
-            const id = t.id();
-            await t.receive({ conversation: 'mon statut' }, { ...statusOf(GODWIN), id });
-            return t.did('readMessages', (keys) => keys.some((key) => key.id === id));
-        }
-    },
-    {
-        name: '.autostatus react : réaction aux statuts', needs: ['autostatus react'],
-        works: async (t) => {
-            const id = t.id();
-            await t.receive({ conversation: 'mon statut' }, { ...statusOf(GODWIN), id });
-            return t.did('relayMessage', (to, message) => message.reactionMessage?.key.id === id);
-        }
-    },
-    {
-        name: '.autoread : messages lus', needs: ['autoread'],
-        works: async (t) => {
-            const id = t.id();
-            await t.receive({ conversation: 'coucou' }, { chat: GODWIN, id });
-            return t.did('readMessages', (keys) => keys.some((key) => key.id === id));
-        }
-    },
-    {
-        name: '.autotyping : « écrit... »', needs: ['autotyping'],
-        works: async (t) => {
-            await t.receive({ conversation: 'coucou' }, { chat: PAUL });
-            return t.did('sendPresenceUpdate', (state, chat) => state === 'composing' && chat === PAUL);
-        }
-    },
-    {
-        name: '.areact : réaction aux commandes', needs: ['areact'],
-        works: async (t) => {
-            const id = t.id();
-            await t.mine('.ping', SELF, id);
-            return t.until(() => t.sent.some((s) => s.react?.key.id === id));
-        }
-    },
-    {
         name: '.anticall : appels refusés', needs: ['anticall'],
         works: async (t) => {
             const id = t.id();
@@ -393,9 +349,8 @@ const FEATURES = [
 ];
 
 // Les autres commandes : chacune doit répondre pareil, quels que soient les réglages.
-// Écartées : celles essayées plus haut, celles qui basculent un réglage quand on les tape seules,
-// et .pair/.unpair (elles parlent au processus principal, absent ici).
-const ELSEWHERE = ['autoread', 'autotyping', 'pair', 'unpair', 'vv', 'surrender', 'move'];
+// Écartées : celles essayées plus haut, et .pair/.unpair (elles parlent au processus principal, absent ici).
+const ELSEWHERE = ['pair', 'unpair', 'vv', 'surrender', 'move'];
 const answersOf = async (t) => {
     const names = t.commandNames().filter((name) => !ELSEWHERE.includes(name));
     const chatOf = (i) => `12036399${String(i).padStart(4, '0')}@g.us`; // un groupe par commande : on sait qui répond

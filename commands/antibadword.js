@@ -27,7 +27,6 @@ module.exports.commands = [{
     run: async (c) => {
         const { isSenderAdmin, isBotAdmin } = await require('../lib/isAdmin')(c.sock, c.chatId, c.senderId);
         if (!isBotAdmin) {
-            c.skipReaction = true;
             return c.sock.sendMessage(c.chatId, { text: '*Bot must be admin to use this feature*' }, { quoted: c.message });
         }
         await antibadwordCommand(c.sock, c.chatId, c.message, c.senderId, isSenderAdmin);

@@ -33,13 +33,10 @@ const { senderOf } = require('./lib/identity');
 const { reasonOf } = require('./lib/groupMembers');
 const isAccountOwner = require('./lib/isOwner');
 const { loadCommands, runCommand } = require('./lib/commandLoader');
-const { addCommandReaction } = require('./lib/reactions');
 const { Antilink } = require('./lib/antilink');
 const { handleBadwordDetection } = require('./lib/antibadword');
 
 // Modules qui agissent aussi en dehors des commandes
-const { handleAutotypingForMessage, showTypingAfterCommand } = require('./commands/autotyping');
-const { handleAutoread } = require('./commands/autoread');
 const { handleTicTacToeMove } = require('./commands/tictactoe');
 const { incrementMessageCount } = require('./commands/topmembers');
 const { handleTagDetection } = require('./commands/antitag');
@@ -49,7 +46,6 @@ const { handleJoinEvent } = require('./commands/welcome');
 const { handleLeaveEvent } = require('./commands/goodbye');
 const { handlePromotionEvent } = require('./commands/promote');
 const { handleDemotionEvent } = require('./commands/demote');
-const { handleStatusUpdate } = require('./commands/autostatus');
 const ownerCommand = require('./commands/owner');
 
 global.packname = settings.packname;
@@ -79,8 +75,7 @@ function buildContext(sock, message, senderId, isSenderOwner) {
         isSenderAdmin: false,
         isBotAdmin: false,
         quoted: contextInfo?.quotedMessage,
-        mentioned: contextInfo?.mentionedJid || [],
-        skipReaction: false
+        mentioned: contextInfo?.mentionedJid || []
     };
 }
 
@@ -117,14 +112,14 @@ async function moderate(ctx) {
     }
 }
 
-// Exécute la commande tapée. Renvoie false s'il ne faut ni "écrit..." ni réaction.
+// Exécute la commande tapée.
 async function dispatch(ctx) {
     const found = commands.find(ctx.userMessage);
 
     if (!found) {
         // commande inconnue : le message peut quand même mentionner le compte
         if (ctx.isGroup) await handleMentionDetection(ctx.sock, ctx.chatId, ctx.message);
-        return true;
+        return;
     }
 
     const { command, name, rest } = found;
@@ -135,10 +130,7 @@ async function dispatch(ctx) {
         rawArgs: ctx.rawText.replace(/^\.\s*[\p{L}\p{N}_-]+/u, '').trim()
     });
 
-    if (!(await runCommand(command, ctx))) return false;
-    if (command.react === false || ctx.skipReaction) return false;
-    if (command.typing) await showTypingAfterCommand(ctx.sock, ctx.chatId);
-    return true;
+    await runCommand(command, ctx);
 }
 
 // Seulement les messages reçus en direct ('notify'). Ceux reçus hors ligne ('append') sont enregistrés
@@ -153,13 +145,10 @@ async function handleMessage(sock, message) {
     const chatId = message.key?.remoteJid;
     let isCommand = false; // une erreur n'est dite qu'à celui qui a tapé une vraie commande
     try {
-        await handleAutoread(sock, message);
-
         // Suppressions : traitées par commands/antidelete.js (appelé par lib/connection.js)
         if (message.message.protocolMessage?.type === 0) return;
 
-        // Modules qui prennent la main avant tout le reste (.sup, .repost...) :
-        // ni réaction ni "écrit..." dans la discussion
+        // Modules qui prennent la main avant tout le reste (.sup, .repost...)
         for (const intercept of commands.intercepts) {
             if (await intercept(sock, message)) return;
         }
@@ -214,7 +203,6 @@ async function handleMessage(sock, message) {
         }
 
         if (!userMessage.startsWith('.')) {
-            await handleAutotypingForMessage(sock, chatId, userMessage);
             if (isGroup) await handleMentionDetection(sock, chatId, message);
             return;
         }
@@ -222,7 +210,7 @@ async function handleMessage(sock, message) {
         if (!allowed) return;
 
         isCommand = !!commands.find(userMessage);
-        if (await dispatch(ctx)) await addCommandReaction(sock, message);
+        await dispatch(ctx);
     } catch (error) {
         console.error('❌ Erreur sur un message :', error);
         if (isCommand) await sock.sendMessage(chatId, { text: `❌ La commande n'a pas marché : ${reasonOf(error)}.` });
@@ -251,6 +239,5 @@ async function handleGroupParticipantUpdate(sock, update) {
 
 module.exports = {
     handleMessages,
-    handleGroupParticipantUpdate,
-    handleStatus: (sock, status) => handleStatusUpdate(sock, status)
+    handleGroupParticipantUpdate
 };

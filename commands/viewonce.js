@@ -652,10 +652,7 @@ Object.assign(module.exports, {
 
 module.exports.commands = [{
     name: 'vv',
-    run: async (c) => {
-        if (c.userMessage !== '.vv') c.skipReaction = true; // réglages : rien dans la discussion visée
-        await viewonceCommand(c.sock, c.chatId, c.message, c.userMessage);
-    }
+    run: (c) => viewonceCommand(c.sock, c.chatId, c.message, c.userMessage)
 }];
 
 // Description pour .menu (lib/menu.js)

@@ -171,7 +171,7 @@ async function stickercropCommand(sock, chatId, message) {
 module.exports = stickercropCommand;
 
 module.exports.commands = [
-    { name: 'crop', noArgs: true, typing: true, run: (c) => stickercropCommand(c.sock, c.chatId, c.message) }
+    { name: 'crop', noArgs: true, run: (c) => stickercropCommand(c.sock, c.chatId, c.message) }
 ];
 
 // Description pour .menu (lib/menu.js)

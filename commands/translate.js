@@ -69,7 +69,7 @@ async function translateCommand(c) {
 
 module.exports = { translate };
 
-module.exports.commands = [{ name: 'translate', aliases: ['trt'], react: false, run: translateCommand }];
+module.exports.commands = [{ name: 'translate', aliases: ['trt'], run: translateCommand }];
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
