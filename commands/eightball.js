@@ -1,39 +1,14 @@
-const eightBallResponses = [
-    "Yes, definitely!",
-    "No way!",
-    "Ask again later.",
-    "It is certain.",
-    "Very doubtful.",
-    "Without a doubt.",
-    "My reply is no.",
-    "Signs point to yes."
-];
+// .8ball <question> : réponse au hasard.
+const { pick } = require('../lib/textes');
 
-async function eightBallCommand(sock, chatId, question) {
-    if (!question) {
-        await sock.sendMessage(chatId, { text: 'Please ask a question!' });
-        return;
-    }
-
-    const randomResponse = eightBallResponses[Math.floor(Math.random() * eightBallResponses.length)];
-    await sock.sendMessage(chatId, { text: `🎱 ${randomResponse}` });
-}
-
-module.exports = { eightBallCommand };
-
-module.exports.commands = [
-    { name: '8ball', run: (c) => eightBallCommand(c.sock, c.chatId, c.args) }
-];
+module.exports.commands = [{
+    name: '8ball',
+    run: (c) => c.sock.sendMessage(c.chatId, {
+        text: c.args ? `🎱 ${pick('reponses8')}` : 'Pose une question. Exemple : .8ball Est-ce que je vais réussir ?'
+    }, { quoted: c.message })
+}];
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    {
-        "section": "jeux",
-        "names": [
-            "8ball"
-        ],
-        "text": "Réponse au hasard à ta question.",
-        "example": ".8ball Est-ce que je vais réussir ?",
-        "part": "Jeux"
-    }
+    { section: 'jeux', part: 'Jeux', names: ['8ball'], text: 'Réponse au hasard à ta question.', example: '.8ball Est-ce que je vais réussir ?' }
 ];

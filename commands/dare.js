@@ -1,40 +1,12 @@
-const fetch = require('node-fetch');
+// .dare : un défi « action » au hasard.
+const { pick } = require('../lib/textes');
 
-async function dareCommand(sock, chatId, message) {
-    try {
-        const shizokeys = 'shizo';
-        const res = await fetch(`https://shizoapi.onrender.com/api/texts/dare?apikey=${shizokeys}`);
-        
-        if (!res.ok) {
-            throw await res.text();
-        }
-        
-        const json = await res.json();
-        const dareMessage = json.result;
-
-        // Send the dare message
-        await sock.sendMessage(chatId, { text: dareMessage }, { quoted: message });
-    } catch (error) {
-        console.error('Error in dare command:', error);
-        await sock.sendMessage(chatId, { text: '❌ Failed to get dare. Please try again later!' }, { quoted: message });
-    }
-}
-
-module.exports = { dareCommand };
-
-module.exports.commands = [
-    { name: 'dare', noArgs: true, run: (c) => dareCommand(c.sock, c.chatId, c.message) }
-];
+module.exports.commands = [{
+    name: 'dare', noArgs: true,
+    run: (c) => c.sock.sendMessage(c.chatId, { text: `🔥 ${pick('actions')}` }, { quoted: c.message })
+}];
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    {
-        "section": "jeux",
-        "names": [
-            "dare"
-        ],
-        "text": "Un défi « action ».",
-        "example": ".dare",
-        "part": "Jeux"
-    }
+    { section: 'jeux', part: 'Jeux', names: ['dare'], text: 'Un défi « action ».', example: '.dare' }
 ];

@@ -1,81 +1,44 @@
+// .trivia : question de culture générale. .answer <numéro ou réponse> : y répondre.
+// Les questions en cours sont gardées dans data/trivia.json : elles survivent à un redémarrage.
 const account = require('../lib/account');
-const axios = require('axios');
+const jsonFile = require('../lib/jsonFile');
+const { pick } = require('../lib/textes');
 
-const gamesOf = account.local(() => ({})); // parties en cours, par compte
+const file = () => account.dataPath('trivia.json');
+const plain = (text) => String(text).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const show = ({ question, choices }) => `🧠 ${question}\n\n${choices.map((choice, i) => `${i + 1}. ${choice}`).join('\n')}\n\nRéponds avec .answer et le numéro.`;
 
-async function startTrivia(sock, chatId) {
-    if (gamesOf()[chatId]) {
-        sock.sendMessage(chatId, { text: 'A trivia game is already in progress!' });
-        return;
-    }
-
-    try {
-        const response = await axios.get('https://opentdb.com/api.php?amount=1&type=multiple');
-        const questionData = response.data.results[0];
-
-        gamesOf()[chatId] = {
-            question: questionData.question,
-            correctAnswer: questionData.correct_answer,
-            options: [...questionData.incorrect_answers, questionData.correct_answer].sort(),
-        };
-
-        sock.sendMessage(chatId, {
-            text: `Trivia Time!\n\nQuestion: ${gamesOf()[chatId].question}\nOptions:\n${gamesOf()[chatId].options.join('\n')}`
-        });
-    } catch (error) {
-        sock.sendMessage(chatId, { text: 'Error fetching trivia question. Try again later.' });
-    }
+function trivia(c) {
+    const say = (text) => c.sock.sendMessage(c.chatId, { text }, { quoted: c.message });
+    const current = jsonFile.read(file(), {})[c.chatId];
+    if (current) return say(`Une question attend déjà sa réponse :\n\n${show(current)}`);
+    const { question, reponse, pieges } = pick('culture');
+    const choices = [...pieges];
+    choices.splice(Math.floor(Math.random() * 4), 0, reponse);
+    const game = { question, answer: reponse, choices };
+    jsonFile.update(file(), {}, (games) => { games[c.chatId] = game; });
+    return say(show(game));
 }
 
-function answerTrivia(sock, chatId, answer) {
-    if (!gamesOf()[chatId]) {
-        sock.sendMessage(chatId, { text: 'No trivia game is in progress.' });
-        return;
-    }
-
-    const game = gamesOf()[chatId];
-
-    if (answer.toLowerCase() === game.correctAnswer.toLowerCase()) {
-        sock.sendMessage(chatId, { text: `Correct! The answer is ${game.correctAnswer}` });
-    } else {
-        sock.sendMessage(chatId, { text: `Wrong! The correct answer was ${game.correctAnswer}` });
-    }
-
-    delete gamesOf()[chatId];
+function answer(c) {
+    const say = (text) => c.sock.sendMessage(c.chatId, { text }, { quoted: c.message });
+    const game = jsonFile.read(file(), {})[c.chatId];
+    if (!game) return say('Aucune question en cours. Écris .trivia pour en avoir une.');
+    if (!c.args) return say(`Donne ta réponse. Exemple : .answer 2\n\n${show(game)}`);
+    // le texte d'une réponse passe avant son numéro : « .answer 8 » peut être une réponse, pas la 8e
+    const choice = game.choices.find((x) => plain(x) === plain(c.args)) || (/^[1-4]$/.test(c.args) && game.choices[c.args - 1]);
+    if (!choice) return say(`Cette réponse n’est pas dans la liste.\n\n${show(game)}`);
+    jsonFile.update(file(), {}, (games) => { delete games[c.chatId]; });
+    return say(choice === game.answer ? `✅ Bravo ! La réponse est bien : ${game.answer}.` : `❌ Raté. La bonne réponse était : ${game.answer}.`);
 }
-
-module.exports = { startTrivia, answerTrivia };
 
 module.exports.commands = [
-    { name: 'trivia', run: (c) => startTrivia(c.sock, c.chatId) },
-    {
-        name: 'answer',
-        run: async (c) => {
-            const answer = c.userMessage.split(' ').slice(1).join(' ');
-            if (answer) return answerTrivia(c.sock, c.chatId, answer);
-            await c.sock.sendMessage(c.chatId, { text: 'Please provide an answer using .answer <answer>' }, { quoted: c.message });
-        }
-    }
+    { name: 'trivia', noArgs: true, run: trivia },
+    { name: 'answer', run: answer }
 ];
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    {
-        "section": "jeux",
-        "names": [
-            "trivia"
-        ],
-        "text": "Pose une question de culture générale (en anglais).",
-        "example": ".trivia",
-        "part": "Jeux"
-    },
-    {
-        "section": "jeux",
-        "names": [
-            "answer"
-        ],
-        "text": "Répond à la question en cours.",
-        "example": ".answer Paris",
-        "part": "Jeux"
-    }
+    { section: 'jeux', part: 'Jeux', names: ['trivia'], text: 'Une question de culture générale.', example: '.trivia' },
+    { section: 'jeux', part: 'Jeux', names: ['answer'], text: 'Répond à la question en cours.', example: '.answer 2' }
 ];

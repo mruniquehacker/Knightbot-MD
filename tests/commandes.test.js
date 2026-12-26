@@ -164,6 +164,40 @@ const TESTS = {
         answers = () => ({ body: {} });
         return /ne trouve pas la ville/.test(words(await ask('.weather Zzzz'))) || 'ville inconnue non dite';
     },
+    'textes : au moins 50 par liste, sans doublon, et sans Internet': async () => {
+        const { listOf, pick } = require('../lib/textes');
+        for (const name of ['verites', 'actions', 'blagues', 'citations', 'faits', 'culture', 'reponses8', 'compliments']) {
+            const list = listOf(name).map((x) => JSON.stringify(x));
+            if (list.length < 50 || new Set(list).size !== list.length) return `${name} : ${list.length}`;
+            if (new Set(list.map(() => JSON.stringify(pick(name)))).size !== list.length) return `${name} : répétition avant la fin de la liste`;
+        }
+        if (listOf('culture').some((q) => q.pieges.length !== 3 || q.pieges.includes(q.reponse))) return 'question mal écrite';
+        answers = () => null;
+        for (const text of ['.truth', '.dare', '.joke', '.quote', '.fact', '.8ball Vais-je réussir ?', '.compliment @awa']) {
+            const said = words(await ask(text, { mention: AWA }));
+            if (asked.length || said.length < 5 || /undefined|error|sorry/i.test(said)) return `${text} : ${said}`;
+        }
+        return true;
+    },
+    'trivia : bonne et mauvaise réponse, par numéro ou par mot, sans accents': async () => {
+        const file = require('../lib/account').dataPath('trivia.json');
+        const game = () => JSON.parse(fs.readFileSync(file, 'utf8'))[GROUP]; // sur le disque : survit à un redémarrage
+        await ask('.trivia');
+        if (!/attend déjà/.test(words(await ask('.trivia')))) return 'deux questions à la fois';
+        if (!/pas dans la liste/.test(words(await ask('.answer zzz')))) return 'réponse hors liste acceptée';
+        const word = game().answer.normalize('NFD').replace(/\p{M}/gu, '').toUpperCase();
+        if (!/Bravo/.test(words(await ask(`.answer ${word}`)))) return `bon mot refusé : ${word}`;
+        for (let i = 0; i < 60; i++) {
+            await ask('.trivia');
+            const { choices, answer } = game();
+            const right = i % 2 === 0;
+            const wanted = right ? answer : choices.find((x) => x !== answer);
+            const byNumber = !choices.includes(String(choices.indexOf(wanted) + 1));
+            const said = words(await ask(`.answer ${byNumber ? choices.indexOf(wanted) + 1 : wanted}`));
+            if (right !== /Bravo/.test(said)) return `${JSON.stringify(choices)} ${wanted} : ${said}`;
+        }
+        return /Aucune question/.test(words(await ask('.answer 1'))) || 'question pas terminée';
+    },
     'tts : voix française par défaut, et panne dite': async () => {
         voices.length = 0;
         if (!(await ask('.tts Bonjour'))[0].audio) return 'pas de son';
@@ -179,7 +213,7 @@ const TESTS = {
 
 const account = require('../lib/account');
 account.prepare('22890000000', { main: true });
-account.run('22890000000', all);
+account.run(account.get('22890000000'), all);
 
 async function all() {
     const wanted = process.argv.slice(2).map((w) => w.toLowerCase());
