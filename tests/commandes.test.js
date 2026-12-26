@@ -198,6 +198,19 @@ const TESTS = {
         }
         return /Aucune question/.test(words(await ask('.answer 1'))) || 'question pas terminée';
     },
+    'meme : jamais une image sensible ni un fichier abîmé, et panne dite': async () => {
+        const meme = (url, more) => ({ url, title: 'Titre', nsfw: false, spoiler: false, ...more });
+        const memes = [meme('https://i.redd.it/a.jpg', { nsfw: true }), meme('https://i.redd.it/b.jpg', { spoiler: true }), meme('https://i.redd.it/c.gif'),
+            meme('https://i.redd.it/mort.jpg'), meme('https://i.redd.it/bon.jpg')];
+        answers = (url) => /meme-api/.test(url) ? { body: { memes } } : /bon/.test(url) ? { type: 'image/jpeg', body: picture } : { type: 'text/html', body: '<html>' };
+        for (let i = 0; i < 10; i++) {
+            const sent = await ask('.meme');
+            if (!await pictureOf(sent)) return words(sent) || 'pas une image';
+            if (asked.some((url) => /[abc]\.(jpg|gif)$/.test(url))) return `image sensible demandée : ${asked}`;
+        }
+        answers = () => ({ status: 503, body: 'panne' });
+        return /ne répond pas/.test(words(await ask('.meme'))) || 'panne non dite';
+    },
     'tts : voix française par défaut, et panne dite': async () => {
         voices.length = 0;
         if (!(await ask('.tts Bonjour'))[0].audio) return 'pas de son';

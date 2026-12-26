@@ -1,51 +1,33 @@
-const fetch = require('node-fetch');
+// .meme : un mème en français au hasard, pris sur r/FrenchMemes par meme-api.com (sans clé).
+const FileType = require('file-type');
 
-async function memeCommand(sock, chatId, message) {
+const LIST = 'https://meme-api.com/gimme/FrenchMemes/20';
+const get = async (url) => {
+    const response = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!response.ok) throw new Error(`${new URL(url).hostname} répond ${response.status}`);
+    return response;
+};
+
+async function memeCommand({ sock, chatId, message }) {
     try {
-        const response = await fetch('https://shizoapi.onrender.com/api/memes/cheems?apikey=shizo');
-        
-        // Check if response is an image
-        const contentType = response.headers.get('content-type');
-        if (contentType && contentType.includes('image')) {
-            const imageBuffer = await response.buffer();
-            
-            const buttons = [
-                { buttonId: '.meme', buttonText: { displayText: '🎭 Another Meme' }, type: 1 },
-                { buttonId: '.joke', buttonText: { displayText: '😄 Joke' }, type: 1 }
-            ];
-
-            await sock.sendMessage(chatId, { 
-                image: imageBuffer,
-                caption: "> Here's your cheems meme! 🐕",
-                buttons: buttons,
-                headerType: 1
-            },{ quoted: message});
-        } else {
-            throw new Error('Invalid response type from API');
+        const { memes = [] } = await (await get(LIST)).json();
+        const good = memes.filter((m) => !m.nsfw && !m.spoiler && /\.(jpe?g|png)$/i.test(m.url)).sort(() => Math.random() - 0.5);
+        // une image peut avoir été supprimée : on en essaie trois
+        for (const meme of good.slice(0, 3)) {
+            const image = await get(meme.url).then(async (r) => Buffer.from(await r.arrayBuffer())).catch(() => null);
+            if (image && /^image\/(jpeg|png)$/.test((await FileType.fromBuffer(image))?.mime || ''))
+                return await sock.sendMessage(chatId, { image, caption: `😄 ${meme.title}` }, { quoted: message });
         }
+        throw new Error('aucune image utilisable');
     } catch (error) {
-        console.error('Error in meme command:', error);
-        await sock.sendMessage(chatId, { 
-            text: '❌ Failed to fetch meme. Please try again later.'
-        },{ quoted: message });
+        console.error('Mème :', error.message);
+        await sock.sendMessage(chatId, { text: '❌ Le service de mèmes ne répond pas pour le moment. Réessaie plus tard, ou écris .joke pour une blague.' }, { quoted: message });
     }
 }
 
-module.exports = memeCommand;
-
-module.exports.commands = [
-    { name: 'meme', noArgs: true, run: (c) => memeCommand(c.sock, c.chatId, c.message) }
-];
+module.exports.commands = [{ name: 'meme', noArgs: true, run: memeCommand }];
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    {
-        "section": "jeux",
-        "names": [
-            "meme"
-        ],
-        "text": "Un mème au hasard.",
-        "example": ".meme",
-        "part": "Textes"
-    }
+    { section: 'jeux', part: 'Textes', names: ['meme'], text: 'Un mème en français au hasard.', example: '.meme' }
 ];

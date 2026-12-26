@@ -40,6 +40,22 @@ const intercepted = ['sup', 'antidelete', 'statutsup', 'statutsave', 'repost', '
 const ghosts = described.filter((n) => !loaded.byName.has(n) && !intercepted.includes(n));
 check('le menu ne décrit que des commandes qui existent', !ghosts.length, ghosts.join(' '));
 
+// Clés et comptes de l'ancien auteur : aucun ne doit revenir dans le code (les fichiers suivis par git)
+const { execFileSync } = require('child_process');
+const files = execFileSync('git', ['ls-files', '*.js', '*.json', '.env.example'], { cwd: project, encoding: 'utf8' }).split('\n')
+    .filter((f) => f && f !== 'package-lock.json' && !f.startsWith('tests/') && fs.existsSync(path.join(project, f)));
+const KEYS = [
+    /AIza[\w-]{30,}/, /\b\d{8,}:[\w-]{30,}/, /api_?key=(?!\$\{)[\w-]+/i, /\bshizo/i, /prince_tech|apikey=prince/i, /gifted/i,
+    /openweather/i, /giphyApiKey/, /mruniquehacker/i, /(?:appid|access_token|api_?key|secret)["']?\s*[:=]\s*["'][\w-]{8,}["']/i
+];
+const found = files.flatMap((file) => fs.readFileSync(path.join(project, file), 'utf8').split('\n')
+    .flatMap((line, i) => (KEYS.some((key) => key.test(line)) ? [`${file}:${i + 1}`] : [])));
+check('aucune clé de l\'ancien auteur dans le code', !found.length, found.join(' '));
+// Son nom peut rester dans la licence (« Copyright ») et l'adresse du dépôt, pas dans ce que le bot écrit
+const named = files.flatMap((file) => fs.readFileSync(path.join(project, file), 'utf8').normalize('NFKD').split('\n')
+    .flatMap((line, i) => (/knight/i.test(line) && !/^ \* Knight Bot|mawugandudji\/Knightbot-MD/.test(line) ? [`${file}:${i + 1}`] : [])));
+check('le bot ne se présente plus sous l\'ancien nom', !named.length, named.join(' '));
+
 (async () => {
 const { runCommand } = require('../lib/commandLoader');
 const wrong = [];

@@ -7,7 +7,6 @@ const settings = {
   botOwner: 'mawulabs',
   ownerNumber: '22898324634', // indicatif + numéro, sans « + » ni espaces
   groupLink: 'https://chat.whatsapp.com/IagVLtcUVJCAcFp3Xr4em0?s=cl&p=a&iam=2',
-  giphyApiKey: process.env.GIPHY_API_KEY || '',
   maxStoreMessages: 20,
   storeWriteInterval: 60000,
   description: "Bot WhatsApp MawuLabs : gestion de groupes et commandes automatisées.",

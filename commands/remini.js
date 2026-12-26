@@ -26,6 +26,9 @@ async function getQuotedOrOwnImageUrl(sock, message) {
 }
 
 async function reminiCommand(sock, chatId, message, args) {
+    // Clé à toi, dans .env : la commande reste « Bientôt disponible » tant qu'elle manque (soon: true plus bas)
+    const key = process.env.REMINI_API_KEY;
+    if (!key) return sock.sendMessage(chatId, { text: '❌ Il manque la clé du service qui améliore les photos.' }, { quoted: message });
     try {
         let imageUrl = null;
         
@@ -51,7 +54,7 @@ async function reminiCommand(sock, chatId, message, args) {
         }
 
         // Call the Remini API
-        const apiUrl = `https://api.princetechn.com/api/tools/remini?apikey=prince_tech_api_azfsbshfb&url=${encodeURIComponent(imageUrl)}`;
+        const apiUrl = `https://api.princetechn.com/api/tools/remini?apikey=${encodeURIComponent(key)}&url=${encodeURIComponent(imageUrl)}`;
         
         const response = await axios.get(apiUrl, {
             timeout: 60000, // 60 second timeout (AI processing takes longer)
@@ -75,7 +78,7 @@ async function reminiCommand(sock, chatId, message, args) {
                     // Send the enhanced image
                     await sock.sendMessage(chatId, {
                         image: imageResponse.data,
-                        caption: '✨ *Image enhanced successfully!*\n\n𝗘𝗡𝗛𝗔𝗡𝗖𝗘𝗗 𝗕𝗬 𝗞𝗡𝗜𝗚𝗛𝗧-𝗕𝗢𝗧'
+                        caption: '✨ Photo améliorée.'
                     }, { quoted: message });
                 } else {
                     throw new Error('Failed to download enhanced image');

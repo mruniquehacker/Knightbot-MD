@@ -1,8 +1,7 @@
 const axios = require('axios');
-const settings = require('../settings'); // Assuming the API key is stored here
 
 async function gifCommand(sock, chatId, query) {
-    const apiKey = settings.giphyApiKey; // Replace with your Giphy API Key
+    const apiKey = process.env.GIPHY_API_KEY;
 
     if (!query) {
         await sock.sendMessage(chatId, { text: 'Please provide a search term for the GIF.' });
