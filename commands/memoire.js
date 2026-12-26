@@ -146,24 +146,33 @@ async function find(sock, { mytho, who, name, mine, place, placeLabel, topic, ki
 module.exports = { edited, deleted, find, more, content };
 
 // Description pour .menu (lib/menu.js)
-module.exports.help = [{
-    section: 'messages', names: ['bot'], title: 'La mémoire du bot',
-    phrases: [
-        'montre-moi tout ce que Awa a supprimé cette semaine',
-        'qu\'est-ce que Awa m\'a dit sur le loyer ?',
-        'retrouve le lien que Awa a envoyé hier',
-        'détecteur de mytho sur Awa : samedi',
-        'qu\'est-ce que tu gardes sur moi ?',
-        'garde mes messages 7 jours',
-        'efface toutes mes données'
-    ],
-    text: 'La mémoire du bot : retrouver ce qui a été dit, modifié ou supprimé. Tout arrive dans ta discussion avec toi-même.',
-    options: ['Durée possible : 7, 30 ou 90 jours'],
-    tip: 'Après une liste : « suite » pour continuer, « le 3 » pour recevoir le numéro 3.',
-    who: 'owner'
-}, {
-    section: 'messages', names: ['bot'], title: 'Messages modifiés',
-    phrases: ['montre-moi les messages modifiés de Awa', 'coupe les messages modifiés ici', 'active les messages modifiés'],
-    text: 'Quand quelqu\'un modifie un message, tu reçois AVANT et APRÈS dans ta discussion avec toi-même. Activé au départ, à part des messages supprimés.',
-    who: 'owner'
-}];
+const own = { section: 'memoire', names: ['bot'] };
+module.exports.help = [
+    {
+        ...own, title: 'Messages supprimés : la liste',
+        phrases: ['montre-moi tout ce que Awa a supprimé cette semaine', 'montre-moi les messages supprimés ici'],
+        text: 'Une liste datée, dans ta discussion avec toi-même.',
+        options: ['« suite » : les suivants', '« le 3 » : recevoir le numéro 3, photo ou vocal compris']
+    },
+    {
+        ...own, title: 'Messages modifiés',
+        phrases: ['montre-moi les messages modifiés de Awa', 'coupe les messages modifiés ici', 'active les messages modifiés'],
+        text: 'Quand quelqu\'un modifie un message, tu reçois AVANT et APRÈS. Activé au départ, à part des messages supprimés.'
+    },
+    {
+        ...own, title: 'Retrouver un message',
+        phrases: ['qu\'est-ce que Awa m\'a dit sur le loyer ?', 'retrouve le lien que Awa a envoyé hier', 'cherche le loyer dans ce groupe'],
+        text: 'Cherche dans tes discussions gardées par le bot, même avec des fautes ou sans accents.'
+    },
+    {
+        ...own, title: 'Détecteur de mytho',
+        phrases: ['détecteur de mytho sur Awa : samedi'],
+        text: 'Tout ce que la personne a dit sur un sujet, dans l\'ordre des dates, modifié et supprimé compris. À toi de juger.'
+    },
+    {
+        ...own, title: 'Mes données',
+        phrases: ['qu\'est-ce que tu gardes sur moi ?', 'garde mes messages 7 jours', 'efface toutes mes données'],
+        text: 'Le texte de tes discussions est gardé 30 jours au départ.',
+        options: ['Durée possible : 7, 30 ou 90 jours', 'Tout effacer demande une confirmation']
+    }
+];

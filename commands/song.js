@@ -93,7 +93,6 @@ module.exports.help = [
         "example": ".play Tiakola, Cœur de pirate",
         "options": [
             "Un titre ou un lien YouTube."
-        ],
-        "tip": "En phrase : « .bot joue Cœur de pirate »."
+        ]
     }
 ];

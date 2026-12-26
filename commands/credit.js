@@ -111,6 +111,5 @@ module.exports.help = [{
     text: 'Ajoute « 🔁 repris chez <ton nom> » quand un autre utilisateur du bot republie un de tes statuts. Coupé au départ.',
     example: '.credit on',
     options: ['.credit on / .credit off', '.credit nom <pseudo> : le nom affiché', '.credit : voir le réglage'],
-    tip: 'En phrase : « .bot active la mention quand on reposte mes statuts ».',
     who: 'owner'
 }];

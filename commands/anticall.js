@@ -116,7 +116,6 @@ module.exports.help = [
         section: 'reglages', names: ['anticall'], phrases: ['refuse les appels sauf ceux de maman', 'refuse les appels de Paul', 'accepte de nouveau les appels'], who: 'owner',
         text: 'Refuse les appels et te prévient en privé. Ne bloque personne.',
         example: '.anticall on',
-        options: ['on / off', 'off <nom> : toujours accepter cette personne', 'on <nom> : toujours refuser cette personne', 'reset <nom> : retirer l’exception'],
-        tip: 'En phrase : « .bot refuse les appels sauf ceux de maman ».'
+        options: ['on / off', 'off <nom> : toujours accepter cette personne', 'on <nom> : toujours refuser cette personne', 'reset <nom> : retirer l’exception']
     }
 ];

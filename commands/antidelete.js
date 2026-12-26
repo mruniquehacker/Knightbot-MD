@@ -750,7 +750,7 @@ module.exports.help = [
             "on <contact> : seulement cette personne",
             "reset <contact>, liste"
         ],
-        "tip": "En phrase : « .bot enregistre les statuts de Godwin ». Les statuts ne sont jamais marqués comme vus.",
+        "tip": "Les statuts ne sont jamais marqués comme vus.",
         "who": "owner"
     }
 ];

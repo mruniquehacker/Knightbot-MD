@@ -48,6 +48,12 @@ check('fichiers des commandes retirées : supprimés, LICENSE gardé', !GONE_FIL
 const described = loaded.help.flatMap((item) => item.names);
 const intercepted = ['sup', 'antidelete', 'statutsup', 'statutsave', 'repost', 'credit'];
 const ghosts = described.filter((n) => !loaded.byName.has(n) && !intercepted.includes(n));
+// Les phrases d'abord, la commande courte ensuite, dans toutes les rubriques
+const blocks = menu.split('\n\n').filter((block) => /⌨️|🗣️/.test(block));
+const late = blocks.filter((block) => !block.includes('🗣️') || (block.includes('⌨️') && block.indexOf('🗣️') > block.indexOf('⌨️'))).map((block) => block.split('\n')[0]);
+check(`menu : les ${blocks.length} fonctions montrent d'abord une phrase .bot`, blocks.length > 50 && !late.length, late.join(' / '));
+const missing = ['mytho', 'messages modifiés', 'a supprimé cette semaine', 'ce que tu gardes sur moi', 'retrouve le lien', 'cette vue unique', 'statuts supprimés de Godwin'].filter((words) => !menu.includes(words));
+check('menu : la mémoire (lot 1), .vv et .statutsup ont leurs phrases', !missing.length, missing.join(' / '));
 check('le menu ne décrit que des commandes qui existent', !ghosts.length, ghosts.join(' '));
 
 // Clés et comptes de l'ancien auteur : aucun ne doit revenir dans le code (les fichiers suivis par git)

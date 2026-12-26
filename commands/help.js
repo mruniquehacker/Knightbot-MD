@@ -55,7 +55,7 @@ async function sendHome(sock, chatId, token, owner, name) {
     const visible = menu.visibleSections(owner);
     const sections = [{ title: 'Rubriques', rows: rows(visible.filter((s) => !s.ownerOnly)) }];
     if (owner) sections.push({ title: 'Administration', rows: rows(visible.filter((s) => s.ownerOnly)) });
-    const body = `👋 Salut${name ? ` *${name}*` : ''} !\nJe suis *${settings.botName}*, par ${settings.botOwner}. Choisis une rubrique pour voir ses commandes.\n\nRien ne s'affiche ? Tape .menu texte`;
+    const body = `👋 Salut${name ? ` *${name}*` : ''} !\nJe suis *${settings.botName}*, par ${settings.botOwner}. Écris-moi comme à une personne :\n🗣️ .bot joue Cœur de pirate\n🗣️ .bot republie le dernier statut de Godwin\n🗣️ .bot récupère cette vue unique\n\nChoisis une rubrique pour voir toutes les phrases.\nRien ne s'affiche ? Tape .menu texte`;
     try {
         await sock.sendMessage(chatId, { list: { body, buttonText: 'Choisir une rubrique', sections } });
     } catch (error) {

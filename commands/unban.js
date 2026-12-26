@@ -80,7 +80,7 @@ module.exports.help = [
             "unban"
         ],
         "phrases": ["débannis Paul"],
-        "text": "Lève l’interdiction.",
+        "text": "Ne plus ignorer une personne.",
         "example": ".unban @nom",
         "tip": "Mentionne la personne ou réponds à son message.",
         "part": "Membres"
