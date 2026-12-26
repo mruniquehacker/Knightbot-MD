@@ -294,9 +294,10 @@ async function storeIncoming(sock, message, { described, association, groupStatu
     const time = (toNumber(message.messageTimestamp) * 1000) || Date.now();
     if (Date.now() - time > KINDS[kind].ttl) return {};
 
-    const watch = await isEnabled(sock, isStatus ? 'statutsup' : 'sup', senderIds, chatIds);
+    // Un statut est toujours enregistré (24 h) : .repost en a besoin. .statutsup et .statutsave ne
+    // décident que de ce qui est envoyé dans le self-chat. Un message, lui, n'est gardé que pour .sup.
+    if (!isStatus && !await isEnabled(sock, 'sup', senderIds, chatIds)) return {};
     const save = isStatus && await isEnabled(sock, 'statutsave', senderIds);
-    if (!watch && !save) return {};
 
     let name = nameOf(key.id);
     let rank = 1;
@@ -710,7 +711,7 @@ module.exports.help = [
             "off <contact> ou off ici : exception",
             "reset <contact>, liste"
         ],
-        "tip": "Les statuts sont gardés 24 heures.",
+        "tip": "Coupé, tu ne reçois plus les statuts supprimés, mais .repost marche toujours : les statuts restent enregistrés 24 heures.",
         "who": "owner"
     },
     {
