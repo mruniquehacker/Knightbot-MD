@@ -62,6 +62,7 @@ const TESTS = [
         name: 'archive : ni statuts, ni ma discussion, ni commandes, ni réponses du bot ; un message reçu deux fois compte une fois',
         lives: [async (t) => {
             await t.receive(text('un statut'), statusOf(GODWIN));
+            await t.receive({ groupStatusMessageV2: { message: text('un statut de groupe') } }, inGroup(GODWIN));
             await t.mine('note pour moi');
             await t.mine('.ping', AWA);
             await says(t, 'bonjour', AWA, 'D1');
@@ -439,6 +440,96 @@ const TESTS = [
             const took = performance.now() - from;
             clearInterval(beat);
             return /trésor est caché/.test(found) && took < 3000 && worst < 400 || `${Math.round(took)} ms, bloqué ${Math.round(worst)} ms : ${found.slice(0, 200)}`;
+        }]
+    },
+    // --- 1.3 -----------------------------------------------------------------
+    {
+        name: 'dossier : la liste datée, modifiés compris, puis « le 3 » renvoie la photo, même après un redémarrage',
+        lives: [async (t) => {
+            await t.knows();
+            await says(t, 'texte supprimé un', AWA, 'Q1');
+            await t.receive(image('Q2', { caption: 'photo supprimée' }), { chat: AWA, id: 'Q2' });
+            await says(t, 'prix 100', AWA, 'Q3');
+            await says(t, 'jamais supprimé', AWA, 'Q4');
+            await says(t, 'de godwin', GODWIN, 'Q5');
+            await t.wait(200);
+            await t.revoke('Q2', { chat: AWA });
+            await t.gets(SELF, 'Q2');
+            await t.wait(1100);
+            await t.revoke('Q1', { chat: AWA });
+            await t.wait(1100);
+            await edits(t, 'Q3', 'prix 200', AWA);
+            await t.revoke('Q5', { chat: GODWIN });
+            await t.wait(200);
+            const from = t.sent.length;
+            const list = await asks(t, '.bot montre-moi tout ce que Awa a supprimé cette semaine', GROUP);
+            if (t.sent.slice(from).some((s) => s.to !== SELF)) return 'répondu dans le groupe';
+            if (/jamais|godwin/.test(list) || !/1\.[^]*prix 200[^]*prix 100[^]*2\.[^]*texte supprimé un[^]*supprimé le[^]*3\.[^]*\[Photo\][^]*photo supprimée/.test(list)) return list;
+            return true;
+        }, async (t) => {
+            const from = t.sent.length;
+            await t.mine('le 3');
+            if (!await t.gets(SELF, 'Q2')) return `pas de photo : ${t.sent.slice(from).map((s) => s.text).join()}`;
+            const text2 = await asks(t, '.bot le 2');
+            return /texte supprimé un/.test(text2) || text2;
+        }]
+    },
+    {
+        name: 'dossier : .sup coupé, la photo est quand même dans le dossier',
+        lives: [async (t) => {
+            await t.knows();
+            await t.ask('.sup off');
+            await t.receive(image('C1'), { chat: AWA, id: 'C1' });
+            await t.wait(200);
+            await t.revoke('C1', { chat: AWA });
+            await t.wait(300);
+            if (t.sent.some((s) => /MEDIA-C1/.test(s.file))) return 'envoyée malgré .sup off';
+            const list = await asks(t, '.bot montre-moi les messages supprimés de Awa');
+            if (!/1\.[^]*\[Photo\]/.test(list)) return list;
+            await t.mine('1');
+            return t.gets(SELF, 'C1');
+        }]
+    },
+    {
+        name: 'dossier : après 3 jours, la liste reste mais la photo est annoncée perdue', later: 4 * DAY,
+        lives: [async (t) => {
+            await t.knows();
+            await t.receive(image('C2', { caption: 'vieille photo' }), { chat: AWA, id: 'C2' });
+            await t.wait(200);
+            await t.revoke('C2', { chat: AWA });
+            await t.gets(SELF, 'C2');
+            await t.wait(200);
+            return accountFiles(t).some((f) => /sup-store.deleted.*\.bin$/.test(f)) || 'photo pas gardée';
+        }, async (t) => {
+            const list = await asks(t, '.bot montre-moi ce que Awa a supprimé');
+            if (!/vieille photo/.test(list)) return list;
+            const from = t.sent.length;
+            const answer = await asks(t, 'le 1');
+            if (accountFiles(t).some((f) => /sup-store.deleted.*\.bin$/.test(f))) return 'photo encore sur le disque';
+            return /vieille photo[^]*3 jours/.test(answer) && !t.sent.slice(from).some((s) => s.file) || answer;
+        }]
+    },
+    {
+        name: 'dossier : dans un groupe, celui qui a supprimé est nommé, et un album est complet',
+        lives: [async (t) => {
+            await t.knows();
+            const part = (id) => ({ associatedChildMessage: { message: { ...image(id), messageContextInfo: { messageAssociation: { associationType: 1, parentMessageKey: { remoteJid: AWA, id: 'ALB' } } } } } });
+            await t.receive({ albumMessage: { expectedImageCount: 2 } }, { chat: AWA, id: 'ALB' });
+            await t.receive(part('ALB1'), { chat: AWA, id: 'ALB1' });
+            await t.receive(part('ALB2'), { chat: AWA, id: 'ALB2' });
+            await says(t, 'mot de godwin', inGroup(GODWIN), 'GR1');
+            await t.wait(200);
+            await t.revoke('ALB', { chat: AWA });
+            await t.revoke('GR1', inGroup(AWA)); // Awa, admin, supprime le message de Godwin
+            await t.wait(400);
+            await says(t, 'mot de paul', inGroup(PAUL), 'GR2');
+            await t.mine({ protocolMessage: { type: 0, key: { remoteJid: GROUP, id: 'GR2' } } }, GROUP); // moi, admin
+            const mine = await asks(t, '.bot montre-moi les messages supprimés ici', GROUP);
+            if (!/mot de paul[^]*supprimé le .* par toi/.test(mine)) return mine;
+            const byGodwin = await asks(t, '.bot montre-moi ce que Godwin a supprimé');
+            if (/mot de godwin/.test(byGodwin)) return `Godwin n'a rien supprimé : ${byGodwin}`;
+            const byAwa = await asks(t, '.bot montre-moi ce que Awa a supprimé');
+            return (byAwa.match(/\[Photo\]/g) || []).length === 2 && /Godwin[^]*mot de godwin[^]*supprimé le .* par Awa/.test(byAwa) || byAwa;
         }]
     }
 ];

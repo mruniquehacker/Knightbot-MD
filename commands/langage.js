@@ -57,7 +57,7 @@ const chatOf = (sock, message) => (inSelfChat(sock, message) ? 'moi' : message.k
 
 // La mémoire du bot : questions, listes et réponses vont toujours dans ma discussion avec moi-même,
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
-const PRIVATE = ['data_show', 'data_erase', 'data_keep', 'archive_search'];
+const PRIVATE = ['data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -310,7 +310,8 @@ function searchArchive(ctx, intent) {
     return findTargets(ctx, queries, {}, async (found) => {
         const people = found.filter((target) => target.role === 'who');
         const place = found.find((target) => target.role === 'place');
-        return present(ctx, await memoire.find(ctx.sock, {
+        const show = intent.action === 'archive_deleted' ? memoire.deleted : memoire.find;
+        return present(ctx, await show(ctx.sock, {
             ...intent, place, placeLabel: place && nameOfTarget(place),
             who: people.length ? { ids: people.flatMap((target) => target.ids) } : undefined,
             name: people.map(nameOfTarget).join(' et ')
@@ -336,7 +337,9 @@ Les médias ne changent pas : 3 jours pour les messages, 24 h pour les statuts.`
 function unsupported(intent) {
     const once = intent.mode === 'once' || intent.mode === 'reply';
     if (once && (intent.action === 'message_deleted' || intent.action === 'status_deleted')) {
-        return 'Un contenu supprimé t\'arrive au moment de la suppression ; je ne peux pas le renvoyer ensuite.';
+        return intent.action === 'message_deleted'
+            ? 'Pour revoir ce qui a été supprimé : « .bot montre-moi ce que Awa a supprimé », puis « le 3 » pour recevoir le numéro 3.'
+            : 'Un statut supprimé t\'arrive au moment de la suppression ; je ne peux pas le renvoyer ensuite.';
     }
     if (intent.action === 'view_once' && intent.mode === 'once') {
         return 'Je ne garde pas les anciennes vues uniques : réponds à celle que tu veux avec « .bot récupère cette vue unique ».';
@@ -369,6 +372,7 @@ async function execute(ctx, intent) {
         case 'calls': return setting(ctx, intent);
         case 'credit': return tell(ctx, credit.setEnabled(ctx.sock, intent.on));
         case 'message_edited': return intent.mode === 'auto' ? setting(ctx, intent) : listEdited(ctx, intent);
+        case 'archive_deleted':
         case 'archive_search': return searchArchive(ctx, intent);
         case 'data_show': return tell(ctx, myData.describe());
         case 'data_erase': return intent.confirmed ? tell(ctx, myData.erase()) : confirm(ctx, intent, myData.question());
@@ -414,7 +418,7 @@ async function takeAnswer(sock, message, text) {
         const number = /^(?:le |la |n[°o] ?|numéro )?(\d{1,3})$/i.exec(text);
         if (!number && !/^(la )?suite$/i.test(text)) return false;
         const answer = number ? await memoire.content(sock, waiting.list, Number(number[1])) : await memoire.more(sock, waiting.list);
-        await tell(ctx, answer.text);
+        if (!answer.sent) await tell(ctx, answer.text);
         pending.set(chat, { ...waiting, list: answer.list || waiting.list }); // la liste reste là pour le numéro suivant
         return true;
     }

@@ -410,7 +410,24 @@ async function forwardDeleted(sock, kind, name, entry) {
         const head = await header(sock, title, entry, deletion.at, deletion.by);
         await sendEntry(sock, kind, name, entry, head);
     }
+    if (!isStatus && entry.type !== 'text') {
+        try { // le texte, lui, est dans l'archive
+            store.copyTo(kind, name, 'deleted', { ...entry, deletion: undefined, toSave: undefined });
+        } catch (error) {
+            console.error('Média supprimé non gardé pour le dossier :', error.message);
+        }
+    }
     forget(kind, name);
+}
+
+// Média d'un message, supprimé ou non, tant qu'il est gardé (3 jours) : { kind, name, entry } ou null
+function keptMessage(id) {
+    const name = nameOf(id);
+    for (const kind of ['deleted', 'messages']) {
+        const entry = readEntry(kind, name);
+        if (entry && !entry.alias && entry.type !== 'text') return { kind, name, entry };
+    }
+    return null;
 }
 
 async function handleRevocation(sock, message, target) {
@@ -663,7 +680,7 @@ const statusStore = {
 module.exports = {
     statusStore,
     // pour lib/archive.js et commands/modifies.js
-    describeContent, header, LABELS,
+    describeContent, header, LABELS, GROUP_STATUS, keptMessage, sendEntry,
     isOtherVersion: (link) => [...BETTER_VERSIONS, ...OTHER_VERSIONS].includes(link?.type),
     albumOf: (link) => (link?.type === LINK.MEDIA_ALBUM ? link.parentId : null),
     // pour commands/langage.js

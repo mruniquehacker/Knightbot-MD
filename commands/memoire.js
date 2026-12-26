@@ -1,23 +1,24 @@
 // Les listes tirées de l'archive (lib/archive.js) : ce qui a été modifié, dit ou supprimé.
 // Ce module prépare les textes ; commands/langage.js les envoie et attend « suite » ou « le 3 ».
+const account = require('../lib/account');
 const archive = require('../lib/archive');
 const nameSearch = require('../lib/nameSearch');
 const { dateOf } = require('../lib/myData');
 const { search } = require('../lib/recherche');
 const { getGroupName, formatGmt } = require('./viewonce');
-const { LABELS } = require('./antidelete');
+const { LABELS, keptMessage, sendEntry } = require('./antidelete');
 const { describeVersions } = require('./modifies');
 
 const PAGE = 5;
 
 const when = (ms) => formatGmt(ms / 1000).replace(/\/\d{4} à (\d\d:\d\d):.*$/, ' à $1'); // 26/12 à 14:03
 
-function personName(row) {
-    if (row.from_me) return 'Moi';
-    const ids = [row.author, row.author_alt];
+function personName(row, ids = [row.author, row.author_alt]) {
+    if (row.from_me && ids[0] === row.author) return 'Moi';
+    if (ids.includes(`${account.current().number}@s.whatsapp.net`)) return 'toi'; // un message que j'ai supprimé en admin
     const saved = nameSearch.getContacts().find((contact) => contact.ids.some((id) => ids.includes(id)));
     const phone = ids.find((id) => id?.endsWith('@s.whatsapp.net'));
-    return saved?.name || row.name || (phone ? `+${phone.split('@')[0]}` : 'numéro masqué');
+    return saved?.name || (ids[0] === row.author && row.name) || (phone ? `+${phone.split('@')[0]}` : 'numéro masqué');
 }
 const placeName = async (sock, row) => (row.chat.endsWith('@g.us') ? `groupe ${await getGroupName(sock, row.chat)}` : 'discussion privée');
 
@@ -40,7 +41,10 @@ function said(row) {
     const lines = [`${label}${row.text ? `« ${cut(row.text)} »` : ''}`.trim() || '_(sans texte)_'];
     const versions = archive.versionsOf(row.id).slice(0, -1);
     for (const { text } of versions) lines.push(`✏️ modifié, avant : ${text === null ? '_je ne l\'ai pas_' : `« ${cut(text)} »`}`);
-    if (row.deleted_at) lines.push(`🗑️ supprimé le ${when(row.deleted_at)}`);
+    if (row.deleted_at) {
+        const other = row.deleted_by && ![row.author, row.author_alt].includes(row.deleted_by); // un admin
+        lines.push(`🗑️ supprimé le ${when(row.deleted_at)}${other ? ` par ${personName(row, [row.deleted_by, row.deleted_by_alt])}` : ''}`);
+    }
     return lines.join('\n');
 }
 
@@ -66,6 +70,7 @@ async function page(sock, list) {
 
 const more = (sock, list) => (list.from >= list.ids.length ? { text: 'C\'est tout : la liste est finie.', list } : page(sock, list));
 
+// Le message en entier. Une photo, un vocal... : renvoyé aussi, s'il est encore gardé ({ sent: true }).
 async function content(sock, list, number) {
     const id = list.ids[number - 1];
     if (!id) return { text: `❌ Le ${number} n'est pas dans la liste (${list.ids.length} en tout).` };
@@ -74,7 +79,15 @@ async function content(sock, list, number) {
     const versions = archive.versionsOf(id);
     const head = `*${number}.* ${personName(row)} · ${await placeName(sock, row)}\n🕒 ${formatGmt(row.time / 1000)}`;
     const gone = row.deleted_at ? `\n🗑️ Supprimé le : ${formatGmt(row.deleted_at / 1000)}` : '';
-    return { text: `${head}${gone}\n\n${versions.length ? describeVersions(versions) : row.text || '_(sans texte)_'}` };
+    const all = versions.length ? `\n\n${describeVersions(versions)}` : '';
+    const kept = row.type !== 'text' && keptMessage(row.msg_id);
+    if (kept) {
+        await sendEntry(sock, kept.kind, kept.name, kept.entry, `${head}${gone}${all}`);
+        return { sent: true };
+    }
+    const media = row.type === 'text' ? ''
+        : `\n\n📎 ${LABELS[row.type] || 'Média'} : ${row.from_me ? 'je ne garde pas les médias que tu envoies.' : 'je ne l\'ai plus, les médias sont gardés 3 jours.'}`;
+    return { text: `${head}${gone}${all || (row.text ? `\n\n${row.text}` : media ? '' : '\n\n_(sans texte)_')}${media}` };
 }
 
 const start = (sock, list) => page(sock, { from: 0, ...list });
@@ -91,16 +104,27 @@ function edited(sock, { target, name, period }) {
 }
 
 // ---------------------------------------------------------------------------
+// Le dossier des supprimés
+// ---------------------------------------------------------------------------
+
+function deleted(sock, { who, name, mine, place, placeLabel, period }) {
+    const rows = archive.changes({ who, mine, place, period });
+    const by = `${name ? ` par ${name}` : mine ? ' par toi' : ''}${placeLabel ? ` (${placeLabel})` : ''}${during(period)}`;
+    if (!rows.length) return { text: `Rien : aucun message supprimé ou modifié${by}.\n${sinceLine()}` };
+    return start(sock, { title: `🗑️ *Supprimés et modifiés${by}* : ${rows.length}`, style: 'said', ids: rows.map((row) => row.id), size: 10 });
+}
+
+// ---------------------------------------------------------------------------
 // « Qu'est-ce que X m'a dit sur … ? » et le détecteur de mytho
 // ---------------------------------------------------------------------------
 
 const TYPES = { image: ['image'], video: ['video', 'ptv'], voice: ['voice', 'audio'], document: ['document'] };
-const THINGS = { link: 'un lien', image: 'une photo', video: 'une vidéo', voice: 'un vocal', document: 'un document' };
+const THINGS = { link: 'un lien', number: 'un numéro', image: 'une photo', video: 'une vidéo', voice: 'un vocal', document: 'un document' };
 
 // who, place : personnes ou discussion déjà trouvées ; name, placeLabel : leurs noms
 async function find(sock, { mytho, who, name, mine, place, placeLabel, topic, kind, period }) {
     const ids = await search({
-        who, place, mine, period, topic, types: TYPES[kind], link: kind === 'link',
+        who, place, mine, period, topic, types: TYPES[kind], holds: kind,
         // sans sujet ni genre (« ce qu'il m'a dit hier ») : la discussion dans l'ordre
         oldestFirst: mytho || (!topic && !kind)
     });
@@ -119,4 +143,23 @@ async function find(sock, { mytho, who, name, mine, place, placeLabel, topic, ki
     return start(sock, { title: `🔎 *Trouvé${about}* : ${count}`, style: 'said', ids });
 }
 
-module.exports = { edited, find, more, content };
+module.exports = { edited, deleted, find, more, content };
+
+// Description pour .menu (lib/menu.js)
+module.exports.help = [{
+    section: 'messages', names: ['bot'],
+    text: 'La mémoire du bot : retrouver ce qui a été dit, modifié ou supprimé. Tout arrive dans ta discussion avec toi-même.',
+    example: '.bot montre-moi tout ce que Awa a supprimé cette semaine',
+    options: [
+        '.bot qu\'est-ce que Awa m\'a dit sur le loyer ?',
+        '.bot retrouve le lien que Awa a envoyé hier',
+        '.bot détecteur de mytho sur Awa : samedi',
+        '.bot montre-moi les messages modifiés de Awa',
+        '.bot coupe les messages modifiés ici',
+        '.bot qu\'est-ce que tu gardes sur moi ?',
+        '.bot garde mes messages 7 jours (7, 30 ou 90)',
+        '.bot efface toutes mes données'
+    ],
+    tip: 'Après une liste : « suite » pour continuer, « le 3 » pour recevoir le numéro 3.',
+    who: 'owner'
+}];
