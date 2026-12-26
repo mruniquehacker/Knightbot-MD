@@ -1,0 +1,69 @@
+# .hidetag : prévenir tout le monde sans montrer les mentions
+
+=! mentionne tout le monde discrètement : {texte}
+=! mentionne tout le monde discrètement
+mentionne tout le monde en cachette {texte}
+mentionne tout le monde sans que ça se voie {texte}
+mentionne tout le monde sans montrer {texte}
+mentionne tout le monde sans afficher les noms {texte}
+mentionne tout le monde en secret {texte}
+mentionne discrètement tout le monde {texte}
+mentione tt le monde discretement {texte}
+tague tout le monde discrètement {texte}
+tague tout le monde en cachette {texte}
+tague tout le monde sans que ça se voit {texte}
+tague tout le monde sans montrer {texte}
+tague tout le monde en silence {texte}
+tague discrètement {texte}
+tague en cachette {texte}
+tag caché {texte}
+tag discret {texte}
+tag invisible {texte}
+tag tt le monde en cachette {texte}
+tag tout le monde sans afficher {texte}
+hidetag {texte}
+hide tag {texte}
+hidden tag {texte}
+hidden mention {texte}
+tag everyone silently {texte}
+tag everyone secretly {texte}
+mention cachée {texte}
+mention discrète {texte}
+mention invisible {texte}
+mentions cachées {texte}
+fais un tag caché {texte}
+fais un hidetag {texte}
+fais une mention cachée {texte}
+fais une mention discrète {texte}
+préviens tout le monde discrètement {texte}
+préviens tout le monde en cachette {texte}
+préviens tout le monde sans mentionner {texte}
+préviens tout le monde sans que ça se voie {texte}
+préviens discrètement tout le groupe {texte}
+notifie tout le monde discrètement {texte}
+notifie tout le monde sans montrer les mentions {texte}
+notifie tout le monde en secret {texte}
+avertis tout le monde discrètement {texte}
+avertis tout le monde sans les mentions {texte}
+appelle tout le monde en cachette {texte}
+appelle tout le monde discrètement {texte}
+envoie {texte} à tout le monde sans montrer les mentions
+envoie {texte} en tag caché
+envoie {texte} en taguant tout le monde discrètement
+envoie un message caché à tout le monde {texte}
+dis {texte} à tout le monde discrètement
+dis {texte} en taguant tout le monde en cachette
+écris {texte} avec une mention cachée
+écris {texte} et tague tout le monde en cachette
+je veux taguer tout le monde discrètement {texte}
+je veux taguer tout le monde sans que ça se voie {texte}
+je veux un tag caché {texte}
+jveu taguer tt le monde en cachette {texte}
+jveu un tag invisible {texte}
+faut taguer tout le monde discrètement {texte}
+faut prévenir tout le monde en cachette {texte}
+faut un tag caché {texte}
+tag caché
+fais un tag caché
+tague tout le monde en cachette
+mention invisible

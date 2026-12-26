@@ -1,0 +1,80 @@
+# .statutsup : recevoir les statuts supprimés
+
+= active les statuts supprimés
+quand quelqu'un supprime son statut envoie moi ça
+si quelqu'un supprime un statut envoie le moi
+si on supprime un statut je veux le voir
+je veux voir les statuts supprimés
+je veux recevoir les statuts supprimés
+je veux les statuts que les gens effacent
+jveu voir les statuts supprimé
+jveu les statu supprimer
+montre moi les statuts supprimés
+montre les statuts effacés
+montre les statuts qu'on supprime
+envoie moi les statuts supprimés
+envoi les statuts effacés
+donne moi les statuts supprimés
+fais voir les statuts supprimés
+récupère les statuts supprimés
+recup les statuts effacés
+recupere tous les statuts qui sont supprimés
+garde les statuts supprimés pour moi
+attrape les statuts supprimés
+anti suppression statut
+anti delete statut
+anti delete status on
+antidelete statut
+active anti suppression des statuts
+active le truc des statuts supprimés
+active la récupération des statuts supprimés
+mets les statuts supprimés
+mets en marche les statuts supprimés
+allume les statuts supprimés
+lance la récupération des statuts supprimés
+remets les statuts supprimés
+statuts supprimés on
+statut supprimé active
+status deleted on
+show me deleted status
+send me deleted status
+i want to see deleted status
+les statuts que les gens suppriment envoie les moi
+les statuts supprimés je veux les recevoir
+faut me montrer les statuts supprimés
+faut activer les statuts supprimés
+faut garder les statuts qu'on efface
+
+= récupère les statuts supprimés de {nom}
+si {nom} supprime son statut envoie le moi
+quand {nom} supprime un statut je veux le voir
+quand {nom} efface son statut montre moi
+montre moi les statuts supprimés de {nom}
+envoie les statuts que {nom} supprime
+je veux les statuts supprimés de {nom}
+jveu les statuts effacés de {nom}
+donne les statuts supprimés de {nom}
+active les statuts supprimés pour {nom}
+les statuts que {nom} efface envoie moi
+
+= désactive les statuts supprimés
+arrête les statuts supprimés
+arrête de m'envoyer les statuts supprimés
+coupe les statuts supprimés
+stop les statuts supprimés
+je veux plus les statuts supprimés
+j'en ai marre des statuts supprimés
+ne m'envoie plus les statuts supprimés
+m'envoie plus les statuts effacés
+enlève les statuts supprimés
+éteins les statuts supprimés
+statuts supprimés off
+anti delete statut off
+turn off deleted status
+faut couper les statuts supprimés
+
+= désactive les statuts supprimés de {nom}
+arrête les statuts supprimés de {nom}
+je veux plus les statuts supprimés de {nom}
+coupe les statuts supprimés pour {nom}
+ne m'envoie plus les statuts supprimés de {nom}

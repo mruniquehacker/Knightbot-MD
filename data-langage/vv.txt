@@ -1,0 +1,98 @@
+# .vv : les vues uniques
+
+= récupère cette vue unique
+ouvre la vue unique
+ouvre cette vue unique
+ouvre ça c'est une vue unique
+envoie moi la vue unique
+envoie la vue unique là
+donne moi la vue unique
+donne la photo en vue unique
+montre moi la vue unique
+montre la photo vue unique
+fais voir la vue unique
+je veux revoir la vue unique
+je veux revoir cette photo en vue unique
+je veux la vue unique
+je veux enregistrer la vue unique
+je veux garder cette photo vue unique
+jveu revoir la vue unik
+jveu la vu unique
+enregistre la vue unique
+enregistre cette photo en vue unique
+sauvegarde la vue unique
+télécharge la vue unique
+telecharge la vue unik
+prends la vue unique
+garde moi la vue unique
+recup la vue unique
+recup la vu unique
+vue unique stp
+vv
+vv ça
+vv stp
+view once
+open view once
+save this view once
+la photo qu'on peut voir une seule fois envoie la
+la photo à voir une fois récupère
+le message à vue unique récupère le
+la vidéo en vue unique donne la
+faut récupérer la vue unique
+faut ouvrir la vue unique
+
+= active les vues uniques
+active la récupération des vues uniques
+active vv
+vv on
+vues uniques on
+allume les vues uniques
+envoie moi toutes les vues uniques
+envoie moi les vues uniques automatiquement
+envoi toutes les vue unique
+garde toutes les vues uniques
+récupère toujours les vues uniques
+récupère toutes les vues uniques
+je veux toutes les vues uniques
+je veux recevoir les vues uniques
+jveu toutes les vue unique
+quand on m'envoie une vue unique garde la
+quand quelqu'un envoie une vue unique enregistre
+enregistre toutes les vues uniques
+remets les vues uniques
+anti vue unique
+anti view once on
+faut activer les vues uniques
+faut garder toutes les vues uniques
+
+= désactive les vues uniques
+vv off
+vues uniques off
+coupe les vues uniques
+arrête les vues uniques
+arrête de m'envoyer les vues uniques
+stop les vues uniques
+ne m'envoie plus les vues uniques
+m'envoie plus les vue unique
+je veux plus les vues uniques
+jveu plus les vue unique
+ne garde plus les vues uniques
+éteins les vues uniques
+turn off view once
+faut couper les vues uniques
+
+= désactive les vues uniques de {nom}
+coupe les vues uniques de {nom}
+je veux plus les vues uniques de {nom}
+arrête les vues uniques de {nom}
+
+= active les vues uniques de {nom}
+garde les vues uniques de {nom}
+envoie moi les vues uniques de {nom}
+je veux les vues uniques de {nom}
+récupère toujours les vues uniques de {nom}
+
+= désactive les vues uniques ici
+coupe les vues uniques ici
+pas de vues uniques ici
+arrête les vues uniques dans ce groupe

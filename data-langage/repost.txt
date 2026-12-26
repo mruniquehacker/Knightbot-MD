@@ -1,0 +1,123 @@
+# .repost : republier un statut
+
+=! republie le dernier statut de {nom}
+=! republie le dernier statut
+republie le statut que {nom} a envoyé {periode}
+reposte ce que {nom} a mis {periode}
+reposte {nom}
+reposte le statut de {nom}
+repost {nom}
+repost le statu de {nom}
+repost {nom} status
+repost the last status of {nom}
+republie {nom}
+republie ce que {nom} a mis en statut
+partage le statut de {nom}
+partage ce que {nom} a mis en statut
+mets le statut de {nom} sur mon statut
+mets le statut de {nom} dans mon statut
+mets le dernier statut de {nom} chez moi
+met le statu de {nom} en statut
+prends le statut de {nom} mets en statut
+prends le statut de {nom} et reposte
+prend le dernier statut de {nom} et publie
+publie le statut de {nom}
+publie le dernier statut de {nom} chez moi
+poste le statut de {nom}
+poste le dernier statut de {nom} sur le mien
+copie le statut de {nom}
+copie le statut de {nom} sur mon statut
+je veux reposter le statut de {nom}
+je veux mettre le statut de {nom} en statut
+je veux republier {nom}
+jveu reposter {nom}
+jveu mettre le statut de {nom} chez moi
+faut reposter {nom}
+faut reposter le statut de {nom}
+faut mettre le statut de {nom} dans mon statut
+le statut de {nom} reposte le
+le dernier de {nom} reposte
+le statut de {nom} mets le sur mon statut
+share {nom} status
+share the status of {nom} on mine
+aide moi à reposter {nom}
+aide moi à partager le statut de {nom}
+fais un repost de {nom}
+fais repost du statut de {nom}
+
+=! republie les {n} derniers statuts de {nom}
+reposte {n} statuts de {nom}
+reposte les {n} statuts de {nom}
+repost {n} status {nom}
+partage les {n} derniers de {nom}
+mets les {n} derniers statuts de {nom} sur mon statut
+je veux reposter les {n} derniers statuts de {nom}
+prends {n} statuts de {nom} et reposte
+les {n} derniers de {nom} reposte
+
+=! republie tous les statuts de {nom}
+=! republie tous les statuts
+reposte tout de {nom}
+reposte tous les statuts de {nom}
+reposte tout ce que {nom} a mis
+partage tous les statuts de {nom}
+mets tous les statuts de {nom} sur mon statut
+repost all {nom} status
+
+=! republie ce statut
+reposte ça
+reposte ce statut
+reposte le
+repost this
+repost ça stp
+republie ça
+republie moi ça
+partage ça sur mon statut
+partage ce statut
+remets ce statut chez moi
+mets ce statut sur le mien
+mets ce statut dans mon statut
+je veux reposter ça
+je veux mettre ce statut chez moi
+jveu reposter ce statu
+ce statut là reposte
+prends ce statut et mets chez moi
+faut reposter ça
+share this status
+
+=! supprime le dernier repost
+supprime le dernier statut republié
+supprime le statut republié
+annule le repost
+annule le dernier repost
+annule ce que tu as reposté
+enlève le repost
+enlève ce que tu viens de reposter
+retire le repost
+retire le dernier repost
+efface le repost
+efface le statut que tu as mis
+supprime le statut que tu as reposté
+supprime mon repost
+supprime ce que tu viens de publier
+delete the repost
+cancel repost
+undo repost
+vire le repost
+je veux enlever le repost
+jveu annuler le repost
+faut supprimer le repost
+
+=! supprime tous les reposts
+enlève tous les statuts que tu as republiés
+supprime tout ce que tu as republié
+annule tous les reposts
+enlève tous les reposts
+efface tout ce que tu as reposté
+retire tous les statuts que tu as repostés
+
+=! supprime les {n} derniers reposts
+annule les {n} derniers reposts
+enlève les {n} derniers reposts
+efface {n} reposts
+retire les {n} derniers statuts que tu as repostés

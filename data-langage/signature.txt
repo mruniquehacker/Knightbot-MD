@@ -1,0 +1,136 @@
+# .signature : ma signature sur mes statuts publiés avec le bot
+
+=! publie ça en statut avec ma signature
+poste ça avec ma signature
+poste ça en statut avec signature
+mets ça en statut signé
+mets ça en statut avec mon nom
+mets ma photo en statut avec ma signature
+met ca en statu avec ma signature
+publie avec ma signature
+publie la photo avec ma signature
+publie signé
+partage ça en statut avec ma signature
+envoie ça dans mon statut avec la signature
+je veux publier ça avec ma signature
+je veux mettre ça en statut avec ma signature
+jveu poster ca avec ma signature
+status with my signature
+post this with my signature
+faut publier ça avec ma signature
+
+=! publie ça en statut
+poste ça
+poste ça en statut
+mets ça en statut
+mets ça sur mon statut
+mets la photo en statut
+mets cette vidéo dans mon statut
+met ca en statu
+mets ça en story
+je veux mettre ça en statut
+jveu poster ca
+jveu mettre la photo en statut
+publie la photo
+publie cette photo
+publie moi ça
+post this on my status
+put this on my status
+faut mettre ça en statut
+faut poster ça
+ça en statut
+la photo en statut
+la photo là mets en statut
+
+=! publie en statut : {texte}
+mets en statut {texte}
+poste en statut {texte}
+écris {texte} en statut
+écris {texte} dans mon statut
+mets {texte} dans mon statut
+publie {texte} sur mon statut
+
+= signe tous mes statuts
+signe mes statuts
+signe mes statu
+signe tout ce que je mets en statut
+signe toujours ce que je publie
+signature on
+active la signature
+mets ma signature partout
+mets toujours ma signature
+mets ma signature sur tous mes statuts
+ajoute ma signature à chaque statut
+ajoute toujours ma signature
+je veux ma signature sur tous mes statuts
+jveu signer mes statuts
+sign all my status
+faut signer mes statuts
+allume la signature
+
+= arrête de signer mes statuts
+arrête la signature
+arrete de mettre ma signature
+signature off
+désactive la signature
+enlève la signature
+enleve ma signature de mes statuts
+coupe la signature
+stop la signature
+plus de signature
+je veux plus de signature
+je veux plus signer mes statuts
+jveu plus la signature
+ne mets plus ma signature
+signe plus mes statuts
+faut enlever la signature
+stop signing
+
+= mets ma signature sur l'image
+signe la photo
+signe cette photo
+signe l'image
+signe moi cette photo
+mets mon nom sur la photo
+mets mon nom sur l'image
+mets mon nom dans un coin de la photo
+met ma signature sur la foto
+ajoute mon nom sur la photo
+ajoute ma signature sur la photo
+écris mon nom sur la photo
+mets un filigrane
+mets un filigrane sur la photo
+ajoute un filigrane avec mon nom
+watermark
+put my watermark on this photo
+je veux mon nom sur la photo
+je veux ma signature sur l'image
+jveu mon nom sur la foto
+faut mettre mon nom sur la photo
+
+= ma signature est {texte}
+ma signature c'est {texte}
+ma signature sera {texte}
+ma signature {texte}
+mets {texte} comme signature
+met {texte} en signature
+mets comme signature {texte}
+change ma signature en {texte}
+change la signature mets {texte}
+change ma signature
+je signe {texte}
+je veux signer {texte}
+je veux {texte} comme signature
+je veux que ma signature soit {texte}
+jveu {texte} comme signature
+utilise {texte} pour signer
+la signature à mettre c'est {texte}
+my signature is {texte}
+signature : {texte}
+faut signer {texte}
+
+= quelle est ma signature
+c'est quoi ma signature
+montre ma signature
+ma signature actuelle
+j'ai quelle signature

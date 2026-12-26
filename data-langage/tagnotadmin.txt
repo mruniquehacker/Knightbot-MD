@@ -1,0 +1,69 @@
+# .tagnotadmin : mentionner les membres qui ne sont pas admins
+
+=! mentionne ceux qui ne sont pas admins
+mentionne les non admins
+mentionne les simples membres
+mentionne seulement les membres
+mentionne tous sauf les admins
+mentionne tout le monde sauf les admins
+mentionne les gens qui sont pas admin
+mentionne les membres pas admin
+mentione les non admin
+mentionne uniquement les membres simples
+mentionne ceux qui sont pas admin
+tague les non admins
+tague ceux qui ne sont pas admins
+tague ceux qui sont pas admin
+tague les simples membres
+tague tout le monde sauf les admins
+tague tous sauf admin
+tague seulement les membres
+tague les membres sans les admins
+tague les gens pas admin
+tag not admin
+tag non admin
+tag non admins
+tagnotadmin
+tag les non admin
+tag tlm sauf les admin
+tag tt le monde sauf admin
+tag members only
+tag only members
+tag everyone except admins
+tag everyone but admins
+mention non admins
+appelle les non admins
+appelle ceux qui ne sont pas admins
+appelle tout le monde sauf les admins
+appelle les simples membres
+appelle seulement les membres
+notifie les non admins
+notifie tout le monde sauf les admins
+notifie ceux qui sont pas admin
+préviens les non admins
+préviens ceux qui sont pas admin
+préviens tout le monde sauf les admins
+fais un tag des non admins
+fais un tag sans les admins
+fais un tag all sans les admins
+fais un tag sauf les admins
+je veux taguer les non admins
+je veux taguer tout le monde sauf les admins
+je veux mentionner ceux qui sont pas admin
+je veux taguer les simples membres
+jveu tag les non admin
+jveu taguer tt le monde sauf les admin
+faut taguer les non admins
+faut mentionner les non admins
+faut appeler ceux qui sont pas admin
+faut taguer tout le monde sauf les admins
+les non admins tague les
+les non admins mentionne
+les simples membres tague les
+ceux qui sont pas admin tague les
+ceux qui ne sont pas admin appelle les
+tout le monde sauf les admins tague
+tous les membres sauf admins mentionne
+tag sans les admins
+tag des membres simples
+mentionne les membres ordinaires

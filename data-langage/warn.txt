@@ -1,0 +1,76 @@
+# .warn : donner un avertissement
+
+=! avertis {nom}
+=! avertis
+averti {nom}
+avertir {nom}
+avertis {nom} stp
+avertis moi {nom}
+warn {nom}
+warn {nom} please
+warning à {nom}
+warning pour {nom}
+donne un avertissement à {nom}
+donne avertissement à {nom}
+donne un warning à {nom}
+donne un warn à {nom}
+donne un carton à {nom}
+donne un carton jaune à {nom}
+donne un dernier avertissement à {nom}
+mets un avertissement à {nom}
+mets un avertissement sur {nom}
+mets un warning à {nom}
+mets un carton jaune à {nom}
+met un avertissement a {nom}
+met un warn a {nom}
+met avertissement {nom}
+colle un avertissement à {nom}
+colle un warning à {nom}
+ajoute un avertissement à {nom}
+ajoute un warning à {nom}
+envoie un avertissement à {nom}
+avertissement à {nom}
+avertissement pour {nom}
+avertissement {nom}
+un avertissement pour {nom}
+un avertissement à {nom}
+carton jaune {nom}
+carton jaune pour {nom}
+{nom} mérite un avertissement
+{nom} mérite un carton jaune
+{nom} prend un avertissement
+{nom} a un avertissement de plus
+{nom} doit avoir un avertissement
+{nom} exagère avertis le
+{nom} dérange avertis le
+sanctionne {nom}
+gronde {nom}
+menace {nom} d'exclusion
+mets {nom} en garde
+met {nom} en garde
+rappelle {nom} à l'ordre
+give a warning to {nom}
+give {nom} a warning
+je veux avertir {nom}
+je veux donner un avertissement à {nom}
+je veux mettre un avertissement à {nom}
+jveu avertir {nom}
+jveu mettre un warn a {nom}
+faut avertir {nom}
+faut donner un avertissement à {nom}
+faut mettre un avertissement à {nom}
+faut sanctionner {nom}
+faut rappeler {nom} à l'ordre
+avertis le
+avertis la
+avertis lui
+avertis cette personne
+avertis ce gars
+donne lui un avertissement
+donne lui un carton jaune
+mets lui un avertissement
+met lui un warning
+colle lui un avertissement
+warn him
+warn this guy
+faut l'avertir

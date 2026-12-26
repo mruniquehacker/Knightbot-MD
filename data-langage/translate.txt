@@ -1,0 +1,110 @@
+# .translate : traduire un texte
+
+= traduis {texte} en {langue}
+= traduis ce message en {langue}
+= traduis ce message
+mets lui ça dans sa langue en {langue}
+il parle seulement {langue} traduis lui ça
+en {langue} on dit comment {texte}
+{texte} ça se dit comment en {langue}
+comment on dirait {texte} en {langue}
+mets ce message en {langue}
+mets moi ce message en {langue}
+son message en {langue}
+{texte} en {langue}
+{texte} en {langue} c'est comment
+{texte} en {langue} ça donne quoi
+{texte} en {langue} on dit comment
+{texte} en {langue} se dit comment
+{texte} traduis en {langue}
+{texte} traduction en {langue}
+traduit {texte} en {langue}
+tradui {texte} en {langue}
+traduis moi {texte} en {langue}
+traduire {texte} en {langue}
+traduction de {texte} en {langue}
+traduction {langue} de {texte}
+traduis en {langue} {texte}
+traduis en {langue} : {texte}
+translate {texte} to {langue}
+translate {texte} in {langue}
+how do you say {texte} in {langue}
+comment on dit {texte} en {langue}
+comment dit-on {texte} en {langue}
+comment dire {texte} en {langue}
+comment tu dis {texte} en {langue}
+coment on di {texte} en {langue}
+comment on écrit {texte} en {langue}
+comment on appelle {texte} en {langue}
+on dit comment {texte} en {langue}
+on dit quoi pour {texte} en {langue}
+dis {texte} en {langue}
+dis moi {texte} en {langue}
+dis moi comment on dit {texte} en {langue}
+écris {texte} en {langue}
+mets {texte} en {langue}
+met {texte} en {langue}
+donne {texte} en {langue}
+je veux dire {texte} en {langue}
+je veux traduire {texte} en {langue}
+jveu dire {texte} en {langue}
+c'est quoi {texte} en {langue}
+c koi {texte} en {langue}
+faut traduire {texte} en {langue}
+
+= traduis ce message en {langue}
+mets ça en {langue}
+traduis ça en {langue}
+traduis en {langue}
+traduit le message en {langue}
+traduit moi ca en {langue}
+je veux ça en {langue}
+translate this to {langue}
+ça en {langue}
+en {langue} stp
+
+= traduis ce message
+traduis
+traduis ça
+traduit ca
+tradui ca stp
+traduis le message
+traduis moi ça
+traduis moi ce message
+traduis son message
+traduis ce qu'il a dit
+traduction
+traduction stp
+traduction de ce message
+translate
+translate this
+translate this message
+ça veut dire quoi
+ça veut dire quoi ce message
+sa veu dire koi
+ça dit quoi ce message
+il dit quoi là
+il a dit quoi je comprends pas
+c'est quoi il a écrit
+qu'est-ce que ça veut dire
+je comprends pas ce message
+je comprends pas traduis
+je comprends pas l'anglais traduis
+je comprends pas cette langue
+explique ce message
+what does this mean
+donne la traduction
+fais la traduction
+fais la traduction de ce message
+je veux la traduction
+jveu la traduction
+faut me traduire ça
+faut traduire le message
+
+= traduis {texte}
+ça veut dire quoi {texte}
+{texte} ça veut dire quoi
+{texte} veut dire quoi
+c'est quoi la traduction de {texte}
+what does {texte} mean
+la traduction de {texte}

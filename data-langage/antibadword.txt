@@ -1,0 +1,86 @@
+# .antibadword : les gros mots dans un groupe
+
+=! bloque les gros mots
+active anti gros mots
+active l'anti insulte
+active antibadword
+anti badword on
+anti insulte on
+anti gros mots on
+mets l'anti insulte
+met anti gros mot
+lance l'anti insulte
+allume l'anti gros mots
+interdit les insultes
+interdis les gros mots ici
+interdiction d'insulter
+interdit d'insulter dans le groupe
+pas d'insultes dans ce groupe
+pas de gros mots ici
+plus d'insultes dans le groupe
+personne insulte ici
+on insulte pas ici
+on dit pas de gros mots dans le groupe
+je veux plus d'insultes dans le groupe
+je veux plus de gros mots ici
+je veux pas voir des insultes
+jveu plus d'insulte dans le grp
+supprime les insultes
+supprime les gros mots dans le groupe
+efface les messages qui insultent
+efface les insultes automatiquement
+enlève les gros mots du groupe
+filtre les gros mots
+filtre les insultes
+empêche les gens d'insulter
+empêche les insultes
+censure les gros mots
+censure les insultes ici
+bloque les insultes
+bloque les insultes dans le groupe
+bloque ceux qui insultent
+protège le groupe contre les insultes
+no bad words here
+block bad words
+stop bad words
+stop aux insultes
+turn on antibadword
+faut bloquer les insultes
+faut arrêter les insultes ici
+les gens insultent trop bloque ça
+y a trop d'insultes ici
+
+=! exclus ceux qui disent des gros mots
+vire ceux qui insultent
+exclus ceux qui insultent
+sors les gens qui insultent
+celui qui insulte dehors
+celui qui insulte tu le sors
+si quelqu'un insulte vire le
+kick ceux qui disent des gros mots
+kick people who insult
+
+=! avertis ceux qui disent des gros mots
+avertis ceux qui insultent
+donne un avertissement à ceux qui insultent
+si quelqu'un insulte avertis le
+
+= autorise les gros mots
+désactive l'anti insulte
+désactive anti gros mots
+désactive antibadword
+anti badword off
+anti insulte off
+coupe l'anti insulte
+coupe anti gros mots
+arrête l'anti insulte
+arrête de bloquer les insultes
+arrête de supprimer les gros mots
+stop anti badword
+laisse les gens insulter
+laisse les gros mots
+enlève l'anti insulte
+enlève anti gros mots
+on peut insulter maintenant
+ne bloque plus les gros mots
+ne bloque plus les insultes

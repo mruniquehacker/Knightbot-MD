@@ -1,0 +1,69 @@
+# .setgdesc : changer la description du groupe
+
+=! change la description du groupe : {texte}
+=! change la description du groupe
+change la description {texte}
+change la description du groupe en {texte}
+change la description du grp {texte}
+change la description mets {texte}
+change la desc du groupe {texte}
+change desc groupe {texte}
+change the group description to {texte}
+modifie la description du groupe {texte}
+modifie la description {texte}
+modifie la description du groupe en {texte}
+modifie la bio du groupe {texte}
+mets la description du groupe {texte}
+mets la description {texte}
+mets {texte} dans la description
+mets {texte} dans la description du groupe
+mets {texte} en description
+mets {texte} comme description du groupe
+mets comme description {texte}
+mets dans la description du groupe {texte}
+met la description {texte}
+met {texte} en description du grp
+met les règles du groupe {texte}
+écris la description du groupe {texte}
+écris {texte} dans la description
+écris {texte} dans la description du groupe
+écris dans la description {texte}
+ecri dans la description du groupe {texte}
+ajoute une description au groupe {texte}
+ajoute {texte} dans la description du groupe
+donne une description au groupe {texte}
+la description du groupe c'est {texte}
+la description du groupe sera {texte}
+la description du groupe doit être {texte}
+la nouvelle description c'est {texte}
+nouvelle description {texte}
+nouvelle description du groupe {texte}
+description du groupe {texte}
+description du groupe : {texte}
+description {texte}
+desc du groupe {texte}
+je veux changer la description du groupe {texte}
+je veux mettre {texte} en description
+je veux une description {texte}
+je veux que la description soit {texte}
+jveu changer la description en {texte}
+jveu mettre {texte} ds la description
+faut changer la description du groupe {texte}
+faut mettre {texte} dans la description
+faut écrire {texte} dans la description du groupe
+set group description {texte}
+setgdesc {texte}
+group description {texte}
+remplace la description par {texte}
+remplace la description du groupe par {texte}
+actualise la description du groupe {texte}
+{texte} comme description du groupe
+{texte} dans la description du groupe
+présentation du groupe à mettre {texte}
+change la bio du groupe {texte}
+la bio du groupe c'est {texte}
+change la description
+je veux changer la description du groupe
+modifie la description du groupe
+mets une description au groupe
+nouvelle description pour le groupe

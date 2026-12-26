@@ -1,10 +1,12 @@
 # Commandes du bot
 
-État au 26/12/2026, après les corrections des essais sur téléphone. **63 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
+État au 26/12/2026, avec les phrases souples. **63 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
 
 Seul le propriétaire du numéro relié lance des commandes. Chaque commande a au moins une phrase « .bot … ».
 
 **Comment c’est vérifié.** Chaque phrase du tableau est comprise par le bot : c’est testé à chaque fois (`node tests/phrases.test.js`). Quand elle lance une commande, la phrase et la commande courte envoient exactement la même chose. Ces tests utilisent un faux WhatsApp, sans Internet : ils ne disent pas si un service en ligne (🌐) répond aujourd’hui. **Rien n’a été essayé sur un vrai téléphone depuis ces corrections.**
+
+**Ces phrases sont des modèles, pas des formules.** Dites autrement, le bot cherche la commande la plus proche : il la lance s’il est sûr, sinon il propose jusqu’à 3 choix. Pour publier, supprimer ou bloquer, il propose toujours.
 
 ## Commande, phrase, résultat
 
@@ -60,6 +62,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | Retrouver un message (phrase seulement) | .bot qu'est-ce que Awa m'a dit sur le loyer ?<br>.bot retrouve le lien que Awa a envoyé hier<br>.bot cherche le loyer dans ce groupe | Cherche dans tes discussions gardées par le bot, même avec des fautes ou sans accents. |
 | Détecteur de mytho (phrase seulement) | .bot détecteur de mytho sur Awa : samedi | Tout ce que la personne a dit sur un sujet, dans l'ordre des dates, modifié et supprimé compris. À toi de juger. |
 | Mes données (phrase seulement) | .bot qu'est-ce que tu gardes sur moi ?<br>.bot garde mes messages 7 jours<br>.bot efface toutes mes données | Le texte de tes discussions est gardé 30 jours au départ. |
+| Phrases ratées (phrase seulement) | .bot phrases ratées<br>.bot oublie mes choix | Les phrases que je n'ai pas comprises, gardées 30 jours sans les noms. « Oublie mes choix » : j'oublie tes réponses à « Tu voulais dire ». |
 
 ### Vues uniques
 
@@ -144,6 +147,27 @@ Absentes du menu. Elles répondent « 🕓 Bientôt disponible. ». Pour en rouv
 | `.url` | Les hébergeurs sont fermés ou injoignables. | Autre hébergeur |
 | `.tg` | Le robot Telegram de l’ancien auteur était refusé ; son jeton est retiré. | Ton propre robot, créé avec @BotFather (`TELEGRAM_BOT_TOKEN` dans `.env`) |
 | `.news` | Titres américains, en anglais, avec la clé de l’ancien auteur. | Source en français, ou une clé à toi (`NEWS_API_KEY` dans `.env`) |
+
+## Raccourcis
+
+| Commande | Raccourcis |
+|---|---|
+| `.delete` | `.del` |
+| `.facebook` | `.fb` |
+| `.groupinfo` | `.infogp` `.infogrupo` |
+| `.menu` | `.help` |
+| `.bot` | `.list` |
+| `.imagine` | `.flux` `.dalle` |
+| `.instagram` | `.insta` `.ig` |
+| `.resetlink` | `.revoke` `.anularlink` |
+| `.play` | `.mp3` `.ytmp3` `.song` `.music` |
+| `.staff` | `.admins` `.listadmin` |
+| `.sticker` | `.s` |
+| `.take` | `.steal` |
+| `.tiktok` | `.tt` |
+| `.translate` | `.trt` |
+| `.video` | `.ytmp4` |
+| `.sup` | `.antidelete` |
 
 ## Raccourcis
 

@@ -1,0 +1,74 @@
+# .unban : ne plus ignorer une personne
+
+= débannis {nom}
+= débannis
+deban {nom}
+déban {nom}
+debanni {nom}
+débannir {nom}
+unban {nom}
+unban {nom} please
+dé banni {nom}
+débloque {nom}
+débloque {nom} pour le bot
+debloque {nom} sur le bot
+débloquer {nom}
+deblok {nom}
+unblock {nom}
+enlève {nom} des bannis
+enlève {nom} de la liste noire
+enlève le ban de {nom}
+enlève le ban sur {nom}
+enleve le ban a {nom}
+retire {nom} des bannis
+retire {nom} de la liste noire
+retire le ban de {nom}
+sors {nom} de la liste noire
+sors {nom} des bannis
+lève le ban de {nom}
+lève la sanction de {nom}
+annule le ban de {nom}
+annule le bannissement de {nom}
+pardonne {nom}
+pardonne à {nom}
+pardonne lui {nom}
+gracie {nom}
+réponds encore à {nom}
+réponds de nouveau à {nom}
+réponds à nouveau à {nom}
+tu peux répondre à {nom} maintenant
+recommence à répondre à {nom}
+recommence à parler à {nom}
+n'ignore plus {nom}
+ignore plus {nom}
+arrête d'ignorer {nom}
+arrete dignorer {nom}
+stop ignoring {nom}
+calcule {nom} de nouveau
+{nom} n'est plus banni
+{nom} est débanni
+{nom} est pardonné
+{nom} a le droit d'utiliser le bot
+{nom} peut utiliser le bot encore
+{nom} peut revenir
+redonne le bot à {nom}
+redonne accès à {nom}
+réautorise {nom}
+autorise {nom} à nouveau
+je veux débannir {nom}
+je veux débloquer {nom}
+je veux que tu répondes encore à {nom}
+je veux plus que tu ignores {nom}
+jveu deban {nom}
+jveu debloquer {nom}
+faut débannir {nom}
+faut débloquer {nom}
+faut pardonner {nom}
+faut plus ignorer {nom}
+débannis le
+débloque le
+debloque lui
+pardonne lui
+unban him
+arrête de l'ignorer
+n'ignore plus cette personne

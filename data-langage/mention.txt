@@ -1,0 +1,82 @@
+# .mention : répondre ou non quand on me mentionne
+
+=! réponds quand on me mentionne
+réponds quand on me tague
+réponds si on me mentionne
+réponds si quelqu'un me tague
+réponds aux mentions
+réponds à ceux qui me mentionnent
+réponds à ceux qui me taguent
+réponds à ma place quand on me mentionne
+réponds à ma place quand on me tague
+réponds pour moi quand on me mentionne
+repon qd on me tag
+repond kan on me mentionne
+active la réponse aux mentions
+active les réponses aux mentions
+active la réponse quand on me tague
+active la réponse automatique aux mentions
+active mention
+mention on
+mets la réponse aux mentions
+met la reponse aux mentions
+remets la réponse aux mentions
+allume la réponse aux mentions
+lance la réponse aux mentions
+quand on me mentionne réponds
+quand on me tague réponds
+quand on me tague réponds à ma place
+quand quelqu'un me mentionne réponds pour moi
+quand quelqu'un me tague tu réponds
+si on me tague réponds pour moi
+je veux que tu répondes quand on me mentionne
+je veux que tu répondes quand on me tague
+jveu ke tu repond qd on me tag
+faut répondre quand on me mentionne
+faut répondre à ceux qui me taguent
+faut activer la réponse aux mentions
+reply when someone mentions me
+reply when i'm tagged
+answer when they tag me
+turn on mention reply
+
+= ne réponds plus quand on me mentionne
+réponds plus quand on me mentionne
+réponds plus quand on me tague
+réponds plus aux mentions
+réponds pas quand on me tague
+ne réponds pas quand on me mentionne
+ne réponds plus aux mentions
+ne réponds plus à ceux qui me taguent
+repon plu qd on me tag
+désactive la réponse aux mentions
+désactive les réponses aux mentions
+désactive la réponse quand on me tague
+désactive mention
+mention off
+coupe la réponse aux mentions
+coupe les réponses aux mentions
+arrête de répondre quand on me mentionne
+arrête de répondre quand on me tague
+arrête de répondre aux mentions
+arrête la réponse aux mentions
+arrete de repondre qd on me tag
+stop de répondre aux mentions
+stop la réponse aux mentions
+enlève la réponse aux mentions
+enlève la réponse automatique quand on me tague
+éteins la réponse aux mentions
+quand on me tague réponds plus
+quand on me mentionne réponds pas
+quand on me mentionne ne dis rien
+si on me tague dis rien
+je veux plus que tu répondes quand on me mentionne
+je veux plus que tu répondes aux mentions
+je veux pas que tu répondes quand on me tague
+jveu plus ke tu repond aux mentions
+faut plus répondre quand on me tague
+faut couper la réponse aux mentions
+faut arrêter de répondre aux mentions
+don't reply when i'm tagged
+stop replying to mentions
+turn off mention reply

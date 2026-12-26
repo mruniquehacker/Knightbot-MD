@@ -1,0 +1,88 @@
+# .sup : recevoir les messages supprimés
+
+= active les messages supprimés
+active l'anti suppression
+active anti delete
+active antidelete
+active la récupération des messages supprimés
+active le truc pour voir les messages supprimés
+anti delete on
+antidelete on
+anti suppression on
+messages supprimés on
+allume les messages supprimés
+lance l'anti suppression
+mets l'anti suppression
+met anti delete
+remets les messages supprimés
+je veux recevoir les messages supprimés
+je veux recevoir tous les messages qu'on supprime
+je veux savoir quand on supprime un message
+je veux les messages que les gens effacent
+jveu les msg supprimé
+jveu recevoir les messages supprimer
+quand quelqu'un supprime un message envoie le moi
+quand quelqu'un efface un message envoie moi ça
+quand on supprime un msg je veux le voir
+si quelqu'un supprime un message envoie moi
+si on efface un message montre moi
+envoie moi chaque message supprimé
+envoi moi les messages supprimés à chaque fois
+garde les messages supprimés pour moi
+attrape les messages supprimés
+préviens moi quand on supprime un message
+send me deleted messages
+turn on anti delete
+i want to receive deleted messages
+faut activer anti delete
+faut m'envoyer les messages supprimés
+faut récupérer les messages qu'on supprime
+
+= récupère les messages supprimés de {nom}
+active les messages supprimés de {nom}
+active anti delete pour {nom}
+quand {nom} supprime un message envoie le moi
+si {nom} supprime un message envoie moi ça
+si {nom} efface un message je veux le recevoir
+dès que {nom} supprime un message envoie moi
+envoie moi chaque message que {nom} supprime
+je veux recevoir les messages supprimés de {nom}
+préviens moi quand {nom} supprime un message
+surveille les messages supprimés de {nom}
+
+= désactive les messages supprimés
+désactive l'anti suppression
+désactive anti delete
+désactive antidelete
+anti delete off
+antidelete off
+messages supprimés off
+coupe les messages supprimés
+coupe l'anti suppression
+arrête les messages supprimés
+arrête de m'envoyer les messages supprimés
+arrête anti delete
+stop les messages supprimés
+stop anti delete
+ne m'envoie plus les messages supprimés
+m'envoie plus les msg supprimés
+je veux plus les messages supprimés
+je veux plus recevoir les messages supprimés
+jveu plus les msg supprimer
+enlève l'anti suppression
+éteins l'anti delete
+turn off anti delete
+faut couper les messages supprimés
+faut arrêter anti delete
+
+= désactive les messages supprimés de {nom}
+arrête les messages supprimés de {nom}
+coupe les messages supprimés pour {nom}
+je veux plus les messages supprimés de {nom}
+ne m'envoie plus les messages que {nom} supprime
+
+= désactive les messages supprimés ici
+coupe les messages supprimés ici
+coupe anti delete dans ce groupe
+arrête les messages supprimés dans ce groupe
+pas de messages supprimés ici

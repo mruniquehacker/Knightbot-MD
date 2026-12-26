@@ -1,0 +1,76 @@
+# .goodbye : le message quand un membre part
+
+=! active le message d'au revoir
+active goodbye
+active le goodbye
+active les au revoir
+goodbye on
+au revoir on
+mets le message d'au revoir
+mets un message quand quelqu'un part
+mets le goodbye
+met le message d'au revoir ici
+met goodbye
+allume le message d'au revoir
+lance les au revoir
+remets le message d'au revoir
+dis au revoir quand quelqu'un part
+dis au revoir à ceux qui quittent
+dis bye quand quelqu'un sort
+dis bye à ceux qui partent
+écris au revoir quand un membre quitte
+envoie un message quand quelqu'un quitte le groupe
+envoie un message d'adieu aux gens qui partent
+quand quelqu'un quitte le groupe dis au revoir
+quand quelqu'un part dis bye
+quand un membre sort envoie un message
+quand quelqu'un sort du groupe annonce le
+si quelqu'un quitte dis au revoir
+à chaque départ dis au revoir
+annonce les départs
+annonce quand quelqu'un quitte
+préviens quand quelqu'un quitte le groupe
+je veux un message quand quelqu'un part
+je veux un message d'au revoir
+jveu un msg qd qlq quitte
+say goodbye when someone leaves
+turn on goodbye
+goodbye message please
+faut dire au revoir à ceux qui partent
+faut un message de départ
+faut activer goodbye
+
+=! change le message d'au revoir : {texte}
+mets comme message d'au revoir {texte}
+mets {texte} quand quelqu'un part
+le message d'au revoir c'est {texte}
+message d'au revoir {texte}
+message d'au revoir : {texte}
+quand quelqu'un part dis {texte}
+quand quelqu'un quitte écris {texte}
+quand un membre part envoie {texte}
+change le goodbye en {texte}
+modifie le message de départ {texte}
+set goodbye {texte}
+écris {texte} quand quelqu'un quitte
+faut dire {texte} quand quelqu'un quitte le groupe
+
+= coupe le message d'au revoir
+désactive goodbye
+désactive le message d'au revoir
+désactive les au revoir
+goodbye off
+au revoir off
+arrête le message d'au revoir
+arrête de dire au revoir
+arrête goodbye
+stop goodbye
+enlève le message d'au revoir
+enlève le goodbye
+plus de message d'au revoir
+plus besoin de dire au revoir
+ne dis plus au revoir
+dis plus au revoir
+je veux plus le message d'au revoir
+turn off goodbye
+faut couper le message de départ

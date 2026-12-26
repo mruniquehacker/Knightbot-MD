@@ -1,0 +1,92 @@
+# .welcome : le message d'accueil des nouveaux membres
+
+=! active le message de bienvenue
+active welcome
+active le welcome
+active la bienvenue
+active les bienvenues
+active bienvenue
+welcome on
+bienvenue on
+mets le message de bienvenue
+mets un message de bienvenue
+mets un message pour les nouveaux
+mets le welcome
+mets la bienvenue
+met le message de bienvenue ici
+met welcome
+allume le message de bienvenue
+lance le message d'accueil
+remets le message de bienvenue
+souhaite la bienvenue aux nouveaux
+souhaite la bienvenue aux gens
+souhaite bienvenue à ceux qui entrent
+souaite la bienvenu aux nouveau
+dis bienvenue aux nouveaux
+dis bienvenue quand quelqu'un entre
+dis bienvenue à ceux qui arrivent
+di bienvenu au nouveau
+accueille les nouveaux
+accueille les nouveaux membres
+accueille les gens qui entrent
+accueille ceux qui rejoignent le groupe
+quand quelqu'un entre dis bienvenue
+quand quelqu'un arrive dis bienvenue
+quand quelqu'un rejoint le groupe souhaite la bienvenue
+quand un nouveau entre envoie un message
+quand un nouveau membre arrive accueille le
+si quelqu'un rejoint dis bienvenue
+envoie un message aux nouveaux
+envoie un message de bienvenue aux nouveaux membres
+salue les nouveaux
+salue ceux qui entrent
+je veux un message de bienvenue
+je veux que tu accueilles les nouveaux
+jveu un msg de bienvenu
+welcome new members
+welcome message on
+say welcome to new people
+turn on welcome
+faut accueillir les nouveaux
+faut dire bienvenue aux nouveaux
+faut un message d'accueil
+faut activer welcome
+
+=! change le message de bienvenue : {texte}
+mets comme message de bienvenue {texte}
+mets {texte} comme message de bienvenue
+mets {texte} pour les nouveaux
+le message de bienvenue c'est {texte}
+message de bienvenue {texte}
+message de bienvenue : {texte}
+dis {texte} aux nouveaux
+dis {texte} quand quelqu'un entre
+quand quelqu'un entre dis {texte}
+quand quelqu'un arrive écris {texte}
+quand un nouveau arrive envoie {texte}
+change le welcome en {texte}
+modifie le message d'accueil {texte}
+set welcome {texte}
+écris {texte} quand un nouveau entre
+faut dire {texte} aux nouveaux
+
+= coupe le message de bienvenue
+désactive welcome
+désactive le message de bienvenue
+désactive la bienvenue
+welcome off
+bienvenue off
+arrête le message de bienvenue
+arrête de souhaiter la bienvenue
+arrête d'accueillir les gens
+arrête welcome
+stop welcome
+enlève le message de bienvenue
+enlève le welcome
+plus de message de bienvenue
+plus besoin de dire bienvenue
+ne souhaite plus la bienvenue
+dis plus bienvenue
+je veux plus le message de bienvenue
+turn off welcome
+faut couper le message de bienvenue

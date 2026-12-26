@@ -1,0 +1,78 @@
+# .video : une vidéo YouTube
+
+= joue la vidéo {titre}
+= joue une vidéo
+on peut voir {titre} en vidéo
+est ce qu'on peut voir {titre} en clip
+envoie la vidéo où {titre}
+la vidéo où {titre}
+je veux mater {titre}
+on veut voir le clip de {titre}
+envoie le clip de {titre}
+envoi moi la vidéo {titre}
+donne la video de {titre}
+jveu voir le clip {titre}
+je veux regarder {titre}
+je veux regarder la vidéo de {titre}
+fais voir la vidéo {titre}
+montre moi le clip de {titre}
+montre la vidéo {titre} un peu
+balance le clip {titre}
+balance la vid de {titre}
+la vid de {titre} stp
+clip {titre}
+video {titre}
+{titre} en vidéo
+{titre} le clip
+{titre} clip officiel
+{titre} video envoie
+{titre} version vidéo
+télécharge le clip {titre}
+telecharge moi la video {titre} sur youtube
+télécharge {titre} sur youtube
+download the video {titre}
+send me the video of {titre}
+i want to watch {titre}
+watch {titre}
+cherche {titre} sur youtube
+cherche le clip de {titre}
+trouve moi le clip {titre}
+trouve la vidéo youtube de {titre}
+youtube {titre}
+yt {titre}
+{titre} sur youtube
+{titre} youtube video
+met la vidéo de {titre}
+mets le clip {titre} on va regarder
+faut envoyer le clip de {titre}
+faut me montrer le clip {titre}
+gars envoie le clip là {titre}
+passe moi le clip de {titre}
+file moi la vidéo {titre}
+je cherche le clip de {titre}
+je cherche une vidéo de {titre}
+j'ai besoin de la vidéo {titre}
+tu as le clip de {titre}
+t'as pas la vidéo de {titre}
+y a pas la vidéo de {titre}
+le nouveau clip de {titre}
+le dernier clip de {titre}
+envoie le nouveau clip {titre}
+la bande annonce de {titre}
+envoie moi la bande annonce {titre}
+le film {titre} la bande annonce
+regarder {titre} en clip
+pas le son, la vidéo de {titre}
+{titre} mais en vidéo pas en audio
+je veux le clip pas l'audio {titre}
+les buts de {titre} en vidéo
+le résumé du match {titre} en vidéo
+envoi le clip vidéo {titre} vite
+video clip of {titre}
+un tuto pour {titre}
+donne moi un tuto {titre}
+une vidéo sur {titre}
+fais moi voir une video de {titre}
+envoie moi une vidéo
+je veux voir une vidéo
+mets un clip

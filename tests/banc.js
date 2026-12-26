@@ -151,7 +151,7 @@ function bench(file) {
     const project = path.join(__dirname, '..');
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'mawulabs-test-'));
     const code = path.join(temp, 'code');
-    for (const item of ['commands', 'lib', 'assets', 'main.js', 'config.js', 'settings.js', 'package.json']) {
+    for (const item of ['commands', 'lib', 'data-langage', 'assets', 'main.js', 'config.js', 'settings.js', 'package.json']) {
         fs.cpSync(path.join(project, item), path.join(code, item), { recursive: true });
     }
     fs.symlinkSync(path.join(project, 'node_modules'), path.join(code, 'node_modules'));

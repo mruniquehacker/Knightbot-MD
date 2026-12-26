@@ -1,0 +1,87 @@
+# .play : une chanson, en audio
+
+= joue {titre}
+= joue une chanson
+fais péter le son de {titre}
+je peux avoir le son {titre}
+est ce que je peux avoir l'audio de {titre}
+mets nous un bon petit son de {titre}
+mets moi un bon son de {titre}
+t'as {titre} en mp3
+tu as {titre} en audio
+mets nous du {titre}
+envoie nous {titre} en audio
+balance un peu {titre}
+fais nous écouter {titre}
+y a pas un son de {titre}
+mets moi le son de {titre}
+balance le son de {titre}
+envoie le son {titre}
+je veux écouter {titre}
+jveu ecouter {titre}
+fais moi écouter {titre}
+fais jouer {titre}
+lance {titre} on va écouter
+donne moi la chanson {titre}
+donne la zik de {titre}
+zik de {titre} stp
+{titre} en mp3
+{titre} en audio
+{titre} le son
+le mp3 de {titre}
+télécharge moi le mp3 {titre}
+telecharge le morceau {titre}
+trouve moi la musique {titre}
+cherche moi le son {titre}
+cherche la chanson de {titre}
+play {titre} for me
+play the song {titre}
+send me the song {titre}
+i want to listen {titre}
+envoi moi la musik {titre}
+envoi la chanson la {titre}
+met la musique de {titre}
+mé moi le son de {titre}
+tu peux me trouver le son de {titre}
+ya le son de {titre} ici
+tu as la chanson {titre}
+t'as pas le morceau {titre}
+j'ai envie d'écouter {titre}
+j'ai besoin du son {titre}
+faut envoyer le son de {titre}
+faut me mettre {titre} là
+gars mets le son {titre} vite
+passe moi le son de {titre}
+file moi la musique {titre}
+le dernier son de {titre}
+le nouveau son de {titre}
+envoie le nouveau morceau de {titre}
+donne le son de {titre} en audio
+{titre} audio stp
+{titre} musique envoie
+musique {titre}
+chanson {titre}
+son de {titre}
+la musique qui s'appelle {titre}
+le son qu'on appelle {titre}
+la chanson qui dit {titre}
+mets un peu {titre}
+mets un son de {titre}
+un bon son de {titre}
+télécharge {titre} en mp3
+download {titre} mp3
+ecoute {titre}
+fais tourner le son de {titre}
+ambiance nous avec {titre}
+je cherche une chanson de {titre}
+je cherche le son {titre}
+dj mets {titre}
+met du {titre}
+balance du {titre}
+envoie moi l'audio de la chanson {titre}
+song {titre}
+mets de la musique
+je veux de la musique
+envoie une chanson
+joue un son
+on veut écouter la musique

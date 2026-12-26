@@ -1,0 +1,73 @@
+# .tiktok : une vidéo TikTok
+
+= cherche {titre} sur tiktok
+= cherche une vidéo tiktok
+regarde sur tiktok si y a {titre}
+regarde si {titre} est sur tiktok
+y a quoi sur tiktok sur {titre}
+{titre} a posté quoi sur tiktok
+{titre} sur tiktok
+{titre} tiktok
+tiktok {titre}
+tiktok de {titre}
+le tiktok de {titre}
+les tiktok de {titre}
+tik tok {titre} stp
+tictoc {titre}
+envoie le tiktok de {titre}
+envoi un tiktok de {titre}
+donne moi le tiktok {titre}
+montre moi le tiktok de {titre}
+montre les vidéos tiktok de {titre}
+trouve moi {titre} sur tiktok
+trouve le tiktok où {titre}
+je cherche un tiktok de {titre}
+je cherche {titre} sur tik tok
+jveu le tiktok de {titre}
+jveu voir {titre} sur tiktok
+je veux voir le tiktok {titre}
+je veux regarder {titre} sur tiktok
+télécharge le tiktok de {titre}
+telecharge moi la video tiktok {titre}
+download tiktok {titre}
+download the tiktok of {titre}
+send me tiktok {titre}
+search {titre} on tiktok
+find {titre} on tiktok
+search tiktok {titre}
+balance le tiktok {titre}
+balance un tik tok de {titre}
+fais voir le tiktok de {titre}
+passe moi le tiktok {titre}
+file moi la vidéo tiktok de {titre}
+va sur tiktok chercher {titre}
+va chercher {titre} dans tiktok
+va voir {titre} sur tiktok
+regarde sur tiktok {titre}
+sur tiktok cherche {titre}
+sur tiktok y a {titre} trouve moi ça
+recherche tiktok {titre}
+fais une recherche tiktok {titre}
+faut me trouver {titre} sur tiktok
+faut chercher {titre} tiktok
+la vidéo tiktok de {titre}
+video tiktok {titre}
+une vidéo tiktok sur {titre}
+la dernière vidéo tiktok de {titre}
+le dernier tiktok de {titre}
+le compte tiktok de {titre}
+donne le compte tiktok {titre}
+le tiktokeur {titre}
+la tiktokeuse {titre} montre moi
+la danse {titre} sur tiktok
+la tendance {titre} sur tiktok
+le trend tiktok {titre}
+c'est quoi le tiktok de {titre}
+tu connais {titre} sur tiktok
+{titre} speed tiktok envoie
+{titre} edit tiktok
+tt {titre} la vidéo tiktok
+tktk {titre}
+cherche moi un tiktok
+je veux un tiktok
+trouve une vidéo sur tiktok

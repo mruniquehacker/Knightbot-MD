@@ -1,0 +1,76 @@
+# .delete : supprimer des messages
+
+=! supprime ce message
+supprime ça
+supprime le message
+supprime le message là
+supprime son message
+suprime ce msg
+suprimer ce message
+supprime moi ça
+efface ça
+efface ce message
+efface le message là
+efface son message
+eface ce msg
+enlève ce message
+enlève ça du groupe
+enleve son msg
+retire ce message
+retire ça du groupe
+vire ce message
+vire ça du groupe
+vire moi ce message
+delete this message
+delete this
+delete ça
+delete msg
+del ça
+remove this message
+je veux supprimer ce message
+je veux que tu effaces ça
+je veux plus voir ce message
+jveu suprimer ce msg
+jveu effacer ca
+faut supprimer ce message
+faut effacer ça
+faut enlever ce message
+ce message supprime le
+ce message là efface
+ce msg doit partir
+fais disparaître ce message
+fais partir ce message
+dégage ce message
+
+=! supprime les {n} derniers messages
+supprime {n} messages
+supprime {n} derniers messages
+efface les {n} derniers messages
+efface {n} messages
+enlève les {n} derniers messages
+delete {n} messages
+delete the last {n} messages
+clean {n} messages
+nettoie les {n} derniers messages
+suprime les {n} dernier msg
+vire les {n} derniers messages
+je veux supprimer {n} messages
+faut effacer les {n} derniers
+les {n} derniers messages efface
+
+=! supprime les {n} derniers messages de {nom}
+supprime {n} messages de {nom}
+efface les {n} derniers messages de {nom}
+efface {n} msg de {nom}
+enlève les {n} messages de {nom}
+delete {n} messages from {nom}
+vire les {n} derniers messages de {nom}
+nettoie {n} messages de {nom}
+
+=! supprime le dernier message de {nom}
+supprime le message de {nom}
+efface le message de {nom}
+efface ce que {nom} a écrit
+enlève le message de {nom}
+supprime ce que {nom} vient d'écrire
+le message de {nom} supprime le

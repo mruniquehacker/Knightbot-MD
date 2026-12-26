@@ -1,0 +1,82 @@
+# .mute : fermer le groupe
+
+=! ferme le groupe
+fermez le groupe
+ferme le grp
+ferme groupe
+ferme ce groupe
+ferme le groupe là
+ferme ici
+fermer le groupe stp
+ferme la discussion du groupe
+ferme moi le groupe
+bloque le groupe
+bloque les messages du groupe
+bloque la discussion
+verrouille le groupe
+verouille le groupe
+mute le groupe
+mute group
+mute the group
+mute tout le monde
+mute ici
+close the group
+close group
+lock the group
+lock group
+coupe la parole à tout le monde
+coupe le groupe
+personne parle
+personne ne parle dans le groupe
+personne écrit ici
+que personne n'écrive
+plus personne écrit
+on parle plus ici
+on écrit plus
+seuls les admins parlent
+seuls les admins peuvent écrire
+seulement les admins écrivent
+les admins seulement
+que les admins peuvent parler
+mets le groupe en mode admin
+mets le groupe en silence
+mets le groupe en pause
+met le groupe en mode silence
+met le grp en sourdine
+fais taire tout le monde
+fais taire le groupe
+fais silence dans le groupe
+silence dans le groupe
+silence ici
+only admins can write
+only admins
+je veux fermer le groupe
+je veux que personne écrive
+je veux que seuls les admins écrivent
+jveu fermer le grp
+jveu ke perso parle
+faut fermer le groupe
+faut bloquer le groupe
+faut que tout le monde se taise
+empêche les membres d'écrire
+empêche les gens de parler
+interdis aux membres d'écrire
+interdit de parler ici
+
+=! ferme le groupe pendant {n} minutes
+ferme le groupe {n} minutes
+ferme le grp {n} min
+ferme le groupe pour {n} minutes
+mute le groupe {n} minutes
+mute {n} min
+mets le groupe en silence {n} minutes
+bloque le groupe pendant {n} minutes
+silence pendant {n} minutes
+personne parle pendant {n} minutes
+
+=! ferme le groupe pendant {n} heures
+ferme le groupe {n} heures
+ferme le grp {n}h
+mute le groupe {n} heures
+bloque le groupe pendant {n} heures
+silence pendant {n} heures

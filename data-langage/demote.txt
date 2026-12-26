@@ -1,0 +1,70 @@
+# .demote : retirer le rôle d'admin
+
+=! retire {nom} des admins
+=! destitue
+enlève {nom} des admins
+enleve {nom} admin
+enlève admin à {nom}
+enlève l'admin de {nom}
+enlève le rôle d'admin à {nom}
+enlève le poste d'admin à {nom}
+enlève les droits de {nom}
+enlève les droits d'admin à {nom}
+retire admin à {nom}
+retire les droits d'admin à {nom}
+retire le rôle de {nom}
+retire {nom} comme admin
+retire {nom} de l'administration
+retire le pouvoir à {nom}
+retir {nom} des admin
+sors {nom} des admins
+vire {nom} des admins
+demote {nom}
+démote {nom}
+demote {nom} from admin
+remove {nom} from admin
+remove admin from {nom}
+{nom} plus admin
+{nom} n'est plus admin
+{nom} doit plus être admin
+{nom} ne doit plus être admin
+{nom} est plus admin
+{nom} n'est plus administrateur
+{nom} redevient membre
+{nom} redevient simple membre
+{nom} simple membre
+{nom} perd son poste d'admin
+rétrograde {nom}
+retrograde {nom} en membre
+destitue {nom}
+dégrade {nom}
+fais descendre {nom} des admins
+fais redevenir {nom} membre
+remets {nom} membre simple
+remets {nom} en membre
+mets {nom} simple membre
+mets plus {nom} admin
+je veux plus que {nom} soit admin
+je veux plus {nom} comme admin
+je veux enlever {nom} des admins
+je veux retirer {nom} admin
+jveu plus {nom} admin
+jveu enlever admin de {nom}
+faut enlever {nom} des admins
+faut retirer admin à {nom}
+faut plus que {nom} soit admin
+faut démettre {nom}
+{nom} abuse de son pouvoir d'admin enlève le
+{nom} n'a plus droit d'être admin
+annule l'admin de {nom}
+supprime {nom} des admins
+supprime l'admin de {nom}
+coupe les droits d'admin de {nom}
+enlève le des admins
+enlève lui admin
+retire lui le poste d'admin
+retire le des admins
+il est plus admin
+il n'est plus admin
+demote him
+sors le des admins

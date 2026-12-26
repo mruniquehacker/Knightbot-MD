@@ -1,0 +1,88 @@
+# .take : reprendre un sticker à son nom
+
+= mets ce sticker à mon nom
+ce sticker est joli mets le à mon nom
+j'aime ce sticker mets le à mon nom
+mets mon nom sur ce sticker
+mets mon nom sur le sticker
+mets mon nom dans le sticker
+mets le sticker à mon nom
+mets le stiker a mon nom
+mets ça à mon nom
+met ce stiker sur mon nom
+met mon nom dessus
+met mon nom sur le stiker
+change le nom du sticker
+change le nom de ce sticker
+change le propriétaire du sticker
+change l'auteur du sticker
+change le pack du sticker
+vole ce sticker
+vole le sticker
+vole moi ce sticker
+vole ça pour moi
+pique ce sticker
+pique le sticker pour moi
+prends ce sticker
+prends le sticker
+prends moi ce sticker
+prends le sticker pour moi
+prends ce sticker à mon nom
+prend le stiker
+récupère ce sticker
+recupere le sticker pour moi
+recup ce stiker
+garde ce sticker pour moi
+je veux ce sticker
+je veux ce sticker à mon nom
+je veux mon nom sur ce sticker
+je veux voler ce sticker
+jveu ce sticker a mon nom
+jveu ce stiker
+jveu mon nom sur le stiker
+j'aime ce sticker prends le
+ce sticker à mon nom
+ce sticker est à moi maintenant
+le sticker à mon nom
+steal this sticker
+take this sticker
+take the sticker for me
+steal sticker
+put my name on this sticker
+rename this sticker
+renomme ce sticker
+renomme le sticker
+signe ce sticker
+signe le sticker avec mon nom
+approprie toi ce sticker
+faut mettre mon nom sur ce sticker
+faut voler le sticker
+faut prendre ce sticker pour moi
+tu peux mettre mon nom sur ce sticker
+tu peux voler ce sticker
+copie ce sticker
+copie le sticker à mon nom
+
+= mets ce sticker au nom de {texte}
+mets {texte} sur le sticker
+mets le nom {texte} sur ce sticker
+mets le nom de {texte} sur le sticker
+écris {texte} comme nom du sticker
+renomme le sticker en {texte}
+change le nom du sticker en {texte}
+ce sticker au nom de {texte}
+le sticker au nom de {texte}
+signe ce sticker {texte}
+prends ce sticker avec le nom {texte}
+
+= enlève le son de ce sticker
+enlève le son du sticker
+enleve le son du stiker
+retire le son
+coupe le son du sticker
+ce sticker sans le son
+le même sticker sans son
+rends ce sticker muet
+sticker là enlève le son
+remove the sound of this sticker
+supprime le bruit du sticker

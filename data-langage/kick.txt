@@ -1,0 +1,98 @@
+# .kick : retirer une personne du groupe
+
+=! exclus {nom}
+=! exclus
+{nom} doit dégager d'ici
+{nom} doit dégager
+{nom} dégage d'ici
+je veux que {nom} dégage
+{nom} doit être viré
+exclu {nom} du groupe
+exclure {nom}
+vire {nom}
+vire {nom} du groupe
+vire {nom} d'ici
+vire moi {nom}
+vir {nom} du groupe
+retire {nom} du groupe
+retire {nom} d'ici
+retire moi {nom}
+retir {nom} du grp
+sors {nom}
+sors {nom} du groupe
+sors {nom} de là
+sors moi {nom} du groupe
+sort {nom} du grp
+fais sortir {nom}
+fais sortir {nom} du groupe
+fais dégager {nom}
+fait sortir {nom} de ce groupe
+enlève {nom}
+enlève {nom} du groupe
+enlève {nom} ici
+enleve {nom} du grp
+kick {nom}
+kick {nom} du groupe
+kick {nom} out
+kik {nom}
+remove {nom}
+remove {nom} from the group
+expulse {nom}
+expulse {nom} du groupe
+expulser {nom} d'ici
+éjecte {nom}
+éjecte {nom} du groupe
+dégage {nom}
+dégage {nom} du groupe
+chasse {nom}
+chasse {nom} du groupe
+jette {nom} dehors
+jette {nom} du groupe
+mets {nom} dehors
+mets {nom} à la porte
+met {nom} dehors
+met {nom} hors du groupe
+fous {nom} dehors
+supprime {nom} du groupe
+suprime {nom} du grp
+{nom} dehors
+{nom} doit sortir
+{nom} doit quitter le groupe
+{nom} doit partir
+{nom} n'a rien à faire ici sors le
+{nom} dérange vire le
+{nom} fatigue tout le monde sors le
+renvoie {nom}
+renvoie {nom} du groupe
+libère nous de {nom}
+débarrasse nous de {nom}
+je veux plus {nom} dans le groupe
+je veux plus voir {nom} ici
+je veux virer {nom}
+je veux que {nom} sorte du groupe
+jveu virer {nom}
+jveu plus {nom} ici
+faut virer {nom}
+faut sortir {nom}
+faut enlever {nom} du groupe
+faut que {nom} sorte
+faut chasser {nom}
+vire le
+vire la
+vire lui
+sors le
+sors le du groupe
+sors la d'ici
+dégage le
+kick le
+kick him
+kick this guy
+retire le du groupe
+enlève le du groupe
+mets le dehors
+met le dehors
+dehors
+vire ce gars
+sors cette personne du groupe
+faut le virer
+faut le sortir

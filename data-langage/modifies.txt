@@ -1,0 +1,84 @@
+# les messages modifiés
+
+= montre-moi les messages modifiés de {nom}
+{nom} a modifié quoi
+{nom} a modifier koi
+{nom} a changé quoi dans son message
+{nom} a changé son message c'était quoi avant
+{nom} a modifié son message montre l'ancien
+{nom} avait écrit quoi avant de modifier
+c'est quoi {nom} a modifié
+qu'est-ce que {nom} a modifié
+qu'est-ce que {nom} a changé dans son message
+montre ce que {nom} a modifié
+montre le message que {nom} a modifié
+montre l'ancien message de {nom} avant modification
+fais voir ce que {nom} a modifié
+fais voir les messages modifiés de {nom}
+je veux voir ce que {nom} a modifié
+jveu voir ce ke {nom} a modifié
+jveu les msg modifié de {nom}
+donne les messages modifiés de {nom}
+dis moi ce que {nom} a modifié
+les messages modifiés de {nom}
+la liste des messages modifiés de {nom}
+what did {nom} edit
+show edited messages of {nom}
+show me what {nom} edited
+faut me montrer ce que {nom} a modifié
+
+= montre-moi les messages modifiés
+liste des messages modifiés
+la liste des modifiés
+qui a modifié un message
+qui a modifié son message
+qui a changé son message
+on a modifié quoi
+montre les messages qu'on a modifiés
+montre tous les messages modifiés
+fais voir les messages modifiés
+je veux voir les messages modifiés
+jveu voir les msg modifié
+donne la liste des messages modifiés
+c'est quoi les messages modifiés
+show edited messages
+
+= active les messages modifiés
+active anti edit
+anti edit on
+messages modifiés on
+quand quelqu'un modifie un message envoie moi l'ancien
+quand quelqu'un modifie son message préviens moi
+si on modifie un message montre moi avant et après
+je veux savoir quand on modifie un message
+je veux recevoir les messages modifiés
+jveu savoir qd on modifie un msg
+préviens moi quand on modifie un message
+remets les messages modifiés
+allume les messages modifiés
+turn on anti edit
+faut activer les messages modifiés
+
+= désactive les messages modifiés
+anti edit off
+messages modifiés off
+coupe les messages modifiés
+coupe anti edit
+arrête les messages modifiés
+arrête de m'envoyer les messages modifiés
+stop les messages modifiés
+ne m'envoie plus les messages modifiés
+je veux plus les messages modifiés
+jveu plus les msg modifié
+m'envoie plus les modifs
+turn off anti edit
+
+= coupe les messages modifiés ici
+pas de messages modifiés ici
+arrête les messages modifiés dans ce groupe
+désactive les messages modifiés dans ce groupe
+
+= désactive les messages modifiés de {nom}
+coupe les messages modifiés de {nom}
+arrête les messages modifiés de {nom}
+je veux plus les messages modifiés de {nom}

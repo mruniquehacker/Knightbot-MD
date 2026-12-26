@@ -1,0 +1,205 @@
+# Première série de 100 phrases, écrite avant toute mesure (22 réussies, 55 proposées, 23 ratées au premier passage).
+# Elle a servi à régler la comparaison : elle ne prouve plus rien sur des phrases inconnues, mais ne doit plus reculer.
+# phrase | ce que le bot doit comprendre | rep : écrite en réponse à un message
+mon vieux envoie nous le son de Magic System | joue Magic System
+jve ecouter fally ipupa mayday | joue fally ipupa mayday
+t'as Ninho en mp3 ? | joue Ninho
+balance un peu Santrinos Raphael là | joue Santrinos Raphael
+je veux mater le clip de Burna Boy | joue la vidéo Burna Boy
+trouve le clip officiel de Josey sur youtube | joue la vidéo Josey
+envoie la vidéo où Toofan chante Gweta | joue la vidéo Toofan chante Gweta
+regarde sur tiktok si y a apoutchou | cherche apoutchou sur tiktok
+un tiktok de camille makosso vite fait | cherche camille makosso sur tiktok
+comment je fais pour récupérer un reel insta | télécharge une vidéo instagram
+la vidéo est sur facebook tu peux la prendre ? | télécharge une vidéo facebook
+fé moi un stiker avec sa stp | fais un sticker | rep
+colle cette image en sticker | fais un sticker | rep
+sticker mais sans aucun bruit | fais un sticker sans son | rep
+fais un sticker et coupe les bords | fais un sticker carré | rep
+je veux un sticker où il y a marqué BOSS | fais un sticker avec le texte BOSS
+écris Joyeux anniversaire dans un joli sticker | fais un sticker avec le texte Joyeux anniversaire
+remets moi ce sticker en photo normale | transforme ce sticker en image | rep
+ce sticker me plaît mets mon nom dedans | mets ce sticker à mon nom | rep
+vole le stiker la | mets ce sticker à mon nom | rep
+préviens moi quand quelqu'un efface son statut | active les statuts supprimés
+j'ai plus besoin des statuts supprimés | désactive les statuts supprimés
+garde moi toujours les statuts de Mireille | enregistre les statuts de Mireille
+mireille a mis quoi sur son statut | envoie-moi le dernier statut de mireille
+télécharge moi ce statut là | récupère ce statut | rep
+quand les gens reprennent mon statut affiche mon nom | active la mention quand on reposte mes statuts
+prends le statut de Kodjo et mets sur le mien | republie le dernier statut de Kodjo
+remets le statut d'Awa chez moi | republie le dernier statut de Awa
+enlève le statut que tu viens de reposter | supprime le dernier repost
+poste cette photo dans mes statuts avec ma signature dessus | publie ça en statut avec ma signature | rep
+à partir de maintenant ma signature c'est KofiPro | ma signature est KofiPro
+je ne veux plus voir ma signature sur mes statuts | arrête de signer mes statuts
+écris mon nom en petit sur cette photo | mets ma signature sur l'image | rep
+les messages que les gens suppriment je veux les recevoir | active les messages supprimés
+c bon arrete anti delete | désactive les messages supprimés
+Kodjo a effacé un truc c'était quoi | montre-moi tout ce que Kodjo a supprimé
+qui a supprimé des messages aujourd'hui | montre-moi les messages supprimés aujourd'hui
+awa a modifié son msg fais voir | montre-moi les messages modifiés de awa
+qu'est ce que Edem avait dit à propos du loyer | qu'est-ce que Edem m'a dit sur loyer
+cherche moi le msg où on parlait du visa | cherche visa
+le lien que Sena m'avait envoyé il est où | retrouve le lien que Sena a envoyé
+j'ai l'impression que Yao me ment sur l'argent | détecteur de mytho sur Yao : argent
+tu as quelles infos sur ma vie | qu'est-ce que tu gardes sur moi
+supprime tout ce que tu connais de moi | efface toutes mes données
+ouvre moi cette vue unique là | récupère cette vue unique | rep
+je veux garder toutes les vues uniques qu'on m'envoie | active les vues uniques
+les gens parlent mal ici bloque les insultes | bloque les gros mots
+celui qui insulte encore tu le vires | exclus ceux qui disent des gros mots
+je ne veux voir aucun lien dans ce groupe | bloque les liens
+c'est bon ils peuvent envoyer les liens | autorise les liens
+empêche les membres de faire tag all | interdis de mentionner tout le monde
+ne parle plus jamais avec Kodjo | ignore Kodjo
+tu peux recommencer à répondre à Kodjo | débannis Kodjo
+efface moi ce message | supprime ce message | rep
+supprime les 4 derniers messages du gars Kodjo | supprime les 4 derniers messages de Kodjo
+Kodjo ne mérite plus d'être admin | retire Kodjo des admins
+dis bye bye aux gens qui sortent du groupe | active le message d'au revoir
+on est combien de personnes dans le groupe | donne les infos du groupe
+le groupe va s'appeler Famille Agbeko | renomme le groupe Famille Agbeko
+mets ça dans la description : pas de pub ici | change la description du groupe : pas de pub ici
+prends cette photo comme profil du groupe | mets cette photo en photo du groupe | rep
+tague les gens sans que ça se voie : réunion ce soir | mentionne tout le monde discrètement : réunion ce soir
+file moi l'identifiant du groupe là | donne l'identifiant de cette discussion
+fais sortir Kodjo du groupe on est fatigué | exclus Kodjo
+kodjo doit dégager d'ici | exclus kodjo
+personne ne doit plus écrire dans le groupe | ferme le groupe
+ferme le grp pendant 20 min | ferme le groupe pendant 20 minutes
+c'est bon les gens peuvent recommencer à écrire | rouvre le groupe
+je veux que Afi devienne admin | nomme Afi admin
+le lien du groupe traîne partout refais un autre | change le lien du groupe
+montre moi les chefs du groupe | qui sont les admins
+annonce au groupe que le match commence à 20h | dis à tout le monde que le match commence à 20h
+réveille moi tout ce monde | mentionne tout le monde
+appelle les membres mais pas les admins | mentionne ceux qui ne sont pas admins
+qui écrit trop dans ce groupe | qui parle le plus
+Kodjo mérite un carton | avertis Kodjo
+kodjo a pris combien de cartons | combien d'avertissements a kodjo
+accueille bien les nouveaux qui arrivent | active le message de bienvenue
+c'est plus la peine de souhaiter la bienvenue | coupe le message de bienvenue
+montre moi tout ce que tu peux faire | qu'est-ce que tu sais faire
+fais moi l'image d'un chien qui joue au foot | génère une image de un chien qui joue au foot
+rends moi cette photo bien floue | floute cette photo | rep
+qui t'a mis au point | qui est ton propriétaire
+bot tu réponds ou bien | tu es là
+comment on dit je t'aime en ewe | traduis je t'aime en ewe
+mets ce message en anglais pour moi | traduis ce message en anglais | rep
+g pas compris traduis moi son message | traduis ce message | rep
+lis moi son message à haute voix | lis ce message | rep
+fais une note vocale où tu dis bonne nuit | lis à voix haute : bonne nuit
+il va pleuvoir à Kpalimé ce soir ? | météo à Kpalimé
+la chaleur à Niamey c'est combien de degrés | météo à Niamey
+raccroche à tous ceux qui m'appellent | refuse les appels
+laisse les gens m'appeler encore | accepte de nouveau les appels
+quand on me tague tu réponds avec ce sticker | réponds avec ça quand on me mentionne | rep
+change ma pp avec cette image | mets cette photo en photo de profil | rep
+je veux voir tout ce qui est activé chez moi | montre mes réglages
+fais un peu de ménage sur le serveur | vide les fichiers temporaires
+relie moi ce numéro 22891234567 | relie le numéro 22891234567
+le 22891234567 n'a pas payé coupe son bot | coupe le numéro 22891234567
+montre moi ce que t'arrives pas à comprendre | phrases ratées
+
+# Deuxième série (33 réussies, 45 proposées, 22 ratées au premier passage). Même usage.
+chef mets nous un bon petit son de Davido | joue Davido
+stp la chanson Essence de Wizkid | joue Essence de Wizkid
+g besoin d'écouter Roseline Layo ce matin | joue Roseline Layo
+tu peux nous jouer du Kerozen | joue Kerozen
+le clip de Suspect 95 il est où | joue la vidéo Suspect 95
+envoi clip vano baby | joue la vidéo vano baby
+on veut regarder le résumé du match Togo Bénin | joue la vidéo résumé du match Togo Bénin
+va me chercher la vidéo de Eunice Zunon sur tiktok | cherche Eunice Zunon sur tiktok
+tiktok de jojo le barbu please | cherche jojo le barbu sur tiktok
+y a une photo sur insta que je veux télécharger | télécharge une vidéo instagram
+je peux avoir la vidéo facebook ici ? | télécharge une vidéo facebook
+arrange moi ça en sticker | fais un sticker | rep
+ma photo là je la veux en sticker | fais un sticker | rep
+le sticker de la vidéo mais en silencieux | fais un sticker sans son | rep
+sticker bien coupé en carré stp | fais un sticker carré | rep
+mets le texte MERCI DIEU sur un sticker | fais un sticker avec le texte MERCI DIEU
+j'aimerais récupérer la photo de ce sticker | transforme ce sticker en image | rep
+approprie toi le sticker là pour moi | mets ce sticker à mon nom | rep
+renomme ce sticker mets Kofi | mets ce sticker au nom de Kofi | rep
+quand ils effacent leur statut moi je veux voir | active les statuts supprimés
+arrête un peu avec les statuts supprimés | désactive les statuts supprimés
+Edem son statut garde le toujours | enregistre les statuts de Edem
+montre un peu ce que Afi a mis en statut | envoie-moi le dernier statut de Afi
+ne garde plus rien des statuts d'Edem | n'enregistre plus les statuts de Edem
+si quelqu'un prend mon statut faut écrire mon nom dessus | active la mention quand on reposte mes statuts
+enlève mon nom quand les gens repostent | désactive la mention quand on reposte mes statuts
+le statut de Sena est joli reposte ça | republie le dernier statut de Sena
+mets les 2 derniers statuts de Sena sur mon statut stp | republie les 2 derniers statuts de Sena
+je regrette enlève ce que t'as reposté | supprime le dernier repost
+mets la photo en statut avec ma signature stp | publie ça en statut avec ma signature | rep
+désormais signe tout ce que je publie en statut | signe tous mes statuts
+c quoi ma signature actuellement | quelle est ma signature
+filigrane avec mon nom sur la photo | mets ma signature sur l'image | rep
+dès qu'on efface un message tu me l'envoies | active les messages supprimés
+je m'en fous des messages supprimés coupe ça | désactive les messages supprimés
+Edem il a effacé quel message | montre-moi tout ce que Edem a supprimé
+sors moi la liste de ce qui est supprimé | montre-moi les messages supprimés
+c'était quoi le message de Edem avant qu'il modifie | montre-moi les messages modifiés de Edem
+préviens moi si quelqu'un change son message | active les messages modifiés
+Afi avait dit quoi sur le mariage déjà | qu'est-ce que Afi m'a dit sur mariage
+retrouve moi où on a parlé du terrain | cherche terrain
+la photo que Afi m'avait envoyée je la retrouve plus | retrouve la photo que Afi a envoyée
+est ce que Yao dit vrai sur le voyage | détecteur de mytho sur Yao : voyage
+dis moi un peu ce que tu sais de moi | qu'est-ce que tu gardes sur moi
+garde mes messages 90 jours maximum | garde mes messages 90 jours
+nettoie tout ce que tu as gardé sur moi | efface toutes mes données
+la photo à vue unique là renvoie la moi | récupère cette vue unique | rep
+chaque vue unique qu'on m'envoie garde la pour moi | active les vues uniques
+laisse tomber les vues uniques je veux plus | désactive les vues uniques
+personne n'insulte dans mon groupe | bloque les gros mots
+laisse les insulter c'est pas grave | autorise les gros mots
+trop de publicité avec des liens ici arrête ça | bloque les liens
+le premier qui met un lien tu l'exclus | exclus ceux qui envoient des liens
+je ne veux plus que les gens taguent tout le groupe | interdis de mentionner tout le monde
+le bot doit plus répondre à Edem | ignore Edem
+donne une seconde chance à Edem débloque le | débannis Edem
+fais partir le message là vite | supprime ce message | rep
+nettoie les 10 derniers messages ici | supprime les 10 derniers messages
+Edem n'est plus digne d'être admin enlève le | retire Edem des admins
+quand un membre s'en va dis lui au revoir | active le message d'au revoir
+arrête avec les au revoir là | coupe le message d'au revoir
+ce groupe là a combien de membres | donne les infos du groupe
+donne un nouveau nom au groupe : Les Vainqueurs | renomme le groupe Les Vainqueurs
+la nouvelle description du groupe : respect et partage | change la description du groupe : respect et partage
+cette image là je la veux comme photo du groupe | mets cette photo en photo du groupe | rep
+préviens tout le monde en douce : rendez-vous à 8h | mentionne tout le monde discrètement : rendez-vous à 8h
+il me faut l'id de ce groupe | donne l'identifiant de cette discussion
+on veut plus de Edem ici fais le sortir | exclus Edem
+expulse moi ce Edem du groupe | exclus Edem
+ferme la bouche à tout le monde dans le groupe | ferme le groupe
+bloque le groupe pendant 2h | ferme le groupe pendant 2 heures
+laisse tout le monde parler à nouveau | rouvre le groupe
+donne le titre d'admin à Afi | nomme Afi admin
+crée nous un nouveau lien d'invitation stp | change le lien du groupe
+c'est qui qui dirige ici | qui sont les admins
+fais passer le mot à tous : cotisation demain | dis à tout le monde que cotisation demain
+appelle tout le monde ils dorment | mentionne tout le monde
+tague seulement ceux qui n'ont pas le poste d'admin | mentionne ceux qui ne sont pas admins
+donne moi les gens les plus bavards | qui parle le plus
+Edem abuse donne lui un avertissement | avertis Edem
+Edem en est à combien de cartons jaunes | combien d'avertissements a Edem
+fais un bel accueil à ceux qui rejoignent le groupe | active le message de bienvenue
+stop les messages de bienvenue | coupe le message de bienvenue
+c'est quoi toutes tes fonctionnalités | qu'est-ce que tu sais faire
+invente moi une image avec un roi africain sur un trône | génère une image de un roi africain sur un trône
+je voudrais un dessin d'une maison au bord de la mer | génère une image de une maison au bord de la mer
+cache moi la photo avec un flou | floute cette photo | rep
+donne le numéro de celui qui t'a créé | qui est ton propriétaire
+eh le bot t'es réveillé ou bien | tu es là
+bonne arrivée ça se dit comment en anglais | traduis bonne arrivée en anglais
+il parle quelle langue là traduis moi ça | traduis ce message | rep
+je suis au volant lis moi le message | lis ce message | rep
+fais un audio où ça dit joyeux noël à tous | lis à voix haute : joyeux noël à tous
+faut prendre parapluie à Atakpamé ou pas | météo à Atakpamé
+je suis en réunion coupe tous les appels | refuse les appels
+c'est bon on peut m'appeler de nouveau | accepte de nouveau les appels
+celui qui me mentionne envoie lui ce sticker | réponds avec ça quand on me mentionne | rep
+arrête de répondre à ma place quand on me tag | ne réponds plus quand on me mentionne
+celle là c'est ma nouvelle photo de profil | mets cette photo en photo de profil | rep
+qu'est ce que j'ai laissé activé sur le bot | montre mes réglages

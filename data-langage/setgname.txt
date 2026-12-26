@@ -1,0 +1,70 @@
+# .setgname : changer le nom du groupe
+
+=! renomme le groupe {texte}
+=! renomme le groupe
+le nom du groupe on met {texte}
+renome le groupe {texte}
+renomme ce groupe en {texte}
+renomme le groupe en {texte}
+renomme le grp {texte}
+rename group {texte}
+rename the group to {texte}
+rename this group {texte}
+change le nom du groupe en {texte}
+change le nom du groupe mets {texte}
+change le nom du groupe pour {texte}
+change le nom du grp {texte}
+change nom groupe {texte}
+change le nom de ce groupe {texte}
+change le titre du groupe en {texte}
+change the group name to {texte}
+modifie le nom du groupe {texte}
+modifie le nom du groupe en {texte}
+modifie le titre du groupe {texte}
+mets {texte} comme nom du groupe
+mets {texte} comme nom de groupe
+mets le nom du groupe {texte}
+mets le nom du groupe à {texte}
+mets comme nom du groupe {texte}
+met {texte} en nom du groupe
+met le nom du grp {texte}
+met comme nom {texte} au groupe
+appelle le groupe {texte}
+appelle ce groupe {texte}
+appel le groupe {texte}
+nomme le groupe {texte}
+nomme ce groupe {texte}
+donne le nom {texte} au groupe
+donne comme nom {texte} au groupe
+donne un nouveau nom au groupe {texte}
+le groupe s'appelle {texte} maintenant
+le groupe s'appelle maintenant {texte}
+le groupe doit s'appeler {texte}
+le nouveau nom du groupe c'est {texte}
+le nouveau nom du groupe {texte}
+nouveau nom du groupe {texte}
+nom du groupe {texte}
+nom du groupe : {texte}
+je veux que le groupe s'appelle {texte}
+je veux appeler le groupe {texte}
+je veux changer le nom du groupe en {texte}
+je veux renommer le groupe {texte}
+jveu changer le nom du groupe en {texte}
+jveu ke le grp s'appelle {texte}
+faut renommer le groupe {texte}
+faut appeler le groupe {texte}
+faut changer le nom du groupe en {texte}
+faut mettre {texte} comme nom du groupe
+set group name {texte}
+setgname {texte}
+call this group {texte}
+{texte} comme nom de groupe
+{texte} c'est le nouveau nom du groupe
+remplace le nom du groupe par {texte}
+remplace le titre du groupe par {texte}
+baptise le groupe {texte}
+écris {texte} comme nom du groupe
+change le nom du groupe
+je veux changer le nom du groupe
+renomme ce groupe
+nouveau nom pour le groupe

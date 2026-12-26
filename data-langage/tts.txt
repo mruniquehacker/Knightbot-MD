@@ -1,0 +1,106 @@
+# .tts : lire un texte à voix haute
+
+= lis à voix haute : {texte}
+= lis ce message
+avec ta voix dis {texte}
+prends ta voix et annonce {texte}
+fais une note vocale où tu dis {texte}
+fais un vocal où tu dis {texte}
+envoie une note vocale où on dit {texte}
+lis {texte}
+lis moi {texte}
+lis ceci {texte}
+lis à haute voix {texte}
+li a haute voix {texte}
+dis {texte} à voix haute
+dis à voix haute {texte}
+dis {texte} en vocal
+dis en vocal {texte}
+dis {texte} avec ta voix
+dis {texte} en audio
+prononce {texte}
+prononce le mot {texte}
+prononce moi {texte}
+parle et dis {texte}
+parle dis {texte}
+fais un vocal qui dit {texte}
+fais un vocal avec {texte}
+fais un audio qui dit {texte}
+fais un vocal {texte}
+fais une note vocale {texte}
+fais une note vocale qui dit {texte}
+envoie un vocal qui dit {texte}
+envoie un vocal avec {texte}
+envoie {texte} en vocal
+envoi {texte} en vocal
+mets {texte} en vocal
+mets {texte} en audio
+met {texte} en vocal
+transforme {texte} en vocal
+transforme {texte} en audio
+transforme le texte {texte} en voix
+convertis {texte} en audio
+{texte} en vocal
+{texte} en vocal stp
+{texte} en note vocale
+{texte} à voix haute
+text to speech {texte}
+say {texte}
+say {texte} out loud
+read {texte}
+speak {texte}
+je veux un vocal qui dit {texte}
+je veux {texte} en vocal
+jveu un vocal ki dit {texte}
+faut dire {texte} en vocal
+faut lire {texte}
+tts {texte}
+vocal : {texte}
+
+= lis ce message
+lis
+lis ça
+lis moi ça
+lis le message
+lis le
+lis moi le message
+lis à voix haute
+lis ça à haute voix
+lis son message
+li ca
+lit ce message
+lit moi ca stp
+lecture du message
+lecture à voix haute
+lis pour moi
+lis moi son message je peux pas lire
+je sais pas lire lis moi ça
+je peux pas lire lis pour moi
+read this
+read this message
+read it out loud
+mets ça en vocal
+mets ça en audio
+mets le message en vocal
+met ca en vocal
+transforme ça en vocal
+transforme le message en vocal
+transforme le texte en audio
+ce message en vocal
+ce message en audio
+ça en vocal
+ça en audio
+le message en vocal
+je veux écouter ce message
+je veux entendre le message
+je veux ça en vocal
+jveu ca en vocal
+convertis ça en audio
+convertis le texte en voix
+fais moi écouter ce message
+fais la lecture
+faut me lire ça
+faut lire le message
+dis ça à voix haute
+prononce ça
+text to speech

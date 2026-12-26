@@ -1,0 +1,106 @@
+# .anticall : refuser les appels
+
+=! refuse les appels
+=! refuse les appels de {nom}
+refuse tous les appels
+refuse mes appels
+bloque les appels
+bloque tous les appels
+rejette les appels
+rejette tous les appels
+coupe les appels
+coupe mes appels
+coupe quand on m'appelle
+raccroche quand on m'appelle
+raccroche tous les appels
+réponds pas aux appels
+ne réponds pas aux appels
+prends pas les appels
+active anticall
+active l'anti appel
+active anti call
+anticall on
+anti appel on
+mets l'anti appel
+met anticall
+lance l'anti appel
+allume l'anti call
+je veux pas d'appels
+je veux plus d'appels
+je veux plus qu'on m'appelle
+je veux pas qu'on m'appelle
+je veux être tranquille plus d'appels
+jveu plus d'appel
+jveu pas kon m'appel
+plus d'appels
+plus personne m'appelle
+personne ne doit m'appeler
+pas d'appel
+quand on m'appelle refuse
+quand quelqu'un appelle raccroche
+si quelqu'un appelle coupe
+si on m'appelle refuse
+empêche les gens de m'appeler
+reject calls
+reject all calls
+block calls
+decline all calls
+no calls please
+turn on anticall
+faut bloquer les appels
+faut refuser les appels
+faut plus qu'on m'appelle
+les appels me fatiguent bloque
+
+=! refuse les appels de {nom}
+bloque les appels de {nom}
+rejette les appels de {nom}
+coupe les appels de {nom}
+raccroche quand {nom} appelle
+quand {nom} m'appelle refuse
+si {nom} appelle raccroche
+je veux plus que {nom} m'appelle
+jveu plus ke {nom} m'appel
+{nom} ne doit plus m'appeler
+{nom} m'appelle trop bloque ses appels
+prends pas les appels de {nom}
+
+=! refuse les appels sauf ceux de {nom}
+refuse tous les appels sauf {nom}
+bloque tous les appels sauf {nom}
+seul {nom} peut m'appeler
+seulement {nom} peut m'appeler
+personne m'appelle sauf {nom}
+laisse seulement {nom} m'appeler
+
+= accepte de nouveau les appels
+accepte les appels
+autorise les appels
+désactive anticall
+désactive l'anti appel
+anticall off
+anti appel off
+coupe l'anti appel
+arrête de bloquer les appels
+arrête de refuser les appels
+arrête l'anti call
+stop anticall
+laisse les gens m'appeler
+laisse les appels passer
+on peut m'appeler maintenant
+les gens peuvent m'appeler
+remets les appels
+débloque les appels
+je veux recevoir les appels
+allow calls
+turn off anticall
+faut accepter les appels
+ne refuse plus les appels
+ne bloque plus les appels
+
+= accepte les appels de {nom}
+laisse {nom} m'appeler
+{nom} peut m'appeler
+autorise les appels de {nom}
+débloque les appels de {nom}
+arrête de bloquer les appels de {nom}

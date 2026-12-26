@@ -1,0 +1,81 @@
+# .credit : la mention quand on reposte mes statuts
+
+=! active la mention quand on reposte mes statuts
+active la mention
+active le crédit
+active les crédits
+active mon nom sur les reposts
+mets mon nom quand on reposte mes statuts
+mets mon nom quand quelqu'un republie mon statut
+met mon nom si on reposte mon statut
+mets la mention sur mes statuts
+mets repris chez moi
+mets "repris chez" quand on me reposte
+ajoute mon nom quand on reposte
+ajoute mon nom quand on prend mon statut
+ajoute la mention quand on reposte
+ajoute le crédit sur mes statuts
+affiche mon nom quand on reposte mon statut
+affiche repris chez moi
+écris mon nom quand on republie mes statuts
+écris que ça vient de moi quand on reposte
+je veux mon nom quand on me reposte
+je veux qu'on sache que ça vient de moi quand on reposte
+je veux la mention quand on reposte
+je veux qu'on voie mon nom sur mes statuts repostés
+jveu mon nom qd on reposte mes statu
+jveu la mention quand on me reposte
+quand on reposte mon statut mets mon nom
+quand quelqu'un reposte mets mon nom
+quand on vole mon statut mets mon nom
+quand les gens prennent mon statut faut mettre mon nom
+si quelqu'un reposte mon statut mets la mention
+si on reposte mon statut mon nom doit sortir
+credit on
+crédit actif
+mention repost on
+allume la mention des reposts
+remets la mention
+remets le crédit
+credit me when people repost
+give me credit when they repost my status
+show my name when someone reposts
+faut mettre mon nom quand on me reposte
+faut activer la mention
+faut qu'on me cite quand on reposte
+cite moi quand on reposte mes statuts
+
+= désactive la mention quand on reposte mes statuts
+supprime la mention quand on reposte mes statuts
+supprime mon nom quand on reposte
+désactive la mention
+désactive le crédit
+désactive les crédits
+enlève la mention
+enlève la mention quand on reposte
+enlève mon nom quand on reposte
+enleve mon nom des reposts
+enlève le crédit
+retire la mention sur mes statuts
+retire mon nom quand on reposte
+retire repris chez moi
+coupe la mention
+coupe le crédit
+coupe la mention des reposts
+arrête la mention
+arrête de mettre mon nom quand on reposte
+arrête le crédit
+stop la mention
+credit off
+mention repost off
+mets plus mon nom quand on reposte
+ne mets plus mon nom sur les reposts
+je veux plus la mention
+je veux pas mon nom quand on reposte
+jveu plus de mention qd on reposte
+plus de mention sur mes statuts
+plus de crédit quand on reposte
+no credit when they repost
+faut enlever la mention
+faut enlever mon nom quand on reposte
+quand on reposte mon statut mets pas mon nom

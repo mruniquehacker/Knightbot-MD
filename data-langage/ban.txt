@@ -1,0 +1,73 @@
+# .ban : le bot ignore une personne
+
+=! ignore {nom}
+=! ignore
+ne parle plus à {nom}
+ne parle plus jamais avec {nom}
+parle plus avec {nom}
+ne réponds plus jamais à {nom}
+bannis {nom}
+banni {nom} du bot
+ban {nom}
+ban {nom} from the bot
+bannis {nom} du bot
+bannir {nom}
+met {nom} dans les bannis
+mets {nom} dans la liste noire
+mets {nom} en liste noire
+ajoute {nom} à la liste noire
+blackliste {nom}
+blacklist {nom}
+bloque {nom}
+bloque {nom} pour le bot
+bloque {nom} sur le bot
+block {nom}
+ignore {nom} maintenant
+ignore ce que {nom} écrit
+ignore les messages de {nom}
+ignore complètement {nom}
+ne réponds plus à {nom}
+réponds plus à {nom}
+réponds pas à {nom}
+arrête de répondre à {nom}
+fais comme si {nom} existait pas
+fais semblant de pas voir {nom}
+calcule pas {nom}
+calcule plus {nom}
+faut plus calculer {nom}
+zappe {nom}
+snobe {nom}
+{nom} est banni
+{nom} doit être ignoré
+{nom} dans la liste noire
+{nom} n'a plus droit au bot
+{nom} peut plus utiliser le bot
+je veux que tu ignores {nom}
+je veux bannir {nom}
+je veux plus que tu répondes à {nom}
+jveu bannir {nom}
+jveu bloquer {nom}
+jveu que tu ignore {nom}
+faut bannir {nom}
+faut bloquer {nom}
+faut ignorer {nom}
+faut mettre {nom} en liste noire
+prive {nom} du bot
+interdis le bot à {nom}
+interdis {nom} d'utiliser le bot
+stop talking to {nom}
+ignore this guy {nom}
+don't answer {nom}
+don't reply to {nom} anymore
+bannis le
+ban le gars
+ignore le
+ignore la
+ignore lui
+ignore cette personne
+bannis cette personne
+bloque le pour le bot
+bloque cette personne
+ne réponds plus à cette personne
+ban this guy
+met le en liste noire

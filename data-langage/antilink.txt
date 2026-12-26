@@ -1,0 +1,89 @@
+# .antilink : les liens dans un groupe
+
+=! bloque les liens
+active antilink
+active l'anti lien
+active l'antilien
+antilink on
+anti link on
+anti lien on
+mets l'antilink
+mets anti lien
+met antilink ici
+lance l'antilink
+allume l'anti lien
+interdit les liens
+interdis les liens ici
+interdit d'envoyer des liens
+interdiction d'envoyer des liens
+interdis les pubs avec des liens
+pas de liens dans ce groupe
+pas de lien ici
+plus de liens dans le groupe
+personne envoie de lien ici
+on envoie pas de lien ici
+je veux plus de liens ici
+je veux pas de liens dans le groupe
+jveu plus de lien dans le grp
+supprime les liens
+supprime les liens dans le groupe
+supprime automatiquement les liens
+efface les liens qu'on envoie
+efface les messages avec des liens
+enlève les liens du groupe
+filtre les liens
+empêche les gens d'envoyer des liens
+empêche les liens
+bloque les liens dans le groupe
+bloque les liens whatsapp
+bloque les liens de groupe
+bloque ceux qui envoient des liens
+bloque les links
+protège le groupe contre les liens
+no links here
+block links
+no links in this group
+turn on antilink
+faut bloquer les liens
+faut interdire les liens
+les gens envoient trop de liens bloque
+y a trop de liens ici
+
+=! exclus ceux qui envoient des liens
+vire ceux qui envoient des liens
+sors ceux qui mettent des liens
+sors les gens qui postent des liens
+celui qui envoie un lien dehors
+celui qui met un lien tu le sors
+si quelqu'un envoie un lien vire le
+kick ceux qui envoient des liens
+kick people who send links
+expulse ceux qui partagent des liens
+antilink kick
+
+=! avertis ceux qui envoient des liens
+avertis les gens qui mettent des liens
+donne un avertissement à ceux qui envoient des liens
+si quelqu'un envoie un lien avertis le
+antilink warn
+
+= autorise les liens
+désactive antilink
+désactive l'anti lien
+antilink off
+anti lien off
+coupe l'antilink
+coupe l'anti lien
+arrête l'antilink
+arrête de bloquer les liens
+arrête de supprimer les liens
+stop antilink
+laisse les gens envoyer des liens
+laisse passer les liens
+enlève l'antilink
+enlève l'anti lien
+on peut envoyer les liens maintenant
+les liens c'est bon maintenant
+ne bloque plus les liens
+allow links
+turn off antilink

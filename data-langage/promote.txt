@@ -1,0 +1,78 @@
+# .promote : nommer un admin
+
+=! nomme {nom} admin
+=! promeus
+donne le titre d'admin à {nom}
+mets {nom} au poste d'admin
+je veux que {nom} devienne admin
+{nom} sera admin
+il faut que {nom} devienne admin
+mets {nom} admin
+mets {nom} en admin
+mets {nom} comme admin
+mets {nom} administrateur
+mets {nom} dans les admins
+met {nom} admin
+met {nom} ds les admin
+mettre {nom} admin
+fais {nom} admin
+fais de {nom} un admin
+fais de {nom} un administrateur
+fais passer {nom} admin
+fait {nom} admin
+passe {nom} admin
+passe {nom} en admin
+passe {nom} administrateur
+nomme {nom} administrateur
+nomme {nom} comme admin
+nome {nom} admin
+donne admin à {nom}
+donne l'admin à {nom}
+donne le poste d'admin à {nom}
+donne le rôle d'admin à {nom}
+donne les droits d'admin à {nom}
+donne le pouvoir à {nom}
+donne lui les droits
+ajoute {nom} aux admins
+ajoute {nom} dans les admins
+ajoute {nom} comme admin
+promote {nom}
+promote {nom} to admin
+promouvoir {nom}
+promeus {nom}
+promeut {nom} admin
+make {nom} admin
+make {nom} an admin
+give admin to {nom}
+rends {nom} admin
+rend {nom} administrateur
+{nom} admin
+{nom} doit être admin
+{nom} devient admin
+{nom} administrateur du groupe
+{nom} passe admin
+{nom} mérite d'être admin
+{nom} est admin maintenant
+je veux que {nom} soit admin
+je veux mettre {nom} admin
+je veux {nom} comme admin
+je veux nommer {nom} admin
+jveu mettre {nom} admin
+jveu {nom} admin
+faut mettre {nom} admin
+faut nommer {nom} admin
+faut que {nom} soit admin
+faut donner admin à {nom}
+faut ajouter {nom} aux admins
+monte {nom} en admin
+monte {nom} en grade
+mets le admin
+mets la admin
+met le admin
+fais le admin
+nomme le admin
+donne lui admin
+donne lui le poste d'admin
+passe le admin
+make him admin
+lui aussi admin

@@ -299,7 +299,31 @@ const cases = [
     ['.bot supprime ce message', { action: 'command', name: 'delete', args: '', missing: 'reply' }],
     ['.bot n\'exclus pas Paul', { action: 'unknown' }],
     ['.bot pourquoi tu exclus Paul', { action: 'unknown' }],
-    ['.bot exclus les appels de Paul', { action: 'unknown' }]
+    ['.bot exclus les appels de Paul', { action: 'unknown' }],
+    // --- Comprises à l'envers avant les phrases souples (26/12)
+    ['.bot vire ça du groupe', { action: 'command', name: 'delete' }, { isReply: true }],
+    ['.bot enlève ça du groupe', { action: 'command', name: 'delete' }, { isReply: true }],
+    ['.bot vire moi ce message', { action: 'unknown' }, { isReply: true }],
+    ['.bot vire-moi Paul', { action: 'command', name: 'kick', target: 'Paul' }],
+    ['.bot ignore plus Paul', { action: 'command', name: 'unban', target: 'Paul' }],
+    ['.bot mets plus Paul admin', { action: 'play', loose: true }],
+    ['.bot exclus plus Paul', { action: 'unknown' }],
+    ['.bot supprime ce que tu viens de publier', { action: 'unknown' }, { isReply: true }],
+    ['.bot enlève ce que tu as publié', { action: 'unknown' }, { isReply: true }],
+    ['.bot arrête de partager ça', { action: 'unknown' }, { isReply: true }],
+    // une faute sur un verbe qui publie ou supprime : devinée, donc à proposer
+    ['.bot reublie le dernier statut de Jonathan', { action: 'repost', guessed: true, target: J }],
+    ['.bot republie le dernier statut de Jonathan', { action: 'repost', guessed: undefined, target: J }],
+    ['.bot supprine le dernier repost', { action: 'repost_cancel', guessed: true }],
+    // sans le lien : le bot le demande
+    ['.bot télécharge une vidéo facebook', { action: 'download', missing: 'link' }],
+    ['.bot télécharge une vidéo instagram', { action: 'download', missing: 'link' }],
+    ['.bot fais un sticker avec une publication instagram', { action: 'command', name: 'igs', missing: 'link' }],
+    ['.bot fais un sticker carré avec une publication instagram', { action: 'command', name: 'igsc', missing: 'link' }],
+    ['.bot télécharge la vidéo Facebook de Booba', { action: 'play', video: true }],
+    ['.bot phrases ratées', { action: 'missed_show' }],
+    ['.bot montre-moi les phrases ratées', { action: 'missed_show' }],
+    ['.bot oublie mes choix', { action: 'choices_forget' }]
 ];
 let failed = 0;
 for (const [text, want, options] of cases) {
@@ -311,5 +335,7 @@ for (const [text, want, options] of cases) {
 }
 const step = complete(complete(parse('.bot republie les statuts'), 'Jonathan'), 'les 2');
 try { assert.strictEqual(step.missing, undefined); assert.strictEqual(step.target.name, J); assert.deepStrictEqual(step.selection, last(2)); } catch (e) { failed++; console.log('ÉCHEC dialogue', step); }
-console.log(`${cases.length + 1 - failed}/${cases.length + 1} réussis`);
+const linked = complete(parse('.bot fais un sticker avec une publication instagram'), 'tiens https://www.instagram.com/p/abc/ voilà');
+try { assert.strictEqual(linked.missing, undefined); assert.strictEqual(linked.args, 'https://www.instagram.com/p/abc/'); } catch (e) { failed++; console.log('ÉCHEC lien', linked); }
+console.log(`${cases.length + 2 - failed}/${cases.length + 2} réussis`);
 process.exit(failed ? 1 : 0);

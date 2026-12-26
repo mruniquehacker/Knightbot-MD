@@ -174,5 +174,10 @@ module.exports.help = [
         phrases: ['qu\'est-ce que tu gardes sur moi ?', 'garde mes messages 7 jours', 'efface toutes mes données'],
         text: 'Le texte de tes discussions est gardé 30 jours au départ.',
         options: ['Durée possible : 7, 30 ou 90 jours', 'Tout effacer demande une confirmation']
+    },
+    {
+        ...own, title: 'Phrases ratées',
+        phrases: ['phrases ratées', 'oublie mes choix'],
+        text: 'Les phrases que je n\'ai pas comprises, gardées 30 jours sans les noms. « Oublie mes choix » : j\'oublie tes réponses à « Tu voulais dire ».'
     }
 ];

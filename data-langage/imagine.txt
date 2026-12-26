@@ -1,0 +1,85 @@
+# .imagine : créer une image à partir d'une description
+
+= génère une image de {texte}
+= génère une image
+dessine {texte}
+dessine moi {texte}
+dessin de {texte}
+fais moi une image de {texte}
+fais une image avec {texte}
+fais une image où on voit {texte}
+fais une image ia de {texte}
+fais un dessin de {texte}
+fais moi un dessin de {texte}
+fais une belle image de {texte}
+fais la photo de {texte} avec l'ia
+fé une image de {texte}
+fait une image de {texte}
+crée moi une image de {texte}
+crée une image avec {texte}
+crée une photo de {texte}
+cree une image {texte}
+cree moi un dessin {texte}
+create an image of {texte}
+create a picture of {texte}
+generate {texte}
+generate an image of {texte}
+generate a picture with {texte}
+genere moi {texte} en image
+génère {texte}
+génère moi une photo de {texte}
+génère {texte} en image
+génère une image ia {texte}
+draw {texte}
+draw me {texte}
+draw a picture of {texte}
+imagine {texte}
+imagine une image de {texte}
+imagine moi {texte}
+invente une image de {texte}
+fabrique une image de {texte}
+fabrique moi une photo de {texte}
+produis une image de {texte}
+réalise une image de {texte}
+je veux une image de {texte}
+je veux une image avec {texte}
+je veux un dessin de {texte}
+je veux une image ia de {texte}
+je veux voir {texte} en image
+jveu une image de {texte}
+jveu une foto de {texte} généré
+jveu un dessin de {texte}
+j'ai besoin d'une image de {texte}
+donne moi une image de {texte}
+donne une image de {texte}
+envoie moi une image de {texte}
+envoie une image de {texte}
+envoi une image de {texte}
+montre moi une image de {texte}
+montre moi à quoi ressemble {texte}
+image de {texte}
+image {texte}
+image ia {texte}
+une image de {texte}
+une photo de {texte} générée par ia
+une illustration de {texte}
+un logo avec {texte}
+un logo pour {texte}
+fais moi un logo {texte}
+crée un logo pour {texte}
+fais une affiche pour {texte}
+fais une affiche de {texte}
+un fond d'écran avec {texte}
+fais un fond d'écran {texte}
+{texte} en image
+{texte} en dessin
+{texte} dessine ça
+faut me faire une image de {texte}
+faut dessiner {texte}
+faut générer {texte}
+tu peux dessiner {texte}
+tu peux me faire une image de {texte}
+fais une image
+je veux une image
+crée une image
+dessine quelque chose

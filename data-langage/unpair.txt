@@ -1,0 +1,77 @@
+# .unpair : couper le compte d'un utilisateur
+
+=! coupe le numéro {numero}
+coupe {numero}
+coupe le {numero}
+coupe le compte {numero}
+coupe le compte du {numero}
+coupe le bot de {numero}
+coupe le bot pour {numero}
+coupe l'accès de {numero}
+coupe {numero} du bot
+déconnecte {numero}
+déconnecte le {numero}
+déconnecte le numéro {numero}
+déconnecte le compte {numero}
+deconecte {numero}
+deconnecte {numero} du bot
+disconnect {numero}
+disconnect this number {numero}
+unpair {numero}
+unpair le {numero}
+unpair this number {numero}
+unlink {numero}
+remove number {numero}
+délie {numero}
+délie le numéro {numero}
+délie le compte {numero}
+débranche {numero}
+débranche le numéro {numero}
+débranche le compte {numero}
+retire {numero}
+retire le {numero}
+retire le numéro {numero}
+retire {numero} du bot
+retire le compte {numero}
+retire l'accès à {numero}
+retire le bot à {numero}
+enlève {numero}
+enlève {numero} du bot
+enlève le numéro {numero}
+enlève le compte {numero}
+enlève le bot de {numero}
+enlève le bot sur {numero}
+enlève l'accès du {numero}
+enleve {numero} stp
+arrête le bot de {numero}
+arrête le bot pour {numero}
+arrête le bot sur {numero}
+arrête le compte {numero}
+arrete {numero}
+stoppe le compte {numero}
+stop le bot pour {numero}
+éteins le bot de {numero}
+désactive {numero}
+désactive le bot pour {numero}
+désactive le compte {numero}
+désactive le numéro {numero}
+supprime le numéro {numero}
+supprime le compte {numero}
+supprime {numero} du bot
+sors {numero} du bot
+vire {numero} du bot
+{numero} n'a plus droit au bot
+{numero} ne doit plus utiliser le bot
+{numero} a pas payé coupe le
+{numero} coupe le
+{numero} déconnecte le
+je veux couper {numero}
+je veux déconnecter {numero}
+je veux retirer {numero} du bot
+je veux plus {numero} sur le bot
+jveu couper {numero}
+jveu deconnecter le {numero}
+faut couper {numero}
+faut déconnecter {numero}
+faut enlever {numero} du bot
+faut arrêter le bot de {numero}

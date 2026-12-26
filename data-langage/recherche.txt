@@ -1,0 +1,108 @@
+# retrouver un message
+
+= qu'est-ce que {nom} m'a dit sur {sujet}
+rappelle moi ce que {nom} disait sur {sujet}
+ce que {nom} racontait sur {sujet} c'était quoi
+qu'est-ce que {nom} avait dit à propos du {sujet}
+{nom} avait dit quoi sur {sujet}
+{nom} m'avait dit quoi sur le {sujet}
+{nom} a dit quoi sur {sujet}
+{nom} a dit koi sur {sujet}
+{nom} m'a dit quoi sur {sujet}
+{nom} m'a dit quoi à propos de {sujet}
+{nom} a parlé de quoi sur {sujet}
+{nom} a écrit quoi sur {sujet}
+c'est quoi {nom} m'a dit sur {sujet}
+c koi {nom} a dit sur {sujet}
+kes {nom} m'a dit sur {sujet}
+rappelle moi ce que {nom} a dit sur {sujet}
+rappelle moi ce que {nom} m'a dit pour {sujet}
+retrouve ce que {nom} a dit sur {sujet}
+cherche ce que {nom} a dit sur {sujet}
+dis moi ce que {nom} a dit sur {sujet}
+dis moi {nom} a dit quoi sur {sujet}
+montre ce que {nom} a dit sur {sujet}
+je veux savoir ce que {nom} a dit sur {sujet}
+je veux voir ce que {nom} m'a écrit sur {sujet}
+jveu savoir ce ke {nom} a dit sur {sujet}
+what did {nom} say about {sujet}
+find what {nom} said about {sujet}
+les messages de {nom} sur {sujet}
+les messages de {nom} qui parlent de {sujet}
+les msg de {nom} sur {sujet}
+quand {nom} a parlé de {sujet}
+où {nom} a parlé de {sujet}
+
+= retrouve le lien que {nom} a envoyé
+le lien que {nom} m'avait envoyé il est où
+{nom} avait envoyé un lien où ça
+le lien que {nom} a envoyé
+le lien de {nom}
+le lien que {nom} m'a donné c'est où
+donne le lien que {nom} a envoyé
+{nom} m'a envoyé un lien retrouve ça
+je cherche le lien de {nom}
+où est le lien que {nom} a envoyé
+find the link {nom} sent
+
+= retrouve la photo que {nom} a envoyée
+la photo que {nom} m'a envoyée
+la photo que {nom} a envoyée c'est où
+retrouve la foto de {nom}
+{nom} m'a envoyé une photo retrouve ça
+je cherche la photo de {nom}
+
+= retrouve le vocal que {nom} a envoyé
+le vocal que {nom} m'a envoyé
+le vocal de {nom} c'est où
+je cherche le vocal de {nom}
+
+= retrouve le document que {nom} a envoyé
+le document que {nom} m'a envoyé
+le pdf que {nom} a envoyé
+le fichier de {nom} c'est où
+je cherche le document de {nom}
+
+= retrouve le numéro que {nom} a envoyé
+le numéro que {nom} m'a donné
+{nom} m'a donné un numéro retrouve ça
+
+= cherche {sujet}
+cherche le msg où on parlait du {sujet}
+on avait parlé de {sujet} retrouve ça
+cherche dans mes messages {sujet}
+cherche dans mes discussions {sujet}
+cherche le message où on parle de {sujet}
+cherche le message qui parle de {sujet}
+fouille mes messages {sujet}
+fouille dans mes discussions {sujet}
+retrouve le message sur {sujet}
+retrouve moi le msg où y a {sujet}
+trouve moi le message qui parle de {sujet}
+trouve dans mes messages {sujet}
+je cherche un message sur {sujet}
+je cherche le message où on a dit {sujet}
+jcherche un msg sur {sujet}
+qui m'a parlé de {sujet}
+qui a parlé de {sujet}
+qui a dit {sujet}
+on a parlé de {sujet} quand
+où on a parlé de {sujet}
+les messages sur {sujet}
+les messages qui parlent de {sujet}
+search my messages for {sujet}
+find the message about {sujet}
+
+= cherche {sujet} dans ce groupe
+cherche dans le groupe {sujet}
+qui a parlé de {sujet} ici
+qui a parlé de {sujet} dans le groupe
+on a dit quoi ici sur {sujet}
+les messages du groupe sur {sujet}
+
+= qu'est-ce que j'ai dit sur {sujet}
+j'ai dit quoi sur {sujet}
+j'ai écrit quoi sur {sujet}
+retrouve ce que j'ai dit sur {sujet}
+rappelle moi ce que j'ai dit sur {sujet}
+g dit koi sur {sujet}

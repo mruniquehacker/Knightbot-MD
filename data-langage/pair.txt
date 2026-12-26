@@ -1,0 +1,82 @@
+# .pair : relier le numéro d'un utilisateur
+
+=! relie le numéro {numero}
+relie {numero}
+relie moi {numero}
+relie ce numéro {numero}
+relie le compte {numero}
+relier le {numero}
+relie {numero} au bot
+connecte {numero}
+connecte le {numero}
+connecte le numéro {numero}
+connecte {numero} au bot
+connecte ce numero {numero}
+conecte {numero}
+connect {numero}
+connect the number {numero}
+connect this number {numero}
+link {numero}
+link this number {numero}
+pair {numero}
+pair le {numero}
+pair this number {numero}
+pairing {numero}
+pairing code {numero}
+code pour {numero}
+code pour le {numero}
+code de liaison pour {numero}
+code de connexion pour {numero}
+code de jumelage {numero}
+le code pour {numero}
+donne le code pour {numero}
+donne un code pour {numero}
+donne moi le code de {numero}
+donne le bot à {numero}
+donne accès au {numero}
+envoie le code pour {numero}
+envoie un code de liaison à {numero}
+envoi le code au {numero}
+génère un code pour {numero}
+genere le code pour {numero}
+crée un code pour {numero}
+sors le code pour {numero}
+ajoute {numero}
+ajoute {numero} au bot
+ajoute le numéro {numero}
+ajoute le compte {numero}
+ajoute ce numéro au bot {numero}
+ajoute un utilisateur {numero}
+ajoute un nouvel utilisateur {numero}
+associe {numero}
+associe le numéro {numero}
+installe le bot sur {numero}
+installe le bot pour {numero}
+mets le bot sur {numero}
+mets le bot sur le numéro {numero}
+met le bot sur {numero}
+active le bot pour {numero}
+active le bot sur {numero}
+branche {numero}
+branche le numéro {numero}
+jumelle {numero}
+lie {numero}
+lie le numéro {numero}
+nouveau compte {numero}
+nouvel utilisateur {numero}
+nouveau numéro {numero}
+{numero} veut le bot
+{numero} veut utiliser le bot
+{numero} relie le
+{numero} ajoute le au bot
+{numero} connecte le
+je veux relier {numero}
+je veux connecter {numero}
+je veux ajouter {numero} au bot
+je veux un code pour {numero}
+jveu relier {numero}
+jveu conecter le {numero}
+faut relier {numero}
+faut connecter {numero}
+faut ajouter {numero} au bot
+faut un code pour {numero}

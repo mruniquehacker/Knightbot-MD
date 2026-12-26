@@ -1,0 +1,91 @@
+# ce que le bot garde sur moi
+
+= qu'est-ce que tu gardes sur moi
+tu as quelles infos sur moi
+quelles informations tu as sur moi
+tu connais quoi de moi
+tu as quoi sur ma vie
+tu gardes quoi sur moi
+tu gardes koi sur moi
+tu sais quoi de moi
+tu sais quoi sur moi
+tu as quoi sur moi
+tu enregistres quoi sur moi
+t'as quoi comme infos sur moi
+c'est quoi tu gardes sur moi
+c'est quoi mes données
+c'est quoi tu sais sur moi
+montre mes données
+montre ce que tu gardes
+montre moi ce que tu as sur moi
+fais voir mes données
+je veux voir mes données
+je veux savoir ce que tu gardes sur moi
+jveu voir mes données
+jveu savoir ce ke tu gardes
+mes données
+mes données stp
+tu stockes quoi
+tu gardes mes messages où
+tu espionnes quoi
+what do you know about me
+what data do you keep
+show my data
+tu gardes combien de messages
+combien de messages tu gardes
+
+= garde mes messages {n} jours
+garde mes messages pendant {n} jours
+garde tout {n} jours
+garde {n} jours de messages
+garde les messages {n} jours seulement
+conserve mes messages {n} jours
+je veux que tu gardes {n} jours
+jveu garder les msg {n} jours
+mets la durée à {n} jours
+change la durée mets {n} jours
+messages gardés {n} jours
+keep my messages {n} days
+faut garder mes messages {n} jours
+{n} jours de mémoire
+mémoire de {n} jours
+
+= garde mes messages {n} mois
+garde mes messages pendant {n} mois
+je veux que tu gardes mes messages {n} mois
+garde l'archive {n} mois
+conserve mes msg {n} mois
+il faut garder mes messages {n} mois
+
+=! efface toutes mes données
+vide l'archive
+efface l'archive
+efface mes données
+efface mes donnees stp
+efface tout sur moi
+efface tout ce que tu gardes
+efface tout ce que tu sais sur moi
+efface ta mémoire
+efface la mémoire du bot
+supprime mes données
+supprime tout ce que tu as sur moi
+supprime toutes mes infos
+supprime mon historique
+vide ta mémoire
+vide mes données
+vide tout ce que tu gardes
+oublie moi
+oublie tout
+oublie tout sur moi
+oublie tout ce que tu sais de moi
+nettoie mes données
+enlève mes données
+je veux que tu effaces mes données
+je veux tout effacer
+jveu effacer mes données
+delete my data
+delete everything about me
+erase my data
+forget me
+faut effacer mes données
+faut tout effacer sur moi

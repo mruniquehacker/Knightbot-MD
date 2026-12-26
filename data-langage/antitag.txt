@@ -1,0 +1,80 @@
+# .antitag : les membres qui mentionnent tout le monde
+
+=! interdis de mentionner tout le monde
+active antitag
+active l'anti tag
+active l'anti mention
+antitag on
+anti tag on
+anti mention on
+mets l'antitag
+mets l'anti mention
+met anti tag ici
+lance l'anti tag
+allume l'antitag
+interdit de taguer tout le monde
+interdit les tags
+interdis les tag all
+interdis aux gens de taguer tout le monde
+interdiction de taguer tout le monde
+interdiction de mentionner tout le monde
+pas de tag all ici
+pas de tag dans ce groupe
+personne tague tout le monde ici
+on tague pas tout le monde ici
+plus de tag all dans le groupe
+je veux plus de tag all
+je veux plus qu'on tague tout le monde
+je veux pas qu'on mentionne tout le monde
+jveu plus kon tag tt le monde
+bloque les tag all
+bloque les tags de tout le monde
+bloque ceux qui taguent tout le monde
+bloque les mentions de tout le monde
+bloque le tagall des membres
+supprime les tag all des gens
+supprime les messages qui taguent tout le monde
+efface les messages qui mentionnent tout le monde
+empêche les gens de taguer tout le monde
+empêche les membres de mentionner tout le monde
+empêche le tag all
+protège le groupe contre les tags
+protège contre les mentions
+no tag all here
+block tag all
+stop people from tagging everyone
+turn on antitag
+faut bloquer les tag all
+faut interdire de taguer tout le monde
+les gens taguent trop bloque ça
+y a trop de tag all ici
+
+=! exclus ceux qui mentionnent tout le monde
+vire ceux qui taguent tout le monde
+sors ceux qui font tag all
+celui qui tague tout le monde dehors
+si quelqu'un tague tout le monde vire le
+kick ceux qui taguent tout le monde
+antitag kick
+
+= désactive l'anti-mention
+désactive antitag
+désactive l'anti tag
+antitag off
+anti tag off
+anti mention off
+coupe l'antitag
+coupe l'anti mention
+arrête l'antitag
+arrête de bloquer les tags
+stop antitag
+stop anti mention
+enlève l'antitag
+enlève l'anti mention
+laisse les gens taguer tout le monde
+laisse les gens mentionner
+autorise les tag all
+autorise à taguer tout le monde
+on peut taguer tout le monde maintenant
+ne bloque plus les tags
+turn off antitag

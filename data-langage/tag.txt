@@ -1,0 +1,74 @@
+# .tag : un message qui mentionne tout le monde
+
+=! dis à tout le monde que {texte}
+=! dis à tout le monde
+annonce au groupe que {texte}
+annonce à tous que {texte}
+annonce dans le groupe que {texte}
+dis à tous que {texte}
+dis à tout le groupe que {texte}
+dis au groupe que {texte}
+dis aux gens que {texte}
+dis aux membres que {texte}
+di a tt le monde ke {texte}
+annonce {texte}
+annonce que {texte}
+annonce à tout le monde que {texte}
+annonce au groupe {texte}
+annonce à tous {texte}
+fais une annonce {texte}
+fais une annonce : {texte}
+fais passer l'annonce {texte}
+fais savoir à tout le monde que {texte}
+fais passer le message à tout le monde {texte}
+fais une annonce au groupe {texte}
+préviens tout le monde que {texte}
+préviens tout le monde pour {texte}
+préviens le groupe que {texte}
+préviens les gens que {texte}
+previen tt le monde {texte}
+informe tout le monde que {texte}
+informe le groupe que {texte}
+informe les membres que {texte}
+rappelle à tout le monde que {texte}
+rappelle au groupe que {texte}
+rappelle aux gens {texte}
+avertis tout le monde que {texte}
+avertis le groupe que {texte}
+tague tout le monde et dis {texte}
+tague tout le monde et écris {texte}
+tague tout le monde avec le message {texte}
+tague tout le monde pour dire {texte}
+tague tout le monde {texte}
+tag tt le monde pr dire {texte}
+mentionne tout le monde et dis {texte}
+mentionne tout le monde avec {texte}
+mentionne tout le monde pour dire que {texte}
+mentionne tous les membres et écris {texte}
+envoie {texte} à tout le monde
+envoie {texte} à tout le groupe
+envoie un message à tout le monde {texte}
+envoie un message à tout le groupe : {texte}
+envoi à tt le monde {texte}
+écris à tout le monde {texte}
+écris {texte} à tout le monde
+écris {texte} et tague tout le monde
+tell everyone {texte}
+tell everybody that {texte}
+announce {texte}
+tag everyone and say {texte}
+message à tout le monde {texte}
+message pour tout le monde {texte}
+message pour tous : {texte}
+annonce importante {texte}
+communiqué {texte}
+je veux dire à tout le monde que {texte}
+je veux prévenir tout le monde que {texte}
+je veux annoncer {texte}
+jveu dire à tt le monde {texte}
+faut dire à tout le monde que {texte}
+faut prévenir tout le monde que {texte}
+faut annoncer {texte}
+fais une annonce
+envoie un message à tout le monde
+je veux faire une annonce

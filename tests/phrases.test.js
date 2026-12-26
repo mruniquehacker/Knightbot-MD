@@ -17,7 +17,7 @@ const BATCHES = 6;
 const ACTIONS = {
     play: 'play', video: 'play', facebook: 'download', instagram: 'download', vv: 'view_once', sup: 'message_deleted',
     statutsup: 'status_deleted', statutsave: 'status_save', repost: 'repost|repost_cancel', credit: 'credit', anticall: 'calls',
-    bot: 'menu|archive_search|archive_deleted|message_edited|data_show|data_erase|data_keep'
+    bot: 'menu|archive_search|archive_deleted|message_edited|data_show|data_erase|data_keep|missed_show|choices_forget'
 };
 
 const quote = { image: image('Q1'), sticker: { stickerMessage: { mimetype: 'image/webp', directPath: 'Q2', mediaKey: 'KEY' } }, text: { conversation: 'Bonjour les amis' } };

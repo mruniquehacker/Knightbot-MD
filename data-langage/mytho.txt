@@ -1,0 +1,81 @@
+# le détecteur de mytho
+
+= détecteur de mytho sur {nom} : {sujet}
+= détecteur de mytho sur {nom}
+= détecteur de mytho
+{nom} est un menteur vérifie pour {sujet}
+{nom} raconte des histoires sur {sujet} vérifie
+est ce que {nom} dit vrai sur {sujet}
+{nom} dit la vérité sur {sujet} ou pas
+vérifie si {nom} dit vrai pour {sujet}
+j'ai l'impression que {nom} me ment sur {sujet}
+on dirait que {nom} ment sur {sujet}
+je suis sûr que {nom} ment sur {sujet}
+{nom} ment sur {sujet}
+{nom} me ment sur {sujet}
+{nom} a menti sur {sujet}
+{nom} m'a menti sur {sujet}
+{nom} dit la vérité sur {sujet}
+{nom} se contredit sur {sujet}
+{nom} a changé de version sur {sujet}
+est-ce que {nom} ment sur {sujet}
+est-ce que {nom} m'a menti sur {sujet}
+est ce que {nom} raconte des mensonges sur {sujet}
+vérifie si {nom} ment sur {sujet}
+verifie si {nom} a menti sur {sujet}
+vérifie si {nom} se contredit sur {sujet}
+vérifie les versions de {nom} sur {sujet}
+regarde si {nom} ment sur {sujet}
+regarde si {nom} a menti sur {sujet}
+check si {nom} ment sur {sujet}
+check if {nom} lied about {sujet}
+is {nom} lying about {sujet}
+lie detector {nom} {sujet}
+mytho {nom} {sujet}
+mytho {nom} sur {sujet}
+mytho sur {nom} : {sujet}
+mito {nom} {sujet}
+détecte les mensonges de {nom} sur {sujet}
+detecte si {nom} ment sur {sujet}
+détecteur de mensonge sur {nom} pour {sujet}
+detecteur de mensonge {nom} {sujet}
+détecteur mytho {nom} : {sujet}
+lance le détecteur de mytho sur {nom} pour {sujet}
+passe {nom} au détecteur de mytho sur {sujet}
+passe {nom} au détecteur de mensonge {sujet}
+je crois que {nom} ment sur {sujet}
+je pense que {nom} me ment sur {sujet}
+je veux savoir si {nom} ment sur {sujet}
+jveu savoir si {nom} m'a menti sur {sujet}
+jcrois {nom} me mito sur {sujet}
+{nom} me mythonne sur {sujet}
+{nom} est mytho sur {sujet}
+attrape {nom} en mensonge sur {sujet}
+prouve que {nom} ment sur {sujet}
+les mensonges de {nom} sur {sujet}
+les versions de {nom} sur {sujet}
+toutes les versions de {nom} sur {sujet}
+compare ce que {nom} a dit sur {sujet}
+compare les versions de {nom} sur {sujet}
+faut vérifier si {nom} ment sur {sujet}
+faut voir si {nom} a menti sur {sujet}
+{nom} me trompe sur {sujet} vérifie
+{nom} raconte des histoires sur {sujet}
+mytho {nom}
+détecteur de mytho {nom}
+{nom} est un mytho
+{nom} me ment
+{nom} ment
+est-ce que {nom} me ment
+vérifie si {nom} me ment
+vérifie {nom} c'est un menteur
+je veux savoir si {nom} ment
+{nom} est un menteur vérifie
+détecteur de mensonge
+détecteur de mensonges
+lance le détecteur de mytho
+ouvre le détecteur de mytho
+le truc pour savoir si quelqu'un ment
+je veux savoir si quelqu'un me ment
+qui me ment
+lie detector

@@ -1,0 +1,78 @@
+# .weather : la météo d'une ville
+
+= météo à {ville}
+= météo
+la chaleur à {ville} c'est combien de degrés
+à {ville} il fait combien
+il va faire quel temps à {ville}
+y aura la pluie à {ville}
+météo {ville}
+meteo {ville}
+meteo de {ville}
+la météo de {ville}
+la météo à {ville}
+la meteo a {ville} stp
+donne la météo de {ville}
+donne moi la météo {ville}
+dis moi la météo de {ville}
+montre la météo à {ville}
+je veux la météo de {ville}
+jveu la meteo de {ville}
+c'est quoi la météo à {ville}
+quelle est la météo à {ville}
+quel temps il fait à {ville}
+quel temps à {ville}
+quel temps fait-il à {ville}
+il fait quel temps à {ville}
+il fait quoi comme temps à {ville}
+il fait comment à {ville}
+il fait chaud à {ville}
+il fait froid à {ville}
+il fait beau à {ville}
+il fait combien à {ville}
+il fait combien de degrés à {ville}
+y a combien de degrés à {ville}
+combien de degrés à {ville}
+il pleut à {ville}
+il pleut à {ville} ou pas
+il va pleuvoir à {ville}
+il va pleuvoir à {ville} aujourd'hui
+est-ce qu'il pleut à {ville}
+est-ce qu'il va pleuvoir à {ville}
+est ce que la pluie arrive à {ville}
+la pluie va tomber à {ville}
+y a la pluie à {ville}
+y a du soleil à {ville}
+y a soleil à {ville}
+le temps à {ville}
+le temps qu'il fait à {ville}
+le climat à {ville}
+le climat de {ville}
+la température à {ville}
+la température de {ville}
+temperature {ville}
+température à {ville}
+{ville} météo
+{ville} meteo stp
+{ville} il pleut
+{ville} il fait quel temps
+{ville} il fait chaud
+à {ville} il fait quel temps
+à {ville} il pleut
+à {ville} y a la pluie
+weather {ville}
+weather in {ville}
+the weather in {ville}
+what's the weather in {ville}
+how is the weather in {ville}
+is it raining in {ville}
+temperature in {ville}
+faut me dire la météo de {ville}
+vérifie la météo à {ville}
+regarde le temps à {ville}
+faut prendre un parapluie à {ville}
+la météo
+quel temps il fait
+il va pleuvoir aujourd'hui
+il fait chaud
+il fait combien de degrés

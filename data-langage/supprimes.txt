@@ -1,0 +1,97 @@
+# la liste des messages déjà supprimés
+
+= montre-moi tout ce que {nom} a supprimé
+{nom} a supprimé quoi
+{nom} a supprimer koi
+{nom} a effacé quoi
+c'est quoi {nom} a supprimé
+c'est quoi le message que {nom} a supprimé
+c koi {nom} a effacé
+il a dit quoi {nom} dans le message supprimé
+qu'est-ce que {nom} a supprimé
+qu'est-ce que {nom} a effacé
+kes {nom} a supprimé
+montre ce que {nom} a supprimé
+montre le message que {nom} a supprimé
+montre les messages que {nom} a effacés
+montre moi les msg supprimé de {nom}
+fais voir ce que {nom} a supprimé
+fais voir les messages supprimés de {nom}
+je veux voir ce que {nom} a supprimé
+je veux savoir ce que {nom} a effacé
+je veux lire le message que {nom} a supprimé
+jveu voir ce ke {nom} a supprimé
+jveu lire le msg supprimer de {nom}
+donne moi ce que {nom} a supprimé
+dis moi ce que {nom} a supprimé
+dis moi ce que {nom} a effacé
+dis moi {nom} a supprimé quoi
+les messages supprimés de {nom}
+la liste des messages supprimés de {nom}
+le message supprimé de {nom} c'est quoi
+le message que {nom} a effacé
+what did {nom} delete
+show me what {nom} deleted
+show deleted messages of {nom}
+{nom} vient de supprimer un message c'était quoi
+{nom} a supprimé un message montre
+{nom} cache quoi, montre ses messages supprimés
+{nom} a retiré un message c'était quoi
+faut me montrer ce que {nom} a supprimé
+faut voir ce que {nom} a effacé
+retrouve ce que {nom} a supprimé
+cherche les messages supprimés de {nom}
+
+= montre-moi les messages supprimés
+tout ce qu'on a effacé je veux le voir
+liste des messages supprimés
+liste les messages supprimés
+la liste des supprimés
+le dossier des supprimés
+ouvre le dossier des supprimés
+montre la liste des messages supprimés
+montre tout ce qui a été supprimé
+montre ce qu'on a supprimé
+on a supprimé quoi
+qui a supprimé un message
+qui a supprimé quoi
+qui a effacé un message
+qu'est-ce qui a été supprimé
+c'est quoi les messages supprimés
+fais voir les messages supprimés
+je veux voir les messages supprimés
+je veux voir la liste des messages supprimés
+jveu voir les msg supprimé
+jveu voir ce qui a été effacé
+donne la liste des messages supprimés
+show deleted messages
+show me the deleted messages
+what was deleted
+corbeille
+montre la corbeille
+
+= montre-moi tout ce que {nom} a supprimé {periode}
+{nom} a supprimé quoi {periode}
+montre ce que {nom} a effacé {periode}
+les messages supprimés de {nom} {periode}
+
+= montre-moi les messages supprimés ici
+qui a supprimé un message ici
+qui a supprimé dans le groupe
+on a supprimé quoi ici
+on a supprimé quoi dans le groupe
+montre les messages supprimés du groupe
+montre les messages supprimés dans ce groupe
+c'est quoi les messages supprimés ici
+liste des messages supprimés du groupe
+
+= montre-moi les messages supprimés {periode}
+ce qu'on a effacé {periode} fais voir
+je veux voir ce qui a été effacé {periode}
+tout ce qui a été effacé {periode} je veux le voir
+les choses qu'on a effacées {periode} montre
+qui a supprimé des messages {periode}
+quelqu'un a supprimé des messages {periode} ?
+qu'est-ce qui a été supprimé {periode}
+on a supprimé quoi {periode}
+les messages supprimés {periode}

@@ -1,0 +1,73 @@
+# .setmention : ce que le bot envoie quand on me mentionne
+
+=! réponds avec ça quand on me mentionne
+réponds ça quand on me mentionne
+réponds ça quand on me tague
+réponds avec ce message quand on me tague
+réponds avec ce sticker quand on me mentionne
+réponds avec ce vocal quand on me mentionne
+réponds avec cette photo quand on me tague
+réponds avec cette vidéo quand on me mentionne
+réponds ceci si on me mentionne
+repon ca qd on me tag
+envoie ça quand on me mentionne
+envoie ça quand on me tague
+envoie ce sticker quand on me mentionne
+envoie ce sticker quand on me tague
+envoie ce vocal quand on me tague
+envoie ce message quand quelqu'un me mentionne
+envoie ça si quelqu'un me tague
+envoie ça à ceux qui me mentionnent
+envoie ça à ceux qui me taguent
+envoi ca kan on me mentionne
+mets ça comme réponse aux mentions
+mets ça en réponse aux mentions
+mets ça quand on me mentionne
+mets ça quand on me tague
+mets ce sticker comme réponse aux mentions
+mets ce message comme réponse aux tags
+mets cette photo comme réponse quand on me tague
+met ca comme reponse qd on me tag
+utilise ça quand on me mentionne
+utilise ce sticker quand on me tague
+utilise ça pour répondre aux mentions
+utilise ce message pour répondre aux mentions
+quand on me mentionne envoie ça
+quand on me mentionne réponds ça
+quand on me mentionne envoie ce sticker
+quand on me tague envoie ça
+quand on me tague réponds avec ça
+quand on me tague mets ce message
+quand quelqu'un me mentionne envoie ça
+quand quelqu'un me tague envoie ce sticker
+quand quelqu'un me tague réponds avec ce vocal
+si on me mentionne envoie ça
+si on me tague réponds ça
+si quelqu'un me mentionne réponds avec ça
+change la réponse aux mentions
+change la réponse aux tags
+change ce que tu réponds quand on me mentionne
+change le message quand on me tague
+modifie la réponse aux mentions
+choisis ça comme réponse aux mentions
+la réponse aux mentions c'est ça
+la réponse aux mentions sera ça
+la réponse quand on me tague c'est ça
+le message quand on me mentionne c'est ça
+ça comme réponse aux mentions
+ce sticker pour ceux qui me taguent
+ce message pour ceux qui me mentionnent
+je veux répondre ça quand on me mentionne
+je veux ce sticker quand on me tague
+je veux que tu envoies ça quand on me mentionne
+je veux changer la réponse aux mentions
+jveu ke tu repond ca qd on me tag
+jveu envoyer ca kan on me mentionne
+faut répondre ça quand on me tague
+faut envoyer ça quand on me mentionne
+faut changer la réponse aux mentions
+send this when someone tags me
+send this when they mention me
+reply with this when i'm tagged
+set mention reply
+setmention

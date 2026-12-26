@@ -1,0 +1,118 @@
+# .statutsave : enregistrer les statuts
+
+= enregistre les statuts de tout le monde
+enregistre tous les statuts
+enregistre tout les statu
+enregistre les statuts des gens
+sauvegarde tous les statuts
+sauvegarde les statuts de tout le monde
+garde tous les statuts
+garde moi les statuts de tout le monde
+télécharge tous les statuts
+telecharge les statuts de tout le monde
+envoie moi tous les statuts des gens
+je veux tous les statuts dans ma discussion
+active l'enregistrement des statuts
+active la sauvegarde des statuts
+save all status
+auto save status
+enregistrement automatique des statuts
+faut enregistrer tous les statuts
+
+= enregistre les statuts de {nom}
+enregistre toujours les statuts de {nom}
+enregistre ce que {nom} met en statut
+garde les statuts de {nom}
+garde moi les statuts de {nom}
+garde tout ce que {nom} met en statut
+garde tout ce que {nom} poste
+sauvegarde les statuts de {nom}
+sauvegarde tout ce que {nom} publie en statut
+telecharge toujours les statuts de {nom}
+save {nom} status
+save the status of {nom}
+je veux garder les statuts de {nom}
+je veux enregistrer les statuts de {nom}
+jveu garder les statu de {nom}
+faut garder les statuts de {nom}
+faut enregistrer les statuts de {nom}
+à chaque statut de {nom} enregistre
+dès que {nom} met un statut enregistre
+quand {nom} poste un statut garde le
+surveille les statuts de {nom}
+suis les statuts de {nom}
+
+= envoie-moi le dernier statut de {nom}
+enregistre le statut de {nom}
+enregistre le dernier statut de {nom}
+donne moi le statut de {nom}
+donne le dernier statut de {nom}
+montre moi le statut de {nom}
+montre le dernier statut de {nom}
+télécharge le statut de {nom}
+telecharge le statu de {nom}
+je veux le statut de {nom}
+jveu le statut de {nom}
+jveu voir le statut de {nom}
+recup le statut de {nom}
+prends moi le statut de {nom}
+le statut de {nom} envoie
+le statut de {nom} stp
+passe moi le dernier statut de {nom}
+balance le statut de {nom}
+send me {nom} status
+{nom} a mis quoi en statut
+{nom} a posté quoi en statut
+
+= envoie-moi les statuts de {nom}
+donne moi tous les statuts de {nom}
+montre tous les statuts de {nom}
+télécharge tous les statuts de {nom}
+je veux voir tous les statuts de {nom}
+tous les statuts de {nom} aujourd'hui
+
+= récupère ce statut
+enregistre ce statut
+télécharge ce statut
+telecharge le statut la
+garde moi ce statut
+sauvegarde ce statut
+je veux ce statut
+jveu ce statu
+donne moi ce statut
+prends ce statut pour moi
+envoie moi ce statut
+save this status
+ce statut là enregistre
+
+= n'enregistre plus les statuts
+arrête d'enregistrer les statuts
+arrête de garder les statuts
+coupe l'enregistrement des statuts
+stop les statuts
+stop save status
+je veux plus enregistrer les statuts
+arrête de m'envoyer les statuts
+m'envoie plus les statuts
+
+= n'enregistre plus les statuts de {nom}
+arrête d'enregistrer les statuts de {nom}
+arrête de garder les statuts de {nom}
+je veux plus les statuts de {nom}
+stop les statuts de {nom}
+ne garde plus les statuts de {nom}
+m'envoie plus les statuts de {nom}
+
+= envoie-moi les {n} derniers statuts de {nom}
+récupère les {n} derniers statuts de {nom}
+donne les {n} derniers statuts de {nom}
+montre moi les {n} derniers statuts de {nom}
+télécharge {n} statuts de {nom}
+je veux les {n} derniers statuts de {nom}
+
+= enregistre tous les statuts actuels de {nom}
+enregistre les statuts de {nom} qui sont là maintenant
+prends tous les statuts que {nom} a mis aujourd'hui
+garde les statuts actuels de {nom}
+sauvegarde ce que {nom} a en statut en ce moment
+enregistre tout ce que {nom} a en statut actuellement

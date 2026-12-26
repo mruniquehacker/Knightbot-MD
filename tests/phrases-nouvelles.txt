@@ -1,0 +1,103 @@
+# Troisième série de 100 phrases, écrite une fois la comparaison réglée. Premier passage, sans rien retoucher : 32 réussies, 51 proposées, 17 ratées.
+# C'est ce chiffre qui compte : ses ratés ont été corrigés ensuite, elle ne doit plus reculer.
+# phrase | ce que le bot doit comprendre | rep : écrite en réponse à un message
+gars mets Vegedream pour nous ambiancer | joue Vegedream
+t'as pas la dernière de Tiken Jah Fakoly | joue Tiken Jah Fakoly
+fais péter du Debordo Leekunfa | joue Debordo Leekunfa
+je peux avoir l'audio de Premier Gaou | joue Premier Gaou
+on peut voir Premier Gaou de Magic System en vidéo | joue la vidéo Magic System Premier Gaou
+jaimerai voir le clip de Himra number one | joue la vidéo Himra number one
+des tiktok de Carmen Sama y en a | cherche Carmen Sama sur tiktok
+fouille tiktok pour moi : recette gboma dessi | cherche recette gboma dessi sur tiktok
+allez hop un petit autocollant avec cette photo | fais un sticker | rep
+sticker sans laisser le son dedans | fais un sticker sans son | rep
+le sticker là doit être bien carré coupe les côtés | fais un sticker carré | rep
+un sticker qui dit ON EST ENSEMBLE | fais un sticker avec le texte ON EST ENSEMBLE
+fais sortir l'image qui est dans le sticker | transforme ce sticker en image | rep
+ce sticker est trop bon mets le à mon nom | mets ce sticker à mon nom | rep
+les gens qui effacent leurs statuts je veux tout attraper | active les statuts supprimés
+plus la peine de m'envoyer les statuts effacés | désactive les statuts supprimés
+à chaque fois que Komlan poste un statut garde le | enregistre les statuts de Komlan
+Essi vient de mettre un statut envoie le moi | envoie-moi le dernier statut de Essi
+les statuts de Komlan ne m'intéressent plus arrête de les garder | n'enregistre plus les statuts de Komlan
+donne moi les 5 statuts récents de Essi | envoie-moi les 5 derniers statuts de Essi
+ce que maman a mis en statut je veux ça aussi chez moi | republie le dernier statut de maman
+prends tout ce que Komlan a mis en statut et poste chez moi | republie tous les statuts de Komlan
+oups j'ai reposté par erreur retire ça | supprime le dernier repost
+celui là je veux le mettre dans mon statut | publie ça en statut | rep
+quand je reposte quelqu'un cite son nom | active la mention quand on reposte mes statuts
+marque ma signature sur tout ce que je mets en story | signe tous mes statuts
+plus de signature sur mes stories | ne signe plus mes statuts
+ma nouvelle signature sera Agbeko Design | ma signature c'est Agbeko Design
+si on supprime un msg fais moi signe | active les messages supprimés
+les messages effacés ça me fatigue arrête | désactive les messages supprimés
+Komlan a écrit puis il a effacé c'était quoi | montre-moi tout ce que Komlan a supprimé
+tout ce qu'on a effacé hier je veux voir | montre-moi les messages supprimés hier
+Essi a changé son message c'était quoi au début | montre-moi les messages modifiés de Essi
+quand on modifie un message garde l'ancien | active les messages modifiés
+rappelle moi ce que Komlan racontait sur le chantier | qu'est-ce que Komlan m'a dit sur chantier
+où est le document que Essi m'a transmis | retrouve le document que Essi a envoyé
+je cherche le numéro que Komlan avait partagé | retrouve le numéro que Komlan a envoyé
+le vocal de maman je le trouve plus | retrouve le vocal que maman a envoyé
+moi j'avais dit quoi sur la dot | qu'est-ce que j'ai dit sur dot
+Komlan est un menteur vérifie sur l'histoire du terrain | détecteur de mytho sur Komlan : terrain
+c'est quoi les infos que tu stockes sur ma personne | qu'est-ce que tu gardes sur moi
+mes messages tu les gardes 20 jours pas plus | garde mes messages 20 jours
+je veux que tu oublies tout sur moi | efface toutes mes données
+la photo à voir une seule fois je veux la revoir | récupère cette vue unique | rep
+récupère tout ce qu'on m'envoie en vue unique | active les vues uniques
+plus besoin de récupérer les vues uniques | désactive les vues uniques
+les insultes c'est fini dans ce groupe | bloque les gros mots
+interdit de poster des liens dans le groupe hein | bloque les liens
+les liens sont permis maintenant | autorise les liens
+celui qui envoie un lien donne lui un avertissement | avertis ceux qui envoient des liens
+y a des gens qui taguent tout le groupe pour rien bloque ça | interdis de mentionner tout le monde
+Komlan me fatigue avec le bot ne lui réponds jamais | ignore Komlan
+j'ai pardonné à Komlan il peut réutiliser le bot | débannis Komlan
+ce message là me dérange fais le disparaître | supprime ce message | rep
+les 3 derniers messages de Komlan c'est à effacer | supprime les 3 derniers messages de Komlan
+Komlan abuse avec son pouvoir retire lui admin | retire Komlan des admins
+Essi va m'aider à gérer le groupe donne lui admin | nomme Essi admin
+mets un petit mot d'adieu quand les gens quittent | active le message d'au revoir
+fais moi un résumé des infos de ce groupe | donne les infos du groupe
+change le nom du groupe on met Les Lions de Lomé | renomme le groupe Les Lions de Lomé
+écris dans la description du groupe : cotisation chaque samedi | change la description du groupe : cotisation chaque samedi
+la photo du groupe est moche mets celle ci | mets cette photo en photo du groupe | rep
+envoie une notification à tous sans afficher les noms : AG samedi | mentionne tout le monde discrètement : AG samedi
+le jid d'ici c'est quoi | donne l'identifiant de cette discussion
+Komlan nous dérange trop mets le dehors | exclus Komlan
+silence dans le groupe seuls les admins parlent | ferme le groupe
+bloque les messages du groupe pour 45 minutes | ferme le groupe pendant 45 minutes
+vous pouvez parler maintenant ouvre le groupe | rouvre le groupe
+des inconnus entrent avec notre lien change le | change le lien du groupe
+les responsables du groupe c'est qui | qui sont les admins
+passe l'info à tout le groupe la réunion est reportée | dis à tout le monde que la réunion est reportée
+fais sonner le téléphone de tous les membres | mentionne tout le monde
+appelle ceux qui sont simples membres | mentionne ceux qui ne sont pas admins
+qui met le plus de messages ici | qui parle le plus
+Komlan a mal parlé mets lui un avertissement | avertis Komlan
+Komlan a déjà eu combien d'avertissements | combien d'avertissements a Komlan
+à chaque nouveau membre souhaite la bienvenue | active le message de bienvenue
+enlève le message de bienvenue c'est trop long | coupe le message de bienvenue
+je suis perdu explique moi comment tu marches | qu'est-ce que tu sais faire
+dessine un baobab au coucher du soleil | génère une image de un baobab au coucher du soleil
+fais moi une image d'une moto qui vole | génère une image de une moto qui vole
+rends le visage flou sur la photo | floute cette photo | rep
+donne moi le contact de ton patron | qui est ton propriétaire
+le bot est vivant ou il est mort | tu es là
+en anglais bonne nuit mon amour ça donne quoi | traduis bonne nuit mon amour en anglais
+j'entends pas l'espagnol traduis moi | traduis ce message | rep
+mon père parle seulement ewe mets lui ça dans sa langue ewe | traduis ce message en ewe | rep
+j'ai pas mes lunettes lis pour moi | lis ce message | rep
+avec ta voix annonce : la réunion commence | lis à voix haute : la réunion commence
+est ce qu'il fait chaud à Ouagadougou aujourd'hui | météo à Ouagadougou
+ne laisse personne m'appeler | refuse les appels
+je peux recevoir les appels maintenant remets | accepte de nouveau les appels
+on me tague trop réponds avec ce sticker à chaque fois | réponds avec ça quand on me mentionne | rep
+plus de réponse auto quand on me mentionne | ne réponds plus quand on me mentionne
+cette photo est jolie mets la sur mon profil | mets cette photo en photo de profil | rep
+fais moi voir mes réglages actuels | montre mes réglages
+fais le vide dans les fichiers temporaires | vide les fichiers temporaires
+mon frère veut le bot aussi son numéro c'est 22899887766 | relie le numéro 22899887766
+liste moi les phrases que tu as mal comprises | phrases ratées
+retire l'accès au 22899887766 il a fini son mois | délie le numéro 22899887766

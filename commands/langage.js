@@ -1,9 +1,11 @@
-// ".bot <phrase>" : lib/langage.js comprend la phrase, puis les fonctions des commandes existantes
+// ".bot <phrase>" : lib/langage.js comprend la phrase (sinon lib/langageProche.js cherche la plus proche), puis les fonctions des commandes existantes
 // font le travail. Réservé au numéro relié (message envoyé par moi), comme .repost, .sup et .vv.
 // Les questions se posent dans la discussion où la phrase a été écrite ; les résultats des réglages
 // et de la republication arrivent, comme d'habitude, dans la discussion avec moi-même.
 const { pending, pack, unpack, inSelfChat, chatOf } = require('../lib/questions');
 const { parse, complete, describe } = require('../lib/langage');
+const { understand } = require('../lib/langageProche');
+const phrases = require('../lib/phrases');
 const viewonce = require('./viewonce');
 const antidelete = require('./antidelete');
 const repost = require('./repost');
@@ -26,6 +28,8 @@ const { buildContext, withCommand } = require('../lib/context');
 const { findMember } = require('../lib/identity');
 const { reasonOf } = require('../lib/groupMembers');
 
+understand('tu es là'); // lit les exemples dès le démarrage : la première phrase ne fait pas attendre le bot
+
 const MAX_SENT = 30; // statuts envoyés d'un coup, au plus
 const BOT = /^\.\s*bot(?![\p{L}\p{N}_-])/iu;
 
@@ -47,7 +51,7 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 
 // La mémoire du bot : questions, listes et réponses vont toujours dans ma discussion avec moi-même,
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
-const PRIVATE = ['data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted'];
+const PRIVATE = ['data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -422,6 +426,8 @@ async function execute(ctx, intent) {
         case 'data_show': return tell(ctx, myData.describe());
         case 'data_erase': return intent.confirmed ? tell(ctx, myData.erase()) : confirm(ctx, intent, myData.question());
         case 'data_keep': return keepFor(ctx, intent);
+        case 'missed_show': return tell(ctx, phrases.report());
+        case 'choices_forget': return tell(ctx, phrases.forget() ? '✅ J\'ai oublié tes choix : je te proposerai de nouveau 1, 2 ou 3.' : 'Je n\'ai retenu aucun choix.');
         case 'menu': return helpCommand({ sock: ctx.sock, chatId: ctx.message.key.remoteJid, message: ctx.message, isOwner: true, args: '' });
         default: return say(ctx, NOT_UNDERSTOOD);
     }
@@ -437,6 +443,25 @@ async function proceed(ctx, intent, sentence) {
         pending.set(waitingIn(ctx, intent), { kind: 'question', message: pack(ctx.message), intent, sentence });
     }
     return say(ctx, describe(intent));
+}
+
+// Comment la phrase était écrite : en réponse à un message, en légende
+const optionsOf = (message) => ({
+    isReply: !!unwrap(contextOf(message)?.quotedMessage).content, hasMedia: !!captionOf(message), quotedText: quotedTextOf(message), learned: phrases.recall,
+    contacts: nameSearch.getContacts().map(({ name }) => name)
+});
+
+// Pas sûr d'avoir compris : je propose, rien n'est fait avant la réponse
+function propose(ctx, choices, sentence) {
+    // une seule proposition privée, et toute la liste va dans ma discussion
+    const intent = (choices.find((choice) => isPrivate(choice.intent)) || {}).intent;
+    repost.clearChoice(); // le prochain numéro répond à cette liste-ci
+    pending.set(waitingIn(ctx, intent), {
+        kind: 'proposal', message: pack(ctx.message), intent, sentence, missed: phrases.miss(sentence.replace(BOT, '').trim(), true),
+        choices: choices.map(({ sentence: words, careful }) => ({ sentence: words, careful }))
+    });
+    const lines = choices.map((choice, i) => `${i + 1}. ${choice.sentence}`);
+    return say({ ...ctx, intent }, `Tu voulais dire :\n${lines.join('\n')}\n\nRéponds avec le numéro, ou *non* (5 minutes).`);
 }
 
 // La réponse à une question, si ce message en est une. Sinon il reste un message ordinaire.
@@ -467,6 +492,27 @@ async function takeAnswer(sock, message, text) {
         const answer = number ? await memoire.content(sock, waiting.list, Number(number[1])) : await memoire.more(sock, waiting.list);
         if (!answer.sent) await tell(ctx, answer.text);
         pending.set(chat, { ...waiting, list: answer.list || waiting.list }); // la liste reste là pour le numéro suivant
+        return true;
+    }
+
+    // « Tu voulais dire : 1… 2… 3… ? » : retenu pour la prochaine fois, puis lancé comme si je l'avais écrit
+    if (waiting.kind === 'proposal') {
+        const number = /^(?:le |la |n[°o] ?|numéro )?(\d{1,2})$/i.exec(text);
+        if (!number) return false;
+        const picked = waiting.choices[Number(number[1]) - 1];
+        if (!picked) {
+            await say(ctx, '❌ Ce numéro n\'est pas dans la liste.');
+            return true;
+        }
+        pending.delete(chat); // un second « 1 » ne fait pas la chose deux fois
+        try {
+            phrases.learn(waiting.sentence, picked);
+            phrases.solved(waiting.missed);
+        } catch (error) {
+            console.error('Choix non retenu :', error.message); // la demande est faite quand même
+        }
+        const intent = parse(picked.sentence, optionsOf(ctx.message));
+        await proceed({ ...ctx, intent }, intent, `.bot ${picked.sentence}`);
         return true;
     }
 
@@ -514,6 +560,9 @@ async function takeAnswer(sock, message, text) {
     } else if (intent.missing === 'action' && wordsIn(text) <= 4) {
         next = parse(`.bot ${text} ${sentence.replace(BOT, '')}`);
         if (next.action === 'unknown' || next.missing === 'action') return false;
+    } else if (intent.missing === 'link') {
+        next = complete(intent, text);
+        if (next === intent) return false;
     } else if (intent.missing === 'topic' && wordsIn(text) <= 8) {
         next = complete(intent, text);
     } else if (intent.missing === 'words' && wordsIn(text) <= 100) {
@@ -541,13 +590,14 @@ async function handleSentence(sock, message) {
             }
             return await takeAnswer(sock, message, text);
         }
-        // « .bot suite », « .bot le 3 » : la réponse à une liste, même écrite comme une phrase
+        // « .bot suite », « .bot le 3 », « .bot 2 » : la réponse à une liste, même écrite comme une phrase
         const rest = text.replace(BOT, '').trim();
-        if (pending.get(chatOf(sock, message))?.kind === 'list' && await takeAnswer(sock, message, rest)) return true;
+        if (['list', 'proposal'].includes(pending.get(chatOf(sock, message))?.kind) && await takeAnswer(sock, message, rest)) return true;
         pending.delete(chatOf(sock, message));
-        const isReply = !!unwrap(contextOf(message)?.quotedMessage).content;
-        const intent = parse(text, { isReply, hasMedia: !!caption, quotedText: quotedTextOf(message) });
-        if (intent.action === 'menu' && !text.replace(BOT, '').trim()) return false; // ".bot" seul : le menu habituel
+        if (!rest) return false; // ".bot" seul : le menu habituel
+        const { intent, choices } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
+        if (choices) return await propose({ sock, message }, choices, text).then(() => true);
+        if (intent.action === 'unknown' && !intent.missing) phrases.miss(rest);
         await proceed({ sock, message, intent }, intent, text);
     } catch (error) {
         console.error('Phrase ".bot" échouée :', error);

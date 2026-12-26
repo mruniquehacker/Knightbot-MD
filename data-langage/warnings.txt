@@ -1,0 +1,73 @@
+# .warnings : les avertissements d'une personne
+
+= combien d'avertissements a {nom}
+= montre les avertissements
+{nom} a pris combien de cartons
+{nom} a reçu combien d'avertissements
+{nom} a eu combien de cartons
+combien d'avertissement pour {nom}
+combien de warnings a {nom}
+combien de warn {nom} a
+combien de cartons a {nom}
+combien de fois {nom} a été averti
+combien de fois on a averti {nom}
+{nom} a combien d'avertissements
+{nom} a combien d'avertissement
+{nom} a kombien d'avertissement
+{nom} a combien de warnings
+{nom} a combien de warn
+{nom} a combien de cartons
+{nom} est à combien d'avertissements
+{nom} est à combien
+{nom} en est à combien d'avertissements
+{nom} a déjà des avertissements
+{nom} a déjà été averti
+{nom} a été averti combien de fois
+{nom} a eu combien d'avertissements
+{nom} a pris combien d'avertissements
+il reste combien d'avertissements à {nom}
+il reste combien à {nom} avant l'exclusion
+montre les avertissements de {nom}
+montre les warnings de {nom}
+montre moi les avertissements de {nom}
+montre combien d'avertissements {nom} a
+donne les avertissements de {nom}
+donne le nombre d'avertissements de {nom}
+donne moi les warnings de {nom}
+affiche les avertissements de {nom}
+affiche les warnings de {nom}
+fais voir les avertissements de {nom}
+les avertissements de {nom}
+les avertissements de {nom} stp
+les warnings de {nom}
+les warn de {nom}
+les cartons de {nom}
+le nombre d'avertissements de {nom}
+nombre d'avertissements {nom}
+warnings {nom}
+warnings of {nom}
+warnings de {nom}
+how many warnings does {nom} have
+how many warnings {nom}
+show warnings of {nom}
+check warnings {nom}
+vérifie les avertissements de {nom}
+verifie combien d'avertissement a {nom}
+regarde les avertissements de {nom}
+dis moi combien d'avertissements a {nom}
+dis moi {nom} a combien d'avertissements
+c'est quoi les avertissements de {nom}
+c koi les avertissements de {nom}
+je veux voir les avertissements de {nom}
+je veux savoir combien d'avertissements a {nom}
+je veux les avertissements de {nom}
+jveu voir les warn de {nom}
+jveu savoir {nom} a combien d'avertissement
+faut voir les avertissements de {nom}
+il a combien d'avertissements
+elle a combien d'avertissements
+il est à combien d'avertissements
+combien d'avertissements il a
+ses avertissements
+montre ses avertissements
+il a combien de warnings

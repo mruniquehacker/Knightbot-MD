@@ -1,0 +1,77 @@
+# .cleartmp : vider les fichiers temporaires du serveur
+
+=! vide les fichiers temporaires
+vide le cache
+vide le cache du bot
+vide le tmp
+vide tmp
+vide le dossier temp
+vide le dossier temporaire
+vide les temp
+vide les fichiers temp
+vide les fichiers inutiles
+vide le serveur
+nettoie le serveur
+nettoie le bot
+nettoie le cache
+nettoie les fichiers
+nettoie les fichiers temporaires
+nettoie le dossier temporaire
+nettoie le tmp
+netoi le serveur
+fais le ménage
+fais le ménage sur le serveur
+fais le ménage dans les fichiers
+fais de la place
+fais de la place sur le serveur
+fais de l'espace sur le serveur
+fais le nettoyage
+fais un nettoyage
+fais un nettoyage du serveur
+lance le nettoyage
+lance le ménage
+libère de l'espace
+libère de l'espace sur le serveur
+libère de la place
+libere la memoire du serveur
+supprime les fichiers temporaires
+supprime les fichiers inutiles
+supprime les fichiers temp
+supprime le cache
+suprime les fichier temporaire
+efface les fichiers temporaires
+efface le cache
+efface les fichiers inutiles
+efface les temp
+enlève les fichiers temporaires
+enlève les fichiers inutiles
+débarrasse le serveur
+jette les fichiers temporaires
+clear tmp
+cleartmp
+clear temp
+clear cache
+clear the cache
+clean the server
+clean tmp
+clean temp files
+clean le serveur
+delete temp files
+delete temporary files
+free some space
+le serveur est plein
+le serveur est plein nettoie
+y a plus de place sur le serveur
+le disque est plein
+je veux vider le cache
+je veux vider les fichiers temporaires
+je veux nettoyer le serveur
+jveu vider le cache
+jveu netoyer le serveur
+faut vider le cache
+faut vider les fichiers temporaires
+faut nettoyer le serveur
+faut faire de la place
+nettoyage du serveur
+nettoyage
+ménage du serveur
