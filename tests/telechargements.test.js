@@ -1,0 +1,147 @@
+// Téléchargements (lib/ytdlp.js) avec un faux yt-dlp, sans Internet : node tests/telechargements.test.js [mot du test]
+// Vérifie le moteur JavaScript, les autres formats essayés après un refus, et qu'aucune erreur en anglais n'arrive dans WhatsApp.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'telechargements-'));
+process.on('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
+
+// Le faux yt-dlp note ce qu'on lui demande, puis répond selon le plan : une réponse par appel, la dernière se répète.
+const CALLS = path.join(temp, 'appels.jsonl');
+const PLAN = path.join(temp, 'plan.json');
+const FAKE = path.join(temp, 'yt-dlp');
+fs.writeFileSync(FAKE, `#!${process.execPath}
+const fs = require('fs'), path = require('path');
+const args = process.argv.slice(2);
+const plan = JSON.parse(fs.readFileSync(${JSON.stringify(PLAN)}, 'utf8'));
+if (args[0] === '--version') { console.log(plan.version || '2026.12.12'); process.exit(0); }
+const before = fs.existsSync(${JSON.stringify(CALLS)}) ? fs.readFileSync(${JSON.stringify(CALLS)}, 'utf8').split('\\n').length - 1 : 0;
+fs.appendFileSync(${JSON.stringify(CALLS)}, JSON.stringify(args) + '\\n');
+const answer = plan.answers[Math.min(before, plan.answers.length - 1)];
+if (answer.error) { console.error(answer.error); process.exit(1); }
+if (answer.hang) return setTimeout(() => {}, 60000);
+if (answer.info) { for (const info of [].concat(answer.info)) console.log(JSON.stringify(info)); process.exit(0); }
+if (answer.raw) { console.log(answer.raw); process.exit(0); }
+const file = args[args.indexOf('-o') + 1].replace('%(id)s', 'video').replace('%(ext)s', args.includes('-x') ? 'mp3' : 'mp4');
+fs.writeFileSync(file, 'contenu'); console.log(file);
+`, { mode: 0o755 });
+process.env.YTDLP_PATH = FAKE;
+
+const terminal = [];
+console.error = (...args) => terminal.push(args.map((a) => a?.stack || String(a)).join(' '));
+
+function plan(answers, version) {
+    fs.writeFileSync(PLAN, JSON.stringify({ answers, version }));
+    fs.rmSync(CALLS, { force: true });
+    delete require.cache[require.resolve('../lib/ytdlp')];
+    return require('../lib/ytdlp');
+}
+const calls = () => (fs.existsSync(CALLS) ? fs.readFileSync(CALLS, 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);
+const after = (args, option) => (args.includes(option) ? args[args.indexOf(option) + 1] : null);
+const failure = (promise) => promise.then(() => 'aucune erreur', (error) => error.message);
+const leftovers = () => fs.readdirSync(temp).filter((name) => name.startsWith('ytdlp-'));
+
+const E403 = 'ERROR: unable to download video data: HTTP Error 403: Forbidden';
+const VIDEO = 'https://www.youtube.com/watch?v=1';
+const ENGLISH = /error|http|forbidden|unable|failed|command|unexpected|traceback|requested|ytsearch|yt-dlp|video data/i;
+
+const TESTS = {
+    'le moteur JavaScript est donné à chaque appel': async () => {
+        const ytdlp = plan([{ info: { id: '1', title: 'T' } }]);
+        await ytdlp.fetchInfo(VIDEO);
+        await ytdlp.fetchPost('https://www.instagram.com/p/1').catch(() => { });
+        await ytdlp.listChannelVideos('https://www.tiktok.com/@a');
+        const missing = calls().find((args) => after(args, '--js-runtimes') !== `node:${process.execPath}`);
+        if (missing) return `sans moteur : ${missing.join(' ')}`;
+        const download = plan([{}]);
+        (await download.downloadMedia(VIDEO, { kind: 'video', tmpRoot: temp })).cleanup();
+        return after(calls()[0], '--js-runtimes') === `node:${process.execPath}` || 'téléchargement sans moteur';
+    },
+    'un vieux yt-dlp, qui ne connaît pas cette option, marche encore': async () => {
+        const ytdlp = plan([{ info: { id: '1', title: 'T' } }], '2025.06.09');
+        await ytdlp.fetchInfo(VIDEO);
+        return !calls()[0].includes('--js-runtimes') || 'option inconnue de cette version';
+    },
+    'refus 403 : un autre format est essayé, pour la vidéo et pour le son': async () => {
+        for (const kind of ['video', 'audio']) {
+            const ytdlp = plan([{ error: E403 }, { error: E403 }, {}]);
+            const media = await ytdlp.downloadMedia(VIDEO, { kind, tmpRoot: temp });
+            const asked = calls().map((args) => [after(args, '-f'), after(args, '--extractor-args')].join(' | '));
+            if (!fs.existsSync(media.filePath)) return `${kind} : pas de fichier`;
+            media.cleanup();
+            if (asked.length !== 3 || new Set(asked).size !== 3) return `${kind} : ${asked.join('  //  ')}`;
+            if (kind === 'audio' && !calls().every((args) => args.includes('-x'))) return 'le son n’est plus extrait';
+        }
+        return !leftovers().length || `restes : ${leftovers()}`;
+    },
+    'la vidéo est demandée d’abord en H.264, que tous les téléphones lisent': async () => {
+        const ytdlp = plan([{}]);
+        (await ytdlp.downloadMedia(VIDEO, { kind: 'video', tmpRoot: temp })).cleanup();
+        return /^bv\*\[vcodec~='\^\(avc1\|h264\)'\]/.test(after(calls()[0], '-f')) || after(calls()[0], '-f');
+    },
+    'refus partout : la raison en français, et le détail dans le terminal': async () => {
+        terminal.length = 0;
+        const ytdlp = plan([{ error: E403 }]);
+        const said = await failure(ytdlp.downloadMedia(VIDEO, { kind: 'video', tmpRoot: temp }));
+        if (ENGLISH.test(said) || !/refuse/.test(said)) return said;
+        if (!/403/.test(terminal.join('\n'))) return 'rien dans le terminal';
+        return !leftovers().length || `restes : ${leftovers()}`;
+    },
+    'vidéo privée ou supprimée : pas de nouvel essai inutile': async () => {
+        for (const [error, expected] of [['ERROR: [youtube] 1: Private video. Sign in', /privé/], ['ERROR: [youtube] 1: Video unavailable', /plus disponible/]]) {
+            const said = await failure(plan([{ error }]).downloadMedia(VIDEO, { kind: 'video', tmpRoot: temp }));
+            if (!expected.test(said) || calls().length !== 1) return `${said} (${calls().length} essais)`;
+        }
+        return true;
+    },
+    'la recherche refusée est retentée autrement': async () => {
+        const ytdlp = plan([{ error: 'ERROR: [youtube] 1: Unable to download API page: HTTP Error 403: Forbidden' }, { info: { id: '1', title: 'La nocturne' } }]);
+        const info = await ytdlp.fetchInfo('ytsearch1:tiakola la nocturne');
+        return (info.title === 'La nocturne' && !!after(calls()[1], '--extractor-args')) || JSON.stringify(calls());
+    },
+    'aucune erreur en anglais, quelle qu’elle soit': async () => {
+        const errors = [
+            'ERROR: Something nobody has seen before (caused by KeyError)', 'ERROR: [youtube] 1: Requested format is not available. Use --list-formats',
+            'ERROR: [youtube] 1: The page needs to be reloaded.', 'ERROR: unable to download video data: HTTP Error 429: Too Many Requests',
+            'ERROR: Unable to download webpage: <urlopen error [Errno -3] Temporary failure in name resolution>',
+            'ERROR: [youtube] 1: The uploader has not made this video available in your country',
+            'ERROR: [youtube] 1: This live event will begin in 3 hours.', 'ERROR: [youtube] 1: Join this channel to get access to members-only content',
+            'ERROR: Postprocessing: ffprobe and ffmpeg not found. Please install', 'ERROR: unable to write data: [Errno 28] No space left on device',
+            'ERROR: [tiktok:user] a: Unable to extract secondary user ID', 'Traceback (most recent call last):\n  File "x.py"', ''
+        ];
+        for (const error of errors) {
+            const ytdlp = plan([{ error: error || ' ' }]);
+            const all = await Promise.all([
+                failure(ytdlp.fetchInfo(VIDEO)), failure(ytdlp.fetchPost(VIDEO)), failure(ytdlp.listChannelVideos(VIDEO)),
+                failure(ytdlp.downloadMedia(VIDEO, { kind: 'video', tmpRoot: temp }))
+            ]);
+            const bad = all.find((said) => ENGLISH.test(said) || said === 'aucune erreur');
+            if (bad) return `${error} → ${bad}`;
+        }
+        for (const answer of [{ raw: 'pas du json' }, { raw: ' ' }]) {
+            const ytdlp = plan([answer]);
+            for (const said of [await failure(ytdlp.fetchInfo(VIDEO)), await failure(ytdlp.fetchPost(VIDEO))]) if (ENGLISH.test(said) || said === 'aucune erreur') return said;
+        }
+        return true;
+    },
+    'trop long : c’est dit': async () => {
+        const said = await failure(plan([{ hang: true }]).downloadMedia(VIDEO, { kind: 'video', tmpRoot: temp, timeout: 400 }));
+        return /trop de temps/.test(said) || said;
+    }
+};
+
+(async () => {
+    const wanted = process.argv.slice(2).map((w) => w.toLowerCase());
+    let failed = 0, passed = 0;
+    for (const [name, test] of Object.entries(TESTS)) {
+        if (wanted.length && !wanted.some((w) => name.toLowerCase().includes(w))) continue;
+        let verdict;
+        try { verdict = await test(); } catch (error) { verdict = error.stack.split('\n').slice(0, 3).join(' | '); }
+        if (verdict === true) passed++;
+        else failed++;
+        console.log(verdict === true ? `OK     ${name}` : `ÉCHEC  ${name} : ${String(verdict).slice(0, 300)}`);
+    }
+    console.log(`\ntotal : ${passed} réussis, ${failed} échecs`);
+    process.exit(failed ? 1 : 0);
+})();

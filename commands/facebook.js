@@ -1,6 +1,6 @@
 // .facebook / .fb <lien> : télécharge une vidéo Facebook avec yt-dlp.
 const fs = require('fs');
-const { fetchInfo, downloadMedia } = require('../lib/ytdlp');
+const { fetchInfo, downloadMedia, DownloadError } = require('../lib/ytdlp');
 
 const LINK = /https?:\/\/(?:[\w-]+\.)?(?:facebook\.com|fb\.watch|fb\.com)\/\S+/i;
 const MAX_MINUTES = 15;
@@ -24,7 +24,7 @@ async function facebookCommand(sock, chatId, message, link) {
         }, { quoted: message });
     } catch (error) {
         console.error('Erreur .facebook :', error);
-        await say(`❌ ${error.message}\nLa vidéo est peut-être privée ou supprimée.`);
+        await say(error instanceof DownloadError ? `❌ ${error.message}\nLa vidéo est peut-être privée ou supprimée.` : "❌ Le fichier n'a pas pu être envoyé.");
     } finally {
         media?.cleanup();
     }

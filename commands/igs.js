@@ -1,13 +1,13 @@
 // .igs / .igsc <lien> : fait un sticker avec les photos et vidéos d'une publication Instagram (.igsc : recadré en carré).
 const { fetchPost } = require('../lib/ytdlp');
-const { toSticker } = require('../lib/stickerMedia');
+const { toSticker, StickerError } = require('../lib/stickerMedia');
 
 const LINK = /https?:\/\/(?:www\.)?(?:instagram\.com|instagr\.am)\/\S+/i;
 const MAX_ITEMS = 10;
 
 async function download(url) {
     const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(60000) });
-    if (!response.ok) throw new Error(`Instagram refuse le fichier (erreur ${response.status}).`);
+    if (!response.ok) throw new StickerError('Instagram refuse de donner le fichier.');
     return Buffer.from(await response.arrayBuffer());
 }
 
@@ -30,7 +30,7 @@ async function igsCommand(sock, chatId, message, link, crop) {
             await sock.sendMessage(chatId, { sticker }, { quoted: message });
         } catch (error) {
             console.error('Sticker Instagram impossible :', error);
-            reasons.push(/ffmpeg/i.test(error.message) ? 'le fichier n’a pas pu être transformé en sticker.' : error.message);
+            reasons.push(error instanceof StickerError ? error.message : 'le fichier n’a pas pu être récupéré ou transformé en sticker.');
         }
     }
     if (reasons.length) await say(`❌ ${reasons.length} élément(s) sur ${items.length} sans sticker : ${reasons[0]}`);
