@@ -19,6 +19,8 @@ const facebook = require('./facebook');
 const helpCommand = require('./help');
 const archive = require('../lib/archive');
 const myData = require('../lib/myData');
+const memoire = require('./memoire');
+const modifies = require('./modifies');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 
@@ -56,7 +58,7 @@ const chatOf = (sock, message) => (inSelfChat(sock, message) ? 'moi' : message.k
 // La mémoire du bot : questions, listes et réponses vont toujours dans ma discussion avec moi-même,
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
 const PRIVATE = ['data_show', 'data_erase', 'data_keep'];
-const isPrivate = (intent) => PRIVATE.includes(intent?.action);
+const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
 const say = (ctx, text) => (isPrivate(ctx.intent) ? tell(ctx, text) : ctx.sock.sendMessage(ctx.message.key.remoteJid, { text }));
@@ -241,6 +243,7 @@ const SETTINGS = {
     status_save: ofAntidelete('statutsave', true),
     status_deleted: ofAntidelete('statutsup', true),
     message_deleted: ofAntidelete('sup', false),
+    message_edited: ofModule(modifies, false),
     view_once: ofModule(viewonce, false),
     calls: { ...ofModule(anticall, true), what: 'Les appels' }
 };
@@ -284,6 +287,19 @@ function setting(ctx, intent) {
 function confirm(ctx, intent, question) {
     pending.set('moi', { kind: 'confirm', message: pack(ctx.message), intent });
     return tell(ctx, question);
+}
+
+// Une liste tirée de l'archive : envoyée dans ma discussion, puis en attente de « suite » ou de « le 3 »
+async function present(ctx, { text, list }) {
+    await tell(ctx, text);
+    if (!list) return;
+    repost.clearChoice(); // le prochain numéro répond à cette liste-ci
+    pending.set('moi', { kind: 'list', message: pack(ctx.message), intent: { action: ctx.intent.action, mode: 'once' }, list });
+}
+
+function listEdited(ctx, intent) {
+    return findTargets(ctx, queryOf(intent.target), {}, async ([target]) =>
+        present(ctx, await memoire.edited(ctx.sock, { target, name: target && nameOfTarget(target), period: intent.period })));
 }
 
 function keepFor(ctx, intent) {
@@ -336,6 +352,7 @@ async function execute(ctx, intent) {
         case 'message_deleted':
         case 'calls': return setting(ctx, intent);
         case 'credit': return tell(ctx, credit.setEnabled(ctx.sock, intent.on));
+        case 'message_edited': return intent.mode === 'auto' ? setting(ctx, intent) : listEdited(ctx, intent);
         case 'data_show': return tell(ctx, myData.describe());
         case 'data_erase': return intent.confirmed ? tell(ctx, myData.erase()) : confirm(ctx, intent, myData.question());
         case 'data_keep': return keepFor(ctx, intent);
@@ -373,6 +390,15 @@ async function takeAnswer(sock, message, text) {
         if (!/^oui\W*$/i.test(text)) return false;
         pending.delete(chat);
         await execute(ctx, { ...waiting.intent, confirmed: true });
+        return true;
+    }
+
+    if (waiting.kind === 'list') {
+        const number = /^(?:le |la |n[°o] ?|numéro )?(\d{1,3})$/i.exec(text);
+        if (!number && !/^(la )?suite$/i.test(text)) return false;
+        const answer = number ? await memoire.content(sock, waiting.list, Number(number[1])) : await memoire.more(sock, waiting.list);
+        await tell(ctx, answer.text);
+        pending.set(chat, { ...waiting, list: answer.list || waiting.list }); // la liste reste là pour le numéro suivant
         return true;
     }
 
@@ -424,6 +450,9 @@ async function handleSentence(sock, message) {
             }
             return await takeAnswer(sock, message, text);
         }
+        // « .bot suite », « .bot le 3 » : la réponse à une liste, même écrite comme une phrase
+        const rest = text.replace(BOT, '').trim();
+        if (pending.get(chatOf(sock, message))?.kind === 'list' && await takeAnswer(sock, message, rest)) return true;
         pending.delete(chatOf(sock, message));
         const isReply = !!unwrap(contextOf(message)?.quotedMessage).content;
         const intent = parse(text, { isReply });

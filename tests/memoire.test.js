@@ -12,15 +12,7 @@ const { A, B, pn, SELF, GROUP, STATUS, GODWIN, AWA, PAUL, LIDS, image, viewOnce,
 const DAY = 24 * 60;
 const text = (words) => ({ conversation: words });
 const says = (t, words, from, id = t.id()) => t.receive(text(words), { ...(typeof from === 'string' ? { chat: from } : from), id }).then(() => id);
-// une modification, comme Baileys l'annonce (messages.update)
-const edits = async (t, id, content, key, at = Date.now()) => {
-    const { chat, ...rest } = typeof key === 'string' ? { chat: key } : key;
-    t.emit('messages.update', [{
-        key: { remoteJid: chat, fromMe: false, ...rest, id },
-        update: { message: { editedMessage: { message: typeof content === 'string' ? text(content) : content } }, messageTimestamp: Math.floor(at / 1000) }
-    }]);
-    await t.wait(60);
-};
+const edits = (t, id, content, key, at) => t.edit(id, content, typeof key === 'string' ? { chat: key } : key, at);
 // dernière réponse dans ma discussion après une phrase
 const asks = async (t, words, chat = SELF) => {
     const from = t.sent.length;
@@ -239,6 +231,107 @@ const TESTS = [
             await t.wait(300);
             const said = t.sent.slice(from).map((s) => s.text || s.caption || '').join('\n');
             return !/messages? gardé|jours/.test(said) && rows(t, 'SELECT * FROM messages').some((r) => r.text === 'à garder') || said.slice(0, 200);
+        }]
+    },
+    // --- 1.1 -----------------------------------------------------------------
+    {
+        name: 'modifiés : AVANT et APRÈS dans ma discussion, puis tout l\'historique',
+        lives: [async (t) => {
+            await t.knows();
+            await says(t, 'je te rends 5000 vendredi', AWA, 'X1');
+            const from = t.sent.length;
+            await edits(t, 'X1', 'je te rends 500 vendredi', LIDS[AWA]);
+            if (!await t.until(() => t.sent.length > from)) return 'rien reçu';
+            const first = t.sent[from].text;
+            if (t.sent[from].to !== SELF || !/Awa/.test(first) || !/AVANT[^]*5000 vendredi[^]*APRÈS[^]*500 vendredi/.test(first)) return first;
+            await edits(t, 'X1', 'je te rends rien', AWA, Date.now() + 1000);
+            await t.until(() => t.sent.length > from + 1);
+            const second = t.sent[from + 1].text;
+            if (!/AVANT[^]*500 vendredi[^]*APRÈS[^]*rends rien[^]*1\.[^]*5000[^]*2\.[^]*500[^]*3\.[^]*rien/.test(second)) return second;
+            // la même modification reçue une seconde fois : une seule annonce
+            await edits(t, 'X1', 'je te rends rien', AWA, Date.now() + 1000);
+            await t.wait(300);
+            return t.sent.length === from + 2 && t.sent.slice(from).every((s) => s.to === SELF);
+        }]
+    },
+    {
+        name: 'modifiés : le vrai Baileys annonce une modification comme le bot l\'attend',
+        lives: [async (t) => {
+            await says(t, 'version une', AWA, 'R1');
+            const { default: processMessage } = await import('file://' + path.join(process.cwd(), 'node_modules/@whiskeysockets/baileys/lib/Utils/process-message.js'));
+            const quiet = new Proxy({}, { get: () => () => { } });
+            const message = { key: { remoteJid: AWA, fromMe: false, id: 'R2' }, messageTimestamp: Math.floor(Date.now() / 1000), message: { protocolMessage: { type: 14, key: { remoteJid: AWA, id: 'R1' }, editedMessage: text('version deux') } } };
+            const sock = t.fakeSocket();
+            const creds = { me: { id: `${A}:3@s.whatsapp.net` }, accountSettings: {} };
+            await processMessage(message, { ev: sock.ev, creds, shouldProcessHistoryMsg: false, keyStore: {}, logger: quiet, signalRepository: sock.signalRepository, getMessage: async () => undefined, options: {} });
+            return await t.until(() => t.said(SELF, /AVANT[^]*version une[^]*APRÈS[^]*version deux/)) || JSON.stringify(rows(t, 'SELECT text FROM messages'));
+        }]
+    },
+    {
+        name: 'modifiés : dans un groupe, la légende d\'une photo, et un message arrivé avant l\'archive',
+        lives: [async (t) => {
+            await t.receive(image('Y1', { caption: 'prix : 10' }), { ...inGroup(GODWIN), id: 'Y1' });
+            await edits(t, 'Y1', { imageMessage: { caption: 'prix : 20' } }, inGroup(GODWIN));
+            if (!await t.until(() => t.said(SELF, /Groupe[^]*AVANT[^]*prix : 10[^]*APRÈS[^]*prix : 20/))) return 'légende';
+            await edits(t, 'INCONNU', 'nouvelle version', AWA);
+            return await t.until(() => t.said(SELF, /AVANT[^]*je ne l'ai pas[^]*APRÈS[^]*nouvelle version/)) || t.sent.at(-1).text;
+        }]
+    },
+    {
+        name: 'modifiés : « coupe ici » ne coupe que ça, et tient après un redémarrage',
+        lives: [async (t) => {
+            await t.knows();
+            const said = await asks(t, '.bot coupe les messages modifiés ici', AWA);
+            return /Messages modifiés[^]*coupé/.test(said) || said;
+        }, async (t) => {
+            const change = async (id, who) => { await says(t, `avant ${id}`, who, id); await edits(t, id, `après ${id}`, who); await t.wait(200); };
+            await change('Z1', AWA);
+            await change('Z2', GODWIN);
+            if (t.said(SELF, /après Z1/)) return 'pas coupé';
+            if (!t.said(SELF, /après Z2/)) return 'coupé pour tout le monde';
+            await t.revoke('Z1', { chat: AWA });
+            if (!await t.until(() => t.said(SELF, /Message supprimé[^]*avant Z1/))) return '.sup coupé aussi';
+            const list = await asks(t, '.bot montre-moi les messages modifiés de Awa'); // coupé : quand même gardé
+            if (!/avant Z1[^]*après Z1|après Z1[^]*avant Z1/.test(list)) return list;
+            await t.ask('.bot active les messages modifiés ici', AWA);
+            await change('Z3', AWA);
+            return t.said(SELF, /APRÈS[^]*après Z3/) || 'pas rallumé';
+        }]
+    },
+    {
+        name: 'modifiés : une annonce interrompue par une coupure part au redémarrage, une seule fois',
+        lives: [async (t) => {
+            await says(t, 'premier jet', AWA, 'W1');
+            t.cut();
+            await edits(t, 'W1', 'second jet', AWA);
+            await t.wait(200);
+            return true;
+        }, async (t) => {
+            if (!await t.until(() => t.said(SELF, /AVANT[^]*premier jet[^]*APRÈS[^]*second jet/))) return 'jamais envoyée';
+            return true;
+        }, async (t) => { await t.wait(400); return !t.said(SELF, /second jet/) || 'envoyée deux fois'; }]
+    },
+    {
+        name: 'modifiés : la liste, par personne et par période, 5 à la fois, puis « suite » et « le 2 »',
+        lives: [async (t) => {
+            await t.knows();
+            await t.ask('.bot coupe les messages modifiés');
+            for (let i = 1; i <= 7; i++) { await says(t, `ancien${i}`, AWA, `N${i}`); await edits(t, `N${i}`, `nouveau${i}`, AWA); }
+            await says(t, 'chez godwin', GODWIN, 'N8'); await edits(t, 'N8', 'godwin bis', GODWIN);
+            const from = t.sent.length;
+            const list = await asks(t, '.bot montre-moi les messages modifiés de Awa aujourd\'hui', GROUP);
+            if (t.sent.slice(from).some((s) => s.to !== SELF)) return 'répondu dans le groupe';
+            if (/godwin/.test(list) || (list.match(/ancien\d/g) || []).length !== 5 || !/suite/.test(list)) return list;
+            return true;
+        }, async (t) => { // la liste attend même après un redémarrage
+            const more = await asks(t, 'suite');
+            if ((more.match(/ancien\d/g) || []).length !== 2 || /suite/.test(more)) return more;
+            const second = await asks(t, 'le 2');
+            if (!/nouveau6/.test(second)) return second;
+            const outside = await asks(t, 'le 12');
+            if (!/n'est pas dans la liste/.test(outside)) return outside;
+            const none = await asks(t, '.bot montre-moi les messages modifiés de Awa hier');
+            return /Rien/.test(none) || none;
         }]
     }
 ];

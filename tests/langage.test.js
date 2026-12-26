@@ -124,6 +124,18 @@ const cases = [
     ['.bot conserve l’archive 12 jours', { action: 'data_keep', days: 12 }],
     ['.bot garde les messages de Jonathan 7 jours', { action: 'unknown' }],
     ['.bot garde le dernier statut de Jonathan', { action: 'status_save', mode: 'once', selection: last(1), target: J }],
+    // Messages modifiés
+    ['.bot montre-moi les messages modifiés de Jonathan', { action: 'message_edited', mode: 'once', target: J, period: undefined }],
+    ['.bot montre les messages modifiés', { action: 'message_edited', mode: 'once', target: 'ALL' }],
+    ['.bot montre moi les mesages modifié de Jonathan hier', { action: 'message_edited', mode: 'once', target: J, period: 'hier' }],
+    [".bot qu'est-ce que Jonathan a modifié cette semaine ?", { action: 'message_edited', mode: 'once', target: J, period: 'cette semaine' }],
+    ['.bot coupe les messages modifiés ici', { action: 'message_edited', mode: 'auto', on: false, target: 'HERE' }],
+    ['.bot active les messages modifiés', { action: 'message_edited', mode: 'auto', on: true, target: 'ALL' }],
+    [".bot n'envoie plus les messages modifiés du groupe Désordre", { action: 'message_edited', mode: 'auto', on: false, target: 'Désordre' }],
+    [".bot arrête de m'envoyer les messages modifiés de Jonathan", { action: 'message_edited', on: false, target: J }],
+    ['.bot désactive les messages modifiés sauf ceux de Awa', { action: 'message_edited', on: false, target: 'ALL', except: ['Awa'] }],
+    ['.bot ne montre pas les messages modifiés de Jonathan', { action: 'message_edited', mode: 'auto', on: false, target: J }],
+    ['.bot joue les messages modifiés', { action: 'play', query: 'les messages modifiés' }],
     // Musique, liens, reste
     ['.bot joue moi Tiakola cœur de pirate', { action: 'play', query: 'Tiakola cœur de pirate' }],
     ['.bot il faut jouer Tiakola', { action: 'play', query: 'Tiakola' }],
@@ -140,8 +152,8 @@ const cases = [
 ];
 let failed = 0;
 for (const [text, want, options] of cases) {
-    const got = parse(text, options);
-    const flat = { ...got, target: got.target && (got.target.type === 'name' ? got.target.name : got.target.type.toUpperCase()) };
+    const got = parse(text, { now: Date.UTC(2026, 11, 26, 14), ...options });
+    const flat = { ...got, period: got.period?.label, target: got.target && (got.target.type === 'name' ? got.target.name : got.target.type.toUpperCase()) };
     try { for (const key of Object.keys(want)) assert.deepStrictEqual(flat[key], want[key], key); if (!('missing' in want)) assert.strictEqual(got.missing, undefined, 'missing'); }
     catch (e) { failed++; console.log('ÉCHEC', text, '\n   ', JSON.stringify(got)); }
     if (process.argv.includes('-v')) console.log(text, '=>', describe(got));

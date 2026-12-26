@@ -20,6 +20,7 @@ const SETTINGS = {
     'statutsup': onOff('.statutsup'),
     'statutsave': onOff('.statutsave'),
     'vv': onOff('.vv'),
+    'modifies': { on: '.bot active les messages modifiés', off: '.bot coupe les messages modifiés', chat: SELF },
     'credit': onOff('.credit'),
     'anticall': onOff('.anticall'),
     'mention': onOff('.mention'),
@@ -232,6 +233,33 @@ const FEATURES = [
             const from = t.sent.length;
             await t.ask('.bot qu\'est-ce que tu gardes sur moi ?');
             return t.said(SELF, /[3-9] messages, dont[\s\S]*90 jours/, from);
+        }
+    },
+    {
+        name: 'modifiés : AVANT et APRÈS', needs: ['modifies'],
+        before: async (t) => {
+            await t.receive({ conversation: 'premier AVANT' }, { chat: GODWIN, id: 'AVANT' });
+        },
+        works: async (t) => {
+            const id = t.id();
+            await t.receive({ conversation: `premier ${id}` }, { chat: GODWIN, id });
+            await t.edit(id, `second ${id}`, { chat: GODWIN });
+            return t.until(() => t.said(SELF, new RegExp(`AVANT[^]*premier ${id}[^]*APRÈS[^]*second ${id}`)));
+        },
+        after: async (t) => {
+            await t.edit('AVANT', 'second AVANT', { chat: GODWIN });
+            return t.until(() => t.said(SELF, /AVANT[^]*premier AVANT[^]*APRÈS[^]*second AVANT/));
+        }
+    },
+    {
+        name: 'modifiés : la liste marche même coupés', needs: [],
+        works: async (t) => {
+            const id = t.id();
+            await t.receive({ conversation: `premier ${id}` }, { chat: GODWIN, id });
+            await t.edit(id, `second ${id}`, { chat: GODWIN });
+            const from = t.sent.length;
+            await t.ask('.bot montre-moi les messages modifiés');
+            return t.said(SELF, new RegExp(`premier ${id}`), from);
         }
     },
     {

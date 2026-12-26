@@ -104,6 +104,14 @@ async function live({ step, later = 0, prepare }, task) {
                 await until(() => sent.length > from);
             },
             revoke: (id, { chat, ...key }) => deliver({ protocolMessage: { type: 0, key: { remoteJid: chat, id } } }, { chat, ...key }),
+            // une modification, comme Baileys l'annonce (messages.update)
+            edit: (id, content, { chat, ...key }, at = Date.now()) => {
+                sock.ev.emit('messages.update', [{
+                    key: { remoteJid: chat, fromMe: false, ...key, id },
+                    update: { message: { editedMessage: { message: asText(content) } }, messageTimestamp: Math.floor(at / 1000) }
+                }]);
+                return wait(60);
+            },
             said: (chat, pattern, from = 0) => sent.slice(from).some((s) => s.to === chat && pattern.test(s.text || s.caption || '')),
             gets: (chat, id) => until(() => sent.some((s) => (!chat || s.to === chat) && s.file.includes(`MEDIA-${id};`))),
             publishes: (words) => until(() => calls.some(([name, to, message]) => {
