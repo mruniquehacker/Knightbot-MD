@@ -1,219 +1,129 @@
+// .sticker / .s : transforme une photo ou une vidéo en sticker. Une vidéo garde son son (30 s au plus) ; « sans son » l'enlève.
+// Une photo et un audio : la photo en réponse à l'audio, ou l'un puis l'autre (le bot attend le second 5 minutes).
+// Sert aussi à .crop (recadré en carré).
+const pino = require('pino');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
-const { exec } = require('child_process');
-const fs = require('fs');
-const path = require('path');
-const settings = require('../settings');
-const webp = require('node-webpmux');
-const crypto = require('crypto');
+const { toSticker, soundFor, StickerError } = require('../lib/stickerMedia');
+const { unwrap } = require('../lib/messageContent');
+const { pending, pack, unpack, chatOf } = require('../lib/questions');
+const antidelete = require('./antidelete');
+const repost = require('./repost');
 
-async function stickerCommand(sock, chatId, message) {
-    // The message that will be quoted in the reply.
-    const messageToQuote = message;
-    
-    // The message object that contains the media to be downloaded.
-    let targetMessage = message;
+const MUTE = /(?:^|\s)sans (?:le |du |aucun )?son$/i;
+const LOUD = /(?:^|\s)avec (?:le |du |son )?son$/i;
+const silent = pino({ level: 'silent' });
 
-    // If the message is a reply, the target media is in the quoted message.
-    if (message.message?.extendedTextMessage?.contextInfo?.quotedMessage) {
-        // We need to build a new message object for downloadMediaMessage to work correctly.
-        const quotedInfo = message.message.extendedTextMessage.contextInfo;
-        targetMessage = {
-            key: {
-                remoteJid: chatId,
-                id: quotedInfo.stanzaId,
-                participant: quotedInfo.participant
-            },
-            message: quotedInfo.quotedMessage
-        };
+// Le contenu utile d'un message : { type, media }, ou null
+function mediaIn(message, types) {
+    const { content } = unwrap(message);
+    for (const type of types) {
+        const media = content?.[`${type}Message`];
+        if (media && (type !== 'document' || /^(image|video)\//.test(media.mimetype || ''))) return { type, media };
     }
+    return null;
+}
+const PICTURES = ['image', 'video', 'document'];
 
-    const mediaMessage = targetMessage.message?.imageMessage || targetMessage.message?.videoMessage || targetMessage.message?.documentMessage;
+function download(sock, chatId, { type, media }, { id, participant } = {}) {
+    return downloadMediaMessage({ key: { remoteJid: chatId, id, participant }, message: { [`${type}Message`]: media } }, 'buffer', {},
+        { logger: silent, reuploadRequest: sock.updateMediaMessage });
+}
 
-    if (!mediaMessage) {
-        await sock.sendMessage(chatId, { 
-            text: 'Please reply to an image/video with .sticker, or send an image/video with .sticker as the caption.'
-        },{ quoted: messageToQuote });
-        return;
-    }
-
+// Envoie le sticker avec son son. Là où WhatsApp n'accepte pas le son (chaîne, statut...), il part sans, et c'est dit.
+async function sendSticker(sock, chatId, quoted, sticker, sound) {
+    if (!sound) return sock.sendMessage(chatId, { sticker }, { quoted });
     try {
-        const mediaBuffer = await downloadMediaMessage(targetMessage, 'buffer', {}, { 
-            logger: undefined, 
-            reuploadRequest: sock.updateMediaMessage 
-        });
-
-        if (!mediaBuffer) {
-            await sock.sendMessage(chatId, { 
-                text: 'Failed to download media. Please try again.'
-            });
-            return;
-        }
-
-        // Create temp directory if it doesn't exist
-        const tmpDir = path.join(process.cwd(), 'tmp');
-        if (!fs.existsSync(tmpDir)) {
-            fs.mkdirSync(tmpDir, { recursive: true });
-        }
-
-        // Generate temp file paths
-        const tempInput = path.join(tmpDir, `temp_${crypto.randomUUID()}`);
-        const tempOutput = path.join(tmpDir, `sticker_${crypto.randomUUID()}.webp`);
-
-        // Write media to temp file
-        fs.writeFileSync(tempInput, mediaBuffer);
-
-        // Check if media is animated (GIF or video)
-        const isAnimated = mediaMessage.mimetype?.includes('gif') || 
-                          mediaMessage.mimetype?.includes('video') || 
-                          mediaMessage.seconds > 0;
-
-        // Convert to WebP using ffmpeg with optimized settings for animated/non-animated
-        const ffmpegCommand = isAnimated
-            ? `ffmpeg -i "${tempInput}" -vf "scale=512:512:force_original_aspect_ratio=decrease,fps=15,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 75 -compression_level 6 "${tempOutput}"`
-            : `ffmpeg -i "${tempInput}" -vf "scale=512:512:force_original_aspect_ratio=decrease,format=rgba,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 75 -compression_level 6 "${tempOutput}"`;
-
-        await new Promise((resolve, reject) => {
-            exec(ffmpegCommand, (error) => {
-                if (error) {
-                    console.error('FFmpeg error:', error);
-                    reject(error);
-                } else resolve();
-            });
-        });
-
-        // Read the WebP file
-        let webpBuffer = fs.readFileSync(tempOutput);
-
-        // If animated and output is too large, re-encode with harsher settings similar to stickercrop
-        if (isAnimated && webpBuffer.length > 1000 * 1024) {
-            try {
-                const tempOutput2 = path.join(tmpDir, `sticker_fallback_${crypto.randomUUID()}.webp`);
-                // Detect large source to decide compression level
-                const fileSizeKB = mediaBuffer.length / 1024;
-                const isLargeFile = fileSizeKB > 5000; // 5MB
-                const fallbackCmd = isLargeFile
-                    ? `ffmpeg -y -i "${tempInput}" -t 2 -vf "scale=512:512:force_original_aspect_ratio=decrease,fps=8,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 30 -compression_level 6 -b:v 100k -max_muxing_queue_size 1024 "${tempOutput2}"`
-                    : `ffmpeg -y -i "${tempInput}" -t 3 -vf "scale=512:512:force_original_aspect_ratio=decrease,fps=12,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 45 -compression_level 6 -b:v 150k -max_muxing_queue_size 1024 "${tempOutput2}"`;
-                await new Promise((resolve, reject) => {
-                    exec(fallbackCmd, (error) => error ? reject(error) : resolve());
-                });
-                if (fs.existsSync(tempOutput2)) {
-                    webpBuffer = fs.readFileSync(tempOutput2);
-                    try { fs.unlinkSync(tempOutput2); } catch {}
-                }
-            } catch {}
-        }
-        // Read the WebP file
-        webpBuffer = fs.readFileSync(tempOutput);
-
-        // If animated and output is too large, re-encode with harsher settings similar to stickercrop
-        if (isAnimated && webpBuffer.length > 1000 * 1024) {
-            try {
-                const tempOutput2 = path.join(tmpDir, `sticker_fallback_${crypto.randomUUID()}.webp`);
-                // Detect large source to decide compression level
-                const fileSizeKB = mediaBuffer.length / 1024;
-                const isLargeFile = fileSizeKB > 5000; // 5MB
-                const fallbackCmd = isLargeFile
-                    ? `ffmpeg -y -i "${tempInput}" -t 2 -vf "scale=512:512:force_original_aspect_ratio=decrease,fps=8,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 30 -compression_level 6 -b:v 100k -max_muxing_queue_size 1024 "${tempOutput2}"`
-                    : `ffmpeg -y -i "${tempInput}" -t 3 -vf "scale=512:512:force_original_aspect_ratio=decrease,fps=12,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=#00000000" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 45 -compression_level 6 -b:v 150k -max_muxing_queue_size 1024 "${tempOutput2}"`;
-                await new Promise((resolve, reject) => {
-                    exec(fallbackCmd, (error) => error ? reject(error) : resolve());
-                });
-                if (fs.existsSync(tempOutput2)) {
-                    webpBuffer = fs.readFileSync(tempOutput2);
-                    try { fs.unlinkSync(tempOutput2); } catch {}
-                }
-            } catch {}
-        }
-
-        // Add metadata using webpmux
-        const img = new webp.Image();
-        await img.load(webpBuffer);
-
-        // Create metadata
-        const json = {
-            'sticker-pack-id': crypto.randomBytes(32).toString('hex'),
-            'sticker-pack-name': settings.packname,
-            'emojis': ['🤖']
-        };
-
-        // Create exif buffer
-        const exifAttr = Buffer.from([0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00]);
-        const jsonBuffer = Buffer.from(JSON.stringify(json), 'utf8');
-        const exif = Buffer.concat([exifAttr, jsonBuffer]);
-        exif.writeUIntLE(jsonBuffer.length, 14, 4);
-
-        // Set the exif data
-        img.exif = exif;
-
-        // Get the final buffer with metadata
-        let finalBuffer = await img.save(null);
-
-        // Final safety: if still too large, make a tiny 320/256px pass
-        if (isAnimated && finalBuffer.length > 900 * 1024) {
-            try {
-                const tempOutput3 = path.join(tmpDir, `sticker_small_${crypto.randomUUID()}.webp`);
-                const smallCmd = `ffmpeg -y -i "${tempInput}" -t 2 -vf "scale=320:320:force_original_aspect_ratio=decrease,fps=8,pad=320:320:(ow-iw)/2:(oh-ih)/2:color=#00000000" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 30 -compression_level 6 -b:v 80k -max_muxing_queue_size 1024 "${tempOutput3}"`;
-                await new Promise((resolve, reject) => {
-                    exec(smallCmd, (error) => error ? reject(error) : resolve());
-                });
-                if (fs.existsSync(tempOutput3)) {
-                    const smallWebp = fs.readFileSync(tempOutput3);
-                    const img2 = new webp.Image();
-                    await img2.load(smallWebp);
-                    const json2 = {
-                        'sticker-pack-id': crypto.randomBytes(32).toString('hex'),
-                        'sticker-pack-name': settings.packname,
-                        'emojis': ['🤖']
-                    };
-                    const exifAttr2 = Buffer.from([0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00]);
-                    const jsonBuffer2 = Buffer.from(JSON.stringify(json2), 'utf8');
-                    const exif2 = Buffer.concat([exifAttr2, jsonBuffer2]);
-                    exif2.writeUIntLE(jsonBuffer2.length, 14, 4);
-                    img2.exif = exif2;
-                    finalBuffer = await img2.save(null);
-                    try { fs.unlinkSync(tempOutput3); } catch {}
-                }
-            } catch {}
-        }
-
-        // Send the sticker
-        await sock.sendMessage(chatId, { 
-            sticker: finalBuffer
-        },{ quoted: messageToQuote });
-
-        // Cleanup temp files
-        try {
-            fs.unlinkSync(tempInput);
-            fs.unlinkSync(tempOutput);
-        } catch (err) {
-            console.error('Error cleaning up temp files:', err);
-        }
-
+        return await sock.sendMessage(chatId, { sticker, sound }, { quoted });
     } catch (error) {
-        console.error('Error in sticker command:', error);
-        await sock.sendMessage(chatId, { 
-            text: 'Failed to create sticker! Try again later.'
-        });
+        if (error?.output?.statusCode !== 400) throw error; // 400 : le son est refusé, pas le sticker
+        console.error('Son du sticker refusé :', error.message);
+        const sent = await sock.sendMessage(chatId, { sticker }, { quoted });
+        await sock.sendMessage(chatId, { text: 'ℹ️ Sticker envoyé sans son : WhatsApp n\'accepte pas le son ici.' }, { quoted });
+        return sent;
     }
 }
 
-module.exports = stickerCommand;
+// Le message cité et ce qu'il faut pour le télécharger
+function quotedIn(message) {
+    const { content } = unwrap(message.message);
+    const contextInfo = Object.values(content || {}).find((part) => part?.contextInfo?.quotedMessage)?.contextInfo;
+    return contextInfo && { message: contextInfo.quotedMessage, id: contextInfo.stanzaId, participant: contextInfo.participant };
+}
 
-module.exports.commands = [
-    { name: 'sticker', aliases: ['s'], noArgs: true, run: (c) => stickerCommand(c.sock, c.chatId, c.message) }
-];
+/**
+ * options : ce qui suit la commande (« sans son », « avec son »). answer : le média envoyé après une question du bot.
+ */
+async function stickerCommand(sock, chatId, message, { crop = false, options = '', answer = null } = {}) {
+    const say = (text) => sock.sendMessage(chatId, { text }, { quoted: message });
+    const command = crop ? '.crop' : '.sticker';
+    const quoted = quotedIn(message);
+    const pictures = crop ? [...PICTURES, 'sticker'] : PICTURES;
+
+    // l'image : dans ce message, dans le message cité, ou dans la réponse à ma question. Pareil pour l'audio.
+    const places = [
+        { message: message.message, id: message.key.id, participant: message.key.participant }, quoted,
+        answer && { message: answer.message, id: answer.key.id, participant: answer.key.participant }
+    ].filter(Boolean);
+    const find = (types) => places.map((place) => ({ ...place, found: mediaIn(place.message, types) })).find((place) => place.found);
+    const picture = find(pictures);
+    const audio = find(['audio']);
+    const mute = MUTE.test(options);
+    const wantsSound = LOUD.test(options);
+
+    if (!picture && !audio) return say(`Réponds à une photo ou à une vidéo avec ${command}, ou écris ${command} en légende.`);
+    const moving = picture && (picture.found.type === 'video' || /video|gif/.test(picture.found.media.mimetype || ''));
+    if (!picture || (wantsSound && !audio && !moving && picture.found.type !== 'sticker')) {
+        repost.clearChoice();
+        pending.set(chatOf(sock, message), { kind: 'sticker', message: pack(message), wants: picture ? ['audio'] : pictures, crop, options });
+        return say(picture ? '🎵 Envoie maintenant l\'audio ou le vocal à mettre sur ce sticker (5 minutes).' : '🖼️ Envoie maintenant la photo ou la vidéo du sticker (5 minutes).');
+    }
+
+    try {
+        const media = await download(sock, chatId, picture.found, picture);
+        let sound = null;
+        if (!mute) {
+            if (audio) sound = await soundFor(await download(sock, chatId, audio.found, audio));
+            else if (moving) sound = await soundFor(media);
+            else if (picture.found.type === 'sticker') sound = (await antidelete.stickerSound(picture.id)).sound;
+            if (audio && !sound) return say('❌ Cet audio ne contient aucun son.');
+            if (wantsSound && !sound) return say(`❌ ${moving ? 'Cette vidéo' : 'Ce sticker'} n'a pas de son.`);
+        }
+        const sticker = await toSticker(media, { animated: !!moving, crop, emoji: crop ? '✂️' : '🤖' });
+        await sendSticker(sock, chatId, message, sticker, sound);
+        return true;
+    } catch (error) {
+        console.error(`Erreur ${command} :`, error);
+        return say(`❌ ${error instanceof StickerError ? error.message : 'Je n\'ai pas pu faire ce sticker : le fichier n\'est plus disponible, ou il est abîmé.'}`);
+    }
+}
+
+// La photo ou l'audio attendu après ma question. Renvoie true si ce message en est un (commands/langage.js, takeAnswer).
+async function takeMedia(sock, message, waiting) {
+    if (!mediaIn(message.message, waiting.wants)) return false;
+    pending.delete(chatOf(sock, message));
+    await stickerCommand(sock, message.key.remoteJid, unpack(waiting.message), { crop: waiting.crop, options: waiting.options, answer: message });
+    return true;
+}
+
+// « .sticker » seul, ou suivi de « avec son » / « sans son » ; autre chose n'est pas une commande
+const run = (crop) => (c) => {
+    if (c.args && !MUTE.test(` ${c.args}`) && !LOUD.test(` ${c.args}`)) return;
+    return stickerCommand(c.sock, c.chatId, c.message, { crop, options: c.args });
+};
+
+module.exports = stickerCommand;
+Object.assign(module.exports, { run, takeMedia, sendSticker, download, quotedIn, mediaIn, MUTE });
+
+module.exports.commands = [{ name: 'sticker', aliases: ['s'], run: run(false) }];
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
     {
-        "section": "stickers",
-        "names": [
-            "sticker"
-        ],
-        "phrases": ["fais un sticker", "transforme cette vidéo en sticker"],
-        "text": "Transforme une photo ou une vidéo en sticker.",
-        "example": ".sticker",
-        "tip": "Réponds à l’image, ou envoie-la avec .sticker en légende."
+        section: 'stickers', names: ['sticker'],
+        phrases: ['fais un sticker', 'transforme cette vidéo en sticker', 'fais un sticker avec ce son', 'fais un sticker sans son'],
+        text: 'Transforme une photo ou une vidéo en sticker. Une vidéo garde son son.',
+        example: '.sticker',
+        options: ['.sticker sans son : enlève le son', '.sticker avec son : ajoute un audio à une photo'],
+        tip: 'Réponds à la photo ou à la vidéo, ou écris la phrase en légende. Pour une photo avec un audio : réponds à l’audio, puis envoie la photo. Le son est coupé à 30 secondes ; l’image animée, elle, dure 6 secondes au plus et recommence.'
     }
 ];

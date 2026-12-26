@@ -4,8 +4,9 @@
 const account = require('../lib/account');
 const jsonFile = require('../lib/jsonFile');
 const fs = require('fs');
-const { extractMessageContent, proto } = require('@whiskeysockets/baileys');
+const { extractMessageContent, downloadContentFromMessage, proto } = require('@whiskeysockets/baileys');
 const store = require('../lib/messageStore');
+const lightweightStore = require('../lib/lightweight_store');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap, shapeOf } = require('../lib/messageContent');
 const {
@@ -189,6 +190,35 @@ async function ensureMedia(kind, name, entry) {
         } catch (error) {
             console.error('Nouveau téléchargement du média échoué :', error.message);
         }
+    }
+}
+
+// Le son d'un sticker, d'après l'identifiant de son message : WhatsApp cite un sticker sans son son.
+// { known : message retrouvé, sound : Buffer, lost : il avait un son, mais le fichier a disparu }
+async function stickerSound(id) {
+    if (!id) return { known: false };
+    const name = nameOf(id);
+    for (const kind of ['messages', 'deleted', 'statuses']) {
+        const entry = readEntry(kind, name);
+        if (!entry) continue;
+        if (!entry.extra?.sound) return { known: true };
+        await ensureMedia(kind, name, entry);
+        return store.hasFile(kind, name, 'audio') ? { known: true, sound: fs.readFileSync(fileOf(kind, name, 'audio')) } : { known: true, lost: true };
+    }
+    // envoyé par moi ou par le bot : les derniers messages de chaque discussion
+    const mine = Object.values(lightweightStore.current().messages).flat().find((message) => message.key?.id === id);
+    if (!mine) return { known: false };
+    const audio = unwrap(mine.message).content?.stickerMessage?.audioMessage;
+    if (!audio) return { known: true };
+    try {
+        const { mediaKey } = audio; // relu du disque, ce n'est plus un Buffer
+        const key = typeof mediaKey === 'string' ? Buffer.from(mediaKey, 'base64') : Buffer.from(mediaKey?.data || Object.values(mediaKey));
+        const chunks = [];
+        for await (const chunk of await downloadContentFromMessage({ ...audio, mediaKey: key }, 'audio')) chunks.push(chunk);
+        return { known: true, sound: Buffer.concat(chunks) };
+    } catch (error) {
+        console.error('Son du sticker non récupéré :', error.message);
+        return { known: true, lost: true };
     }
 }
 
@@ -683,6 +713,7 @@ module.exports = {
     describeContent, header, LABELS, GROUP_STATUS, keptMessage, sendEntry,
     isOtherVersion: (link) => [...BETTER_VERSIONS, ...OTHER_VERSIONS].includes(link?.type),
     albumOf: (link) => (link?.type === LINK.MEDIA_ALBUM ? link.parentId : null),
+    stickerSound, // pour .take et .crop
     // pour commands/langage.js
     sendStatus,
     setGeneral,

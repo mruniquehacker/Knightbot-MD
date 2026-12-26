@@ -13,6 +13,7 @@ const song = require('./song');
 const video = require('./video');
 const tiktok = require('./tiktok');
 const instagram = require('./instagram');
+const sticker = require('./sticker');
 const facebook = require('./facebook');
 const helpCommand = require('./help');
 const archive = require('../lib/archive');
@@ -441,8 +442,10 @@ async function proceed(ctx, intent, sentence) {
 // La réponse à une question, si ce message en est une. Sinon il reste un message ordinaire.
 async function takeAnswer(sock, message, text) {
     const chat = chatOf(sock, message);
-    const waiting = text && pending.get(chat);
+    const waiting = pending.get(chat);
     if (!waiting) return false;
+    if (waiting.kind === 'sticker' && await sticker.takeMedia(sock, message, waiting)) return true; // la photo ou l'audio attendu
+    if (!text) return false;
     const ctx = { sock, message: unpack(waiting.message), intent: waiting.intent };
 
     if (/^(non|annule[rz]?|stop|rien|laisse( tomber)?)$/i.test(text)) {
@@ -492,6 +495,7 @@ async function takeAnswer(sock, message, text) {
     }
 
     const { intent, sentence } = waiting;
+    if (!intent) return false;
     let next = null;
     if (intent.missing === 'target' && wordsIn(text) <= 8) {
         next = complete(intent, text);
