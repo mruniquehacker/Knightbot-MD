@@ -1,0 +1,387 @@
+// ".bot <phrase>" : lib/langage.js comprend la phrase, puis les fonctions des commandes existantes
+// font le travail. Réservé au numéro relié (message envoyé par moi), comme .repost, .sup et .vv.
+// Les questions se posent dans la discussion où la phrase a été écrite ; les résultats des réglages
+// et de la republication arrivent, comme d'habitude, dans la discussion avec moi-même.
+const account = require('../lib/account');
+const { parse, complete, describe } = require('../lib/langage');
+const viewonce = require('./viewonce');
+const antidelete = require('./antidelete');
+const repost = require('./repost');
+const song = require('./song');
+const video = require('./video');
+const tiktok = require('./tiktok');
+const instagram = require('./instagram');
+const facebook = require('./facebook');
+const helpCommand = require('./help');
+const nameSearch = require('../lib/nameSearch');
+const { unwrap } = require('../lib/messageContent');
+
+const WAIT_MS = 5 * 60 * 1000;
+const MAX_SENT = 30; // statuts envoyés d'un coup, au plus
+const BOT = /^\.\s*bot(?![\p{L}\p{N}_-])/iu;
+
+// Par compte : discussion -> question ou liste en attente
+const memory = account.local(() => ({ pending: new Map() }));
+
+const NOT_UNDERSTOOD = 'Je n\'ai pas compris. Par exemple :\n' +
+    '.bot republie le dernier statut de Godwin\n' +
+    '.bot enregistre les statuts de tout le monde';
+
+const textOf = (message) => (message.message?.conversation || message.message?.extendedTextMessage?.text || '').trim();
+const contextOf = (message) => message.message?.extendedTextMessage?.contextInfo;
+const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
+
+const bare = (jid) => {
+    const [user, server] = String(jid || '').split('@');
+    return user && server ? `${user.split(':')[0]}@${server}` : null;
+};
+function inSelfChat(sock, message) {
+    const own = [viewonce.getOwnerJid(sock), bare(sock.user?.lid)];
+    return [message.key.remoteJid, message.key.remoteJidAlt].map(bare).some((jid) => jid && own.includes(jid));
+}
+// la discussion avec moi-même a deux adresses (numéro et @lid)
+const chatOf = (sock, message) => (inSelfChat(sock, message) ? 'moi' : message.key.remoteJid);
+
+const say = (ctx, text) => ctx.sock.sendMessage(ctx.message.key.remoteJid, { text });
+// Résultat d'un réglage : dans ma discussion avec moi-même, rien chez les autres
+const tell = (ctx, text) => ctx.sock.sendMessage(viewonce.getOwnerJid(ctx.sock), { text });
+
+// « 👤 Godwin (+228...) » -> « Godwin »
+const nameOfTarget = (target) => target.label.replace(/^\S+\s+/u, '').replace(/\s*\((\+\d+|numéro masqué|\d+ membres)\)$/, '');
+// Hors de ma discussion, une liste ne montre pas les numéros en entier
+const discreet = (ctx, label) => (inSelfChat(ctx.sock, ctx.message) ? label
+    : label.replace(/\+(\d+)/, (_, digits) => `…${digits.slice(-4)}`));
+
+// ---------------------------------------------------------------------------
+// Qui est visé ?
+// ---------------------------------------------------------------------------
+
+// Cherche chaque nom l'un après l'autre : le nom entier d'abord, puis ses parties.
+// Plusieurs contacts possibles : liste numérotée, et la suite reprend après la réponse.
+async function findTargets(ctx, queries, options, done, found = []) {
+    if (!queries.length) return done(found);
+    const [query, ...rest] = queries;
+    const next = (target) => findTargets({ ...ctx }, rest, options, done, [...found, { ...target, role: query.role }]);
+
+    const result = await viewonce.resolveTarget(ctx.sock, ctx.message, query.name, 'on',
+        { command: '.bot', peopleOnly: options.peopleOnly });
+
+    if (result.choices) {
+        // « du groupe X » ou « du contact X » départage
+        const wanted = { group: 'chat', contact: 'contact' }[query.kind];
+        const narrowed = result.choices.filter((choice) => choice.scope === wanted);
+        const choices = narrowed.length ? narrowed : result.choices;
+        if (choices.length === 1) return next(choices[0]);
+        repost.clearChoice(); // le prochain « 1 » répond à cette liste-ci
+        memory().pending.set(chatOf(ctx.sock, ctx.message), {
+            kind: 'choice', message: ctx.message, at: Date.now(), choices,
+            then: (sock, picked) => { ctx.sock = sock; return next(picked); }
+        });
+        const lines = choices.map((c, i) => `${i + 1}. ${discreet(ctx, c.label)}${c.detail || ''}`);
+        const more = !narrowed.length && result.total > choices.length ? `\n… et ${result.total - choices.length} autres : précise le nom.` : '';
+        return say(ctx, `Plusieurs résultats pour « ${query.name} » :\n${lines.join('\n')}${more}\n\nRéponds juste avec le numéro (5 minutes).`);
+    }
+    if (result.error) {
+        if (query.parts?.length > 1) {
+            const parts = query.parts.map((name) => ({ name, role: query.role, kind: query.kind }));
+            return findTargets(ctx, [...parts, ...rest], options, done, found);
+        }
+        return say(ctx, result.error); // une seule personne introuvable : rien n'est fait
+    }
+    return next(result);
+}
+
+const queryOf = (target) => {
+    if (target?.type === 'here') return [{ name: 'ici' }];
+    if (target?.type === 'name') return [{ name: target.name, parts: target.names, kind: target.kind }];
+    return [];
+};
+
+// ---------------------------------------------------------------------------
+// Les actions
+// ---------------------------------------------------------------------------
+
+function play(ctx, query) {
+    return song(ctx.sock, ctx.message.key.remoteJid, ctx.message, query)
+        .then((sent) => sent === true && say(ctx, `✅ Voilà « ${query} ».`));
+}
+
+async function download(ctx, url) {
+    const { sock, message } = ctx;
+    const chatId = message.key.remoteJid;
+    let host = '';
+    try {
+        host = new URL(url).hostname.toLowerCase();
+    } catch (_) { /* lien mal écrit : traité comme un site inconnu */ }
+    const from = (...domains) => domains.some((domain) => host === domain || host.endsWith(`.${domain}`));
+
+    let sent;
+    if (from('tiktok.com')) sent = await tiktok(sock, chatId, message);
+    else if (from('instagram.com', 'instagr.am')) sent = await instagram(sock, chatId, message);
+    else if (from('facebook.com', 'fb.watch')) sent = await facebook(sock, chatId, message, url);
+    else if (from('youtube.com', 'youtu.be')) sent = await video(sock, chatId, message, url);
+    else return say(ctx, 'Je sais télécharger les liens TikTok, Instagram, Facebook et YouTube.');
+    if (sent === true) await say(ctx, '✅ Téléchargement envoyé.');
+}
+
+function republish(ctx, intent) {
+    if (intent.mode === 'reply') return repost.respond(ctx.sock, () => repost.repostQuoted(ctx.sock, ctx.message));
+    const { type, count, index } = intent.selection;
+    const selector = type === 'index' ? { kind: 'index', n: index } : { kind: type, n: count };
+    return findTargets(ctx, queryOf(intent.target), { peopleOnly: true }, (targets) =>
+        repost.respond(ctx.sock, async () => {
+            const replies = [];
+            for (const target of targets) replies.push(await repost.repostFrom(ctx.sock, target, selector));
+            return replies.join('\n');
+        }));
+}
+
+function cancelRepost(ctx, intent) {
+    const { type, count } = intent.selection;
+    // l'historique ne garde que le nom de l'auteur
+    const names = intent.target ? [intent.target.name, ...intent.target.names] : [];
+    const match = (entry) => !names.length || names.some((name) => nameSearch.search(name, [{ name: entry.name || '' }]).length);
+    return repost.respond(ctx.sock, () => repost.cancel(ctx.sock, { count: type === 'all' ? 100 : count, match }));
+}
+
+// Statuts enregistrés d'une personne (ou de tout le monde), du plus ancien au plus récent
+async function statusesOf(sock, ids) {
+    const wanted = ids && new Set(ids);
+    const found = [];
+    for (const status of antidelete.statusStore.all()) {
+        if (status.entry.revoked || status.entry.type === 'album') continue;
+        if (!wanted || (await viewonce.identitiesOf(sock, status.entry.senderIds)).some((id) => wanted.has(id))) found.push(status);
+    }
+    return found.sort((a, b) => a.entry.time - b.entry.time || a.entry.received - b.entry.received);
+}
+
+// Renvoie combien sont partis ; s'arrête au premier échec
+async function sendStatuses(sock, list) {
+    let sent = 0;
+    for (const { name, entry } of list.slice(-MAX_SENT)) {
+        try {
+            await antidelete.sendStatus(sock, name, entry);
+            sent++;
+        } catch (error) {
+            console.error('Envoi d\'un statut enregistré échoué :', error.message);
+            break;
+        }
+    }
+    return { sent, asked: Math.min(list.length, MAX_SENT), left: Math.max(0, list.length - MAX_SENT) };
+}
+
+const sentLine = ({ sent, asked, left }, who) => {
+    const of = who ? ` de ${who}` : '';
+    if (sent < asked) return `❌ ${sent} statut(s)${of} envoyé(s) sur ${asked}, puis l'envoi a échoué.`;
+    const rest = left ? ` Les ${left} plus anciens ne sont pas envoyés : demande par contact.` : '';
+    return `✅ ${sent === 1 ? `Statut${of} envoyé` : `${sent} statuts${of} envoyés`} dans ta discussion.${rest}`;
+};
+
+// « envoie-moi le dernier statut de X » : ce qui est déjà enregistré, une seule fois
+function fetchStatuses(ctx, intent) {
+    const { type, count, index } = intent.selection;
+    const pick = (list) => repost.select(list, type === 'index' ? { kind: 'index', n: index } : { kind: type, n: count });
+    const run = async (targets) => {
+        const lines = [];
+        for (const target of targets) {
+            const list = pick(await statusesOf(ctx.sock, target.ids));
+            const who = target.ids ? nameOfTarget(target) : '';
+            if (!list.length) lines.push(`❌ Aucun statut actif enregistré${who ? ` pour ${who}` : ''}.`);
+            else lines.push(sentLine(await sendStatuses(ctx.sock, list), who));
+        }
+        return tell(ctx, lines.join('\n'));
+    };
+    if (intent.target.type === 'all') return run([{}]);
+    return findTargets(ctx, queryOf(intent.target), { peopleOnly: true }, run);
+}
+
+// « ce statut » : celui auquel la phrase répond
+async function fetchQuoted(ctx) {
+    const id = contextOf(ctx.message)?.stanzaId;
+    const status = id && antidelete.statusStore.all()
+        .find((s) => s.name === antidelete.statusStore.nameOf(id) || s.entry.copies?.includes(id));
+    if (!status || status.entry.revoked) {
+        return say(ctx, '❌ Je n\'ai pas ce statut : plus de 24 h, supprimé par son auteur, ou non enregistré par le bot.');
+    }
+    return tell(ctx, sentLine(await sendStatuses(ctx.sock, [status]), ''));
+}
+
+const SETTINGS = {
+    status_save: { name: 'statutsave', peopleOnly: true },
+    status_deleted: { name: 'statutsup', peopleOnly: true },
+    message_deleted: { name: 'sup', peopleOnly: false },
+    view_once: { name: 'vv', peopleOnly: false }
+};
+
+// Réglage permanent : on / off, pour tous, une discussion ou des contacts, avec des exceptions
+function setting(ctx, intent) {
+    const { name, peopleOnly } = SETTINGS[intent.action];
+    const rules = name === 'vv' ? viewonce : antidelete;
+    const general = (on) => (name === 'vv' ? viewonce.setGeneral(on) : antidelete.setGeneral(name, on));
+    const rule = (target, on) => (name === 'vv' ? viewonce.applyRule(target, on ? 'on' : 'off')
+        : antidelete.applyRule(name, target, on ? 'on' : 'off'));
+    const queries = [...queryOf(intent.target), ...(intent.except || []).map((n) => ({ name: n, role: 'except' }))];
+
+    // toutes les personnes sont trouvées avant de changer quoi que ce soit
+    return findTargets(ctx, queries, { peopleOnly }, async (found) => {
+        const targets = found.filter((t) => t.role !== 'except');
+        const excepted = found.filter((t) => t.role === 'except');
+        const lines = [];
+        if (intent.target.type === 'all') lines.push(general(intent.on));
+        else for (const target of targets) lines.push(rule(target, intent.on));
+        for (const target of excepted) rule(target, !intent.on);
+
+        if (excepted.length) {
+            const names = excepted.map(nameOfTarget);
+            const older = rules.ruleCount(name) > excepted.length + targets.length ? ' Tes anciennes exceptions restent valables.' : '';
+            lines.splice(0, lines.length, `✅ ${describe({ ...intent, except: names })}${older}`);
+        }
+        // « enregistre tous les statuts de X » : aussi ceux déjà reçus
+        if (intent.includeCurrent) {
+            const ids = intent.target.type === 'all' ? null : targets.flatMap((t) => t.ids);
+            const skipped = new Set(excepted.flatMap((t) => t.ids));
+            const waiting = [];
+            for (const status of await statusesOf(ctx.sock, ids)) {
+                if (status.entry.saved) continue;
+                const sender = await viewonce.identitiesOf(ctx.sock, status.entry.senderIds);
+                if (!sender.some((id) => skipped.has(id))) waiting.push(status);
+            }
+            if (waiting.length) lines.push(sentLine(await sendStatuses(ctx.sock, waiting), ''));
+        }
+        return tell(ctx, lines.join('\n'));
+    });
+}
+
+// Ce que les commandes existantes ne savent pas faire : on le dit, et on n'exécute rien
+function unsupported(intent) {
+    const once = intent.mode === 'once' || intent.mode === 'reply';
+    if (once && (intent.action === 'message_deleted' || intent.action === 'status_deleted')) {
+        return 'Un contenu supprimé t\'arrive au moment de la suppression ; je ne peux pas le renvoyer ensuite.';
+    }
+    if (intent.action === 'view_once' && intent.mode === 'once') {
+        return 'Je ne garde pas les anciennes vues uniques : réponds à celle que tu veux avec « .bot récupère cette vue unique ».';
+    }
+    if (intent.action === 'repost_cancel' && !['last', 'all'].includes(intent.selection?.type)) {
+        return 'Je sais supprimer les derniers reposts (« les 2 derniers ») ou tous.';
+    }
+    return null;
+}
+
+async function execute(ctx, intent) {
+    switch (intent.action) {
+        case 'play': return play(ctx, intent.query);
+        case 'download': return download(ctx, intent.url);
+        case 'repost': return republish(ctx, intent);
+        case 'repost_cancel': return cancelRepost(ctx, intent);
+        case 'view_once':
+            if (intent.mode === 'reply') {
+                const sent = await viewonce(ctx.sock, ctx.message.key.remoteJid, ctx.message, '.vv');
+                return sent === true && say(ctx, '✅ Voilà la vue unique.');
+            }
+            return setting(ctx, intent);
+        case 'status_save':
+            if (intent.mode === 'reply') return fetchQuoted(ctx);
+            if (intent.mode === 'once') return fetchStatuses(ctx, intent);
+            return setting(ctx, intent);
+        case 'status_deleted':
+        case 'message_deleted': return setting(ctx, intent);
+        case 'menu': return helpCommand({ sock: ctx.sock, chatId: ctx.message.key.remoteJid, message: ctx.message, isOwner: true, args: '' });
+        default: return say(ctx, NOT_UNDERSTOOD);
+    }
+}
+
+// Exécute, ou pose la question qui manque et attend la réponse
+async function proceed(ctx, intent, sentence) {
+    const refused = unsupported(intent);
+    if (refused) return say(ctx, refused);
+    if (!intent.missing) return execute(ctx, intent);
+    // « reply » et « single » : il faut retaper la demande, aucune réponse n'est attendue
+    if (!['reply', 'single'].includes(intent.missing)) {
+        memory().pending.set(chatOf(ctx.sock, ctx.message), { kind: 'question', message: ctx.message, at: Date.now(), intent, sentence });
+    }
+    return say(ctx, describe(intent));
+}
+
+// La réponse à une question, si ce message en est une. Sinon il reste un message ordinaire.
+async function takeAnswer(sock, message, text) {
+    const { pending } = memory();
+    const chat = chatOf(sock, message);
+    const waiting = pending.get(chat);
+    if (!waiting || !text) return false;
+    if (Date.now() - waiting.at >= WAIT_MS) {
+        pending.delete(chat);
+        return false;
+    }
+    const ctx = { sock, message: waiting.message };
+
+    if (/^(non|annule[rz]?|stop|rien|laisse( tomber)?)$/i.test(text)) {
+        pending.delete(chat);
+        await say(ctx, 'D\'accord, je ne fais rien.');
+        return true;
+    }
+
+    if (waiting.kind === 'choice') {
+        if (!/^\d{1,2}$/.test(text)) return false;
+        const picked = waiting.choices[Number(text) - 1];
+        if (!picked) await say(ctx, '❌ Ce numéro n\'est pas dans la liste.');
+        else {
+            pending.delete(chat); // un second « 1 » ne fait pas la chose deux fois
+            await waiting.then(sock, picked);
+        }
+        return true;
+    }
+
+    const { intent, sentence } = waiting;
+    let next = null;
+    if (intent.missing === 'target' && wordsIn(text) <= 8) {
+        next = complete(intent, text);
+        if (next === intent) return false;
+        if (next.target.type === 'all') {
+            await say(ctx, 'Donne le nom d\'un contact : je ne republie pas ceux de tout le monde d\'un coup.');
+            return true;
+        }
+    } else if (intent.missing === 'count' && wordsIn(text) <= 3 && /^(les\s+)?(\d{1,3}|tous|toutes|tout|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)(\s+derniers?)?$/i.test(text)) {
+        next = complete(intent, text);
+        if (next.missing === 'count') return false;
+    } else if (intent.missing === 'action' && wordsIn(text) <= 4) {
+        next = parse(`.bot ${text} ${sentence.replace(BOT, '')}`);
+        if (next.action === 'unknown' || next.missing === 'action') return false;
+    } else if (intent.missing === 'query' && wordsIn(text) <= 15) {
+        next = { action: 'play', query: text };
+    }
+    if (!next) return false;
+
+    pending.delete(chat);
+    await proceed(ctx, next, sentence);
+    return true;
+}
+
+// Renvoie true si le message était pour ".bot". Ne lève jamais d'erreur.
+async function handleSentence(sock, message) {
+    if (!message.key.fromMe) return false;
+    const text = textOf(message);
+    try {
+        if (!BOT.test(text)) {
+            if (text.startsWith('.')) { // une autre commande annule la question en cours
+                memory().pending.delete(chatOf(sock, message));
+                return false;
+            }
+            return await takeAnswer(sock, message, text);
+        }
+        memory().pending.delete(chatOf(sock, message));
+        const isReply = !!unwrap(contextOf(message)?.quotedMessage).content;
+        const intent = parse(text, { isReply });
+        if (intent.action === 'menu' && !text.replace(BOT, '').trim()) return false; // ".bot" seul : le menu habituel
+        await proceed({ sock, message }, intent, text);
+    } catch (error) {
+        console.error('Phrase ".bot" échouée :', error);
+        await sock.sendMessage(message.key.remoteJid, { text: '❌ Ça n\'a pas marché. Regarde le terminal du bot.' })
+            .catch((failure) => console.error('Réponse ".bot" non envoyée :', failure.message));
+    }
+    return true;
+}
+
+module.exports = { handleSentence };
+module.exports.intercept = handleSentence;
+// doit voir passer les autres commandes, pour abandonner sa question en cours
+module.exports.interceptFirst = true;

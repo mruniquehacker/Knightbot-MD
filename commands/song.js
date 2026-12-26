@@ -15,8 +15,8 @@ function sanitizeFileName(name) {
     return String(name || 'audio').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 60) || 'audio';
 }
 
-// `overrideQuery` sert à la reconnaissance en langage naturel ("joue-moi ...") dans main.js,
-// où le texte entier du message n'est pas une commande ".play <titre>" à découper.
+// `overrideQuery` sert aux phrases ".bot ..." (commands/langage.js), où le texte entier du
+// message n'est pas une commande ".play <titre>" à découper. Renvoie true si l'audio est parti.
 async function songCommand(sock, chatId, message, overrideQuery) {
     const query = (overrideQuery || commandArgs(message)).trim();
     if (!query) {
@@ -66,6 +66,7 @@ async function songCommand(sock, chatId, message, overrideQuery) {
             fileName: `${sanitizeFileName(info.title)}.mp3`,
             ptt: false
         }, { quoted: message });
+        return true;
     } catch (error) {
         console.error('Envoi audio .play échoué :', error);
         await sock.sendMessage(chatId, { text: "❌ Le fichier n'a pas pu être envoyé." }, { quoted: message });
@@ -80,18 +81,6 @@ module.exports.commands = [
     { name: 'play', aliases: ['mp3', 'ytmp3', 'song', 'music'], run: (c) => songCommand(c.sock, c.chatId, c.message) }
 ];
 
-// ".bot joue-moi <titre>" / ".bot joue-nous <titre>". Le préfixe ".bot" est obligatoire pour
-// qu'une phrase ordinaire ("on joue ça ce soir ?") ne soit pas prise pour une commande.
-module.exports.phrases = [{
-    match: /^\.bot\s+joue[\s-]?(?:moi|nous)\b[\s:,-]*(.+)/i,
-    run: async (c, found) => {
-        const query = found[1].trim();
-        if (!query) return false;
-        await songCommand(c.sock, c.chatId, c.message, query);
-        return true;
-    }
-}];
-
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
     {
@@ -104,6 +93,6 @@ module.exports.help = [
         "options": [
             "Un titre ou un lien YouTube."
         ],
-        "tip": "En phrase : « .bot joue-moi Cœur de pirate »."
+        "tip": "En phrase : « .bot joue Cœur de pirate »."
     }
 ];

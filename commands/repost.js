@@ -216,15 +216,9 @@ function splitArgs(args) {
     return selector ? { target: args.slice(0, match.index).trim(), selector } : { target: args, selector: null };
 }
 
-const PHRASE = /^\.\s*bot\s+reposte(?:[\s-]*moi)?\s+(.+?)\s+(?:de\s+|d\s*['’]\s*)(.+?)[\s.!]*$/i;
 const COMMAND = /^\.\s*repost(?:\s+([\s\S]*))?$/i;
 
 function parseCommand(text) {
-    const phrase = text.match(PHRASE);
-    if (phrase) {
-        const words = phrase[1].split(/\s+/).filter((w) => !/^(le|la|les|statuts?|actuels?)$/i.test(w)).join(' ');
-        return { target: phrase[2].trim(), selector: parseSelector(words), invalid: !parseSelector(words) };
-    }
     const command = text.match(COMMAND);
     return command ? { args: (command[1] || '').trim() } : null;
 }
@@ -242,6 +236,8 @@ async function statusesOf(sock, ids) {
 function select(list, { kind, n }) {
     if (kind === 'all') return list;
     if (kind === 'last') return list.slice(-n);
+    if (kind === 'first') return list.slice(0, n);
+    if (kind === 'before_last') return list.slice(-2, -1);
     return list[n - 1] ? [list[n - 1]] : [];
 }
 
@@ -368,26 +364,35 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
     return job;
 }
 
-function cancel(sock) {
+// Supprime les derniers reposts (un par défaut), éventuellement d'un seul auteur
+function cancel(sock, { count = 1, match = () => true } = {}) {
     const state = memory();
     const job = state.queue.then(async () => { // après la publication en cours, s'il y en a une
-        const history = loadHistory();
-        const last = history.pop();
-        if (!last) return '❌ Aucun statut republié à supprimer (moins de 24 h).';
-        const left = [];
-        let reason = '';
-        for (const key of last.keys) {
-            try {
-                await revokeStatus(sock, key, last.jids);
-            } catch (error) {
-                console.error('Suppression .repost échouée :', error.message);
-                reason = error.message;
-                left.push(key);
+        const chosen = loadHistory().filter(match).slice(-count).reverse();
+        if (!chosen.length) return '❌ Aucun statut republié à supprimer (moins de 24 h).';
+        let done = 0;
+        for (const entry of chosen) {
+            const left = [];
+            let reason = '';
+            for (const key of entry.keys) {
+                try {
+                    await revokeStatus(sock, key, entry.jids);
+                } catch (error) {
+                    console.error('Suppression .repost échouée :', error.message);
+                    reason = error.message;
+                    left.push(key);
+                }
             }
+            saveHistory(loadHistory().flatMap((e) => (e.at !== entry.at ? [e] : left.length ? [{ ...e, keys: left }] : [])));
+            if (left.length) {
+                return (done ? `🗑️ ${done} supprimé(s), puis ` : '') +
+                    `❌ Suppression non confirmée : ${reason}. Réessaie, ou supprime-le depuis ton téléphone.`;
+            }
+            done++;
         }
-        saveHistory(left.length ? [...history, { ...last, keys: left }] : history);
-        if (left.length) return `❌ Suppression non confirmée : ${reason}. Réessaie, ou supprime-le depuis ton téléphone.`;
-        return `🗑️ Statut${of(last.name === 'un contact' ? null : last.name)} supprimé`;
+        const [first] = chosen;
+        if (done === 1) return `🗑️ Statut${of(first.name === 'un contact' ? null : first.name)} supprimé`;
+        return `🗑️ ${done} statuts republiés supprimés`;
     });
     state.queue = job.catch(() => { });
     return job;
@@ -446,18 +451,14 @@ async function run(sock, message, command) {
         return HELP;
     }
 
-    let { target, selector } = command;
-    if (command.invalid) return HELP;
-    if (command.args !== undefined) {
-        if (/^(confidentialit[eé]|priv[eé]|privacy)$/i.test(command.args)) return describePrivacy(sock);
-        if (/^annuler?$/i.test(command.args)) return cancel(sock);
-        if (/^sync$/i.test(command.args)) return sync(sock);
-        const test = command.args.match(/^test\s+\+?(\d{8,15})(?:\s+([\s\S]+))?$/i);
-        if (test) return probe(sock, message, test[1], test[2]);
-        const size = command.args.match(/^taille\s+(\d{1,5})$/i);
-        if (size && Number(size[1])) return probe(sock, message, null, null, Number(size[1]));
-        ({ target, selector } = splitArgs(command.args));
-    }
+    if (/^(confidentialit[eé]|priv[eé]|privacy)$/i.test(command.args)) return describePrivacy(sock);
+    if (/^annuler?$/i.test(command.args)) return cancel(sock);
+    if (/^sync$/i.test(command.args)) return sync(sock);
+    const test = command.args.match(/^test\s+\+?(\d{8,15})(?:\s+([\s\S]+))?$/i);
+    if (test) return probe(sock, message, test[1], test[2]);
+    const size = command.args.match(/^taille\s+(\d{1,5})$/i);
+    if (size && Number(size[1])) return probe(sock, message, null, null, Number(size[1]));
+    let { target, selector } = splitArgs(command.args);
     if (!target) return HELP;
     selector ||= { kind: 'last', n: 1 };
 
@@ -515,6 +516,12 @@ async function handleRepostCommand(sock, message) {
     const task = command ? () => run(sock, message, command) : pickChoice(sock, message, text);
     if (!task) return false;
 
+    await respond(sock, task);
+    return true;
+}
+
+// Lance une tâche de republication et envoie son résultat, ou la raison du refus, dans le self-chat
+async function respond(sock, task) {
     let reply;
     try {
         reply = await task();
@@ -523,10 +530,19 @@ async function handleRepostCommand(sock, message) {
         reply = `❌ Rien publié : ${error instanceof Refusal ? error.message : 'erreur, regarde le terminal du bot.'}`;
     }
     await answer(sock, reply);
-    return true;
 }
 
-module.exports = { handleRepostCommand, _internal: { parseCommand, splitArgs } };
+module.exports = {
+    handleRepostCommand,
+    // pour commands/langage.js
+    respond,
+    repostFrom,
+    repostQuoted: (sock, message) => run(sock, message, { args: '' }),
+    cancel,
+    select,
+    clearChoice: () => { memory().choice = null; },
+    _internal: { parseCommand, splitArgs }
+};
 
 module.exports.intercept = handleRepostCommand;
 

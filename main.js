@@ -217,14 +217,6 @@ async function handleMessages(sock, messageUpdate) {
 
         const allowed = isPublic || ctx.isOwner;
 
-        // Demandes en langage naturel déclarées par les modules (".bot joue-moi ...")
-        if (allowed) {
-            for (const phrase of commands.phrases) {
-                const match = ctx.rawText.match(phrase.match);
-                if (match && await phrase.run(ctx, match)) return;
-            }
-        }
-
         if (!userMessage.startsWith('.')) {
             await handleAutotypingForMessage(sock, chatId, userMessage);
             if (isGroup) await watchGroupMessage(ctx, allowed);

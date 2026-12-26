@@ -15,8 +15,8 @@ function sanitizeFileName(name) {
     return String(name || 'video').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 60) || 'video';
 }
 
-async function videoCommand(sock, chatId, message) {
-    const query = commandArgs(message);
+async function videoCommand(sock, chatId, message, overrideQuery) {
+    const query = overrideQuery || commandArgs(message);
     if (!query) {
         await sock.sendMessage(chatId, { text: 'Écris un titre ou un lien YouTube. Exemple : .video Tiakola, Cœur de pirate' }, { quoted: message });
         return;
@@ -59,6 +59,7 @@ async function videoCommand(sock, chatId, message) {
             fileName: `${sanitizeFileName(info.title)}.mp4`,
             caption: `*${info.title}*`
         }, { quoted: message });
+        return true;
     } catch (error) {
         console.error('Envoi vidéo .video échoué :', error);
         await sock.sendMessage(chatId, { text: "❌ Le fichier n'a pas pu être envoyé." }, { quoted: message });

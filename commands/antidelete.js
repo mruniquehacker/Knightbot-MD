@@ -440,13 +440,16 @@ async function storeIncoming(sock, message, described, association, groupStatus)
     }
     writeEntry(kind, name, entry);
 
-    if (save && !entry.saved && entry.type !== 'album' && indexOf(kind).has(name)) {
-        const label = LABELS[entry.type] ? ` (${LABELS[entry.type]})` : '';
-        const head = await header(sock, `💾 *${statusName(entry)} sauvegardé*${label}`, entry);
-        await sendEntry(sock, kind, name, entry, head);
-        entry.saved = true;
-        writeEntry(kind, name, entry);
-    }
+    if (save && !entry.saved && entry.type !== 'album' && indexOf(kind).has(name)) await sendStatus(sock, name, entry);
+}
+
+// Envoie un statut enregistré dans le self-chat
+async function sendStatus(sock, name, entry) {
+    const label = LABELS[entry.type] ? ` (${LABELS[entry.type]})` : '';
+    const head = await header(sock, `💾 *${statusName(entry)} sauvegardé*${label}`, entry);
+    await sendEntry(sock, 'statuses', name, entry, head);
+    entry.saved = true;
+    writeEntry('statuses', name, entry);
 }
 
 const statusName = (entry) => (entry.groupStatus ? 'Statut de groupe' : 'Statut');
@@ -600,8 +603,11 @@ function setGeneral(name, on) {
 async function setTarget(sock, message, name, action, target) {
     const peopleOnly = name !== 'sup';
     const found = await resolveTarget(sock, message, target, action, { command: `.${name}`, peopleOnly });
-    if (found.error) return found.error;
-    const { scope, ids, label } = found;
+    return found.error || applyRule(name, found, action);
+}
+
+// Exception pour une cible déjà trouvée
+function applyRule(name, { scope, ids, label }, action) {
 
     const config = loadConfig();
     config[name].rules = config[name].rules.filter((rule) => !rule.ids.some((id) => ids.includes(id)));
@@ -634,16 +640,7 @@ async function runCommand(sock, message, name, args) {
     return `↩️ ${FEATURES[name].title} : retour au réglage de départ (${state(FEATURES[name].on)}), exceptions effacées.`;
 }
 
-// ".bot (n')enregistre (plus) les statuts de <contact | tout le monde>"
-const PHRASE = /^\.\s*bot\s+(n\s*['’]\s*)?enregistre(\s+plus)?\s+les\s+statuts?\s+(?:de\s+|d\s*['’]\s*)(.+?)[\s.!]*$/i;
-
 function parseCommand(text) {
-    const phrase = text.match(PHRASE);
-    if (phrase && !phrase[1] === !phrase[2]) {
-        const action = phrase[1] ? 'off' : 'on';
-        const everyone = /^tout\s+le\s+monde$/i.test(phrase[3]);
-        return { name: 'statutsave', args: everyone ? action : `${action} ${phrase[3]}` };
-    }
     const command = text.match(/^\.\s*(sup|statutsup|statutsave|antidelete)(?:\s+([\s\S]*))?$/i);
     if (!command) return null;
     const name = command[1].toLowerCase();
@@ -681,6 +678,11 @@ const statusStore = {
 
 module.exports = {
     statusStore,
+    // pour commands/langage.js
+    sendStatus,
+    setGeneral,
+    applyRule,
+    ruleCount: (name) => loadConfig()[name].rules.length,
     handleUpsert,
     handleSupCommand,
     // pour les tests

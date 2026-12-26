@@ -139,5 +139,5 @@ module.exports.commands = [
 ];
 module.exports.help = [
     { section: 'outils', part: 'Le bot', names: ['menu'], text: 'Ouvre ce menu.', example: '.menu musique', options: ['.menu : la liste des rubriques', '.menu texte : tout en texte', '.menu <rubrique> : l\'ouvrir directement'], tip: 'Seule la personne qui a ouvert le menu peut utiliser ses boutons.' },
-    { section: 'outils', part: 'Le bot', names: ['bot'], text: 'Ouvre aussi le menu.', example: '.bot' }
+    { section: 'outils', part: 'Le bot', names: ['bot'], text: 'Seul : ouvre le menu. Suivi d\'une phrase : fait ce que tu demandes.', example: '.bot republie le dernier statut de Godwin', options: ['.bot enregistre les statuts de tout le monde sauf Paul', '.bot désactive les vues uniques ici', '.bot joue Tiakola'], tip: 'Les phrases sont réservées au numéro relié au bot.' }
 ];

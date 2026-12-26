@@ -2,10 +2,10 @@ const axios = require('axios');
 const fs = require('fs');
 const path = require('path');
 
-async function facebookCommand(sock, chatId, message) {
+async function facebookCommand(sock, chatId, message, overrideUrl) {
     try {
         const text = message.message?.conversation || message.message?.extendedTextMessage?.text;
-        const url = text.split(' ').slice(1).join(' ').trim();
+        const url = overrideUrl || text.split(' ').slice(1).join(' ').trim();
         
         if (!url) {
             return await sock.sendMessage(chatId, { 
@@ -173,7 +173,7 @@ async function facebookCommand(sock, chatId, message) {
                 caption: caption
             }, { quoted: message });
             
-            return;
+            return true;
         } catch (urlError) {
             console.error(`URL method failed: ${urlError.message}`);
             
@@ -230,7 +230,7 @@ async function facebookCommand(sock, chatId, message) {
                 } catch (err) {
                     console.error('Error cleaning up temp file:', err);
                 }
-                return;
+                return true;
             } catch (bufferError) {
                 console.error(`Buffer method also failed: ${bufferError.message}`);
                 throw new Error('Both URL and buffer methods failed');

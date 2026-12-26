@@ -410,18 +410,22 @@ async function applySettingsCommand(sock, message, args) {
     } else return HELP_TEXT;
     const target = rest.join(' ');
 
-    if (!target) {
-        if (action === 'reset') return HELP_TEXT;
-        const config = loadConfig();
-        config.enabled = action === 'on';
-        saveConfig(config);
-        return `${config.enabled ? '✅ Envoi automatique activé.' : '❌ Envoi automatique coupé.'}` +
-            (config.rules.length ? '\nLes exceptions restent valables (.vv liste).' : '');
-    }
+    if (!target) return action === 'reset' ? HELP_TEXT : setGeneral(action === 'on');
 
     const found = await resolveTarget(sock, message, target, action);
-    if (found.error) return found.error;
-    const { scope, ids, label } = found;
+    return found.error || applyRule(found, action);
+}
+
+function setGeneral(on) {
+    const config = loadConfig();
+    config.enabled = on;
+    saveConfig(config);
+    return `${config.enabled ? '✅ Envoi automatique activé.' : '❌ Envoi automatique coupé.'}` +
+        (config.rules.length ? '\nLes exceptions restent valables (.vv liste).' : '');
+}
+
+// Exception pour une cible déjà trouvée
+function applyRule({ scope, ids, label }, action) {
 
     // La dernière commande remplace toute règle précédente sur la même cible
     const config = loadConfig();
@@ -575,12 +579,16 @@ async function viewonceCommand(sock, chatId, message, userMessage = '.vv') {
 
     try {
         const buffer = await downloadBuffer(media.message, media.type);
-        if (media.type === 'sticker') return await sendSticker(sock, chatId, media.message, buffer, { quoted: message });
+        if (media.type === 'sticker') {
+            await sendSticker(sock, chatId, media.message, buffer, { quoted: message });
+            return true;
+        }
         await sock.sendMessage(chatId, {
             [media.type]: buffer,
             fileName: media.type === 'image' ? 'media.jpg' : 'media.mp4',
             caption: media.message.caption || ''
         }, { quoted: message });
+        return true;
     } catch (error) {
         console.error('View-once command failed:', error);
         await sock.sendMessage(chatId, {
@@ -594,7 +602,9 @@ module.exports.handleAutoViewOnce = handleAutoViewOnce;
 // Réutilisés par commands/antidelete.js
 Object.assign(module.exports, {
     getOwnerJid, getGroupName, resolvePhone, formatGmt, toNumber,
-    identitiesOf, findRule, resolveTarget, isPhoneJid, digitsOf
+    identitiesOf, findRule, resolveTarget, isPhoneJid, digitsOf,
+    // pour commands/langage.js
+    setGeneral, applyRule, ruleCount: () => loadConfig().rules.length
 });
 
 module.exports.commands = [{

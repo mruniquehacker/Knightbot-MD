@@ -83,6 +83,7 @@ async function downloadAndSend(sock, chatId, message, url, fallbackTitle) {
             mimetype: 'video/mp4',
             caption: info.title || fallbackTitle ? `🎵 ${info.title || fallbackTitle}` : undefined
         }, { quoted: message });
+        return true;
     } catch (error) {
         console.error('Envoi vidéo .tiktok échoué :', error);
         await sock.sendMessage(chatId, { text: "❌ Le fichier n'a pas pu être envoyé." }, { quoted: message });
@@ -110,8 +111,7 @@ async function tiktokCommand(sock, chatId, message) {
     } catch (_error) { /* non bloquant */ }
 
     if (url) {
-        await downloadAndSend(sock, chatId, message, url);
-        return;
+        return downloadAndSend(sock, chatId, message, url);
     }
 
     let videos;
@@ -131,7 +131,7 @@ async function tiktokCommand(sock, chatId, message) {
     }
 
     const videoUrl = match.url || match.webpage_url || `https://www.tiktok.com/@${search.handle}/video/${match.id}`;
-    await downloadAndSend(sock, chatId, message, videoUrl, match.title);
+    return downloadAndSend(sock, chatId, message, videoUrl, match.title);
 }
 
 module.exports = tiktokCommand;

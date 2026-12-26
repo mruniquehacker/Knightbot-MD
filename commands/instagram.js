@@ -58,6 +58,7 @@ async function instagramCommand(sock, chatId, message) {
         } else {
             await sock.sendMessage(chatId, { video: buffer, mimetype: 'video/mp4', caption: info.title || undefined }, { quoted: message });
         }
+        return true;
     } catch (error) {
         console.error('Envoi .instagram échoué :', error);
         await sock.sendMessage(chatId, { text: "❌ Le fichier n'a pas pu être envoyé." }, { quoted: message });
