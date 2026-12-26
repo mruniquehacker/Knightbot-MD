@@ -157,6 +157,29 @@ const TESTS = [
             await t.mine('2');
             return await t.until(() => t.sent.some((s) => s.video && /url-2/.test(s.caption))) || 'la liste est perdue après un échec';
         }]
+    },
+    // --- 7. Mention .credit --------------------------------------------------
+    {
+        name: 'mention : deux lignes vides avant elle, et une seule ligne de réponse à celui qui republie',
+        both: true,
+        lives: [async (t, u) => {
+            await t.knows();
+            await u.mine('.credit on', pn(B));
+            await u.mine('.credit nom MawuLabs', pn(B));
+            await t.receive(text('Bonjour à tous'), { ...statusOf(pn(B)), id: 'ST1' });
+            await t.receive(image('IMG1'), { ...statusOf(pn(B)), id: 'ST2' }); // sans légende
+            await t.wait(200);
+            const from = t.sent.length;
+            await t.mine('.repost Kofi 1');
+            if (!await t.publishes(/^Bonjour à tous\n\n\n🔁 repris chez MawuLabs$/)) return `texte publié : ${JSON.stringify(t.calls.filter(([n]) => n === 'relayMessage').map(([, , m]) => m.extendedTextMessage?.text))}`;
+            await t.until(() => t.said(SELF, /✅/, from));
+            const said = t.sent.slice(from).map((s) => s.text);
+            if (said.join() !== '✅ Republié, avec la mention de MawuLabs') return said.join(' | ');
+            await t.mine('.repost Kofi dernier');
+            if (!await t.publishes(/^🔁 repris chez MawuLabs$/)) return 'photo sans légende : la mention doit être seule';
+            await t.mine('.repost Kofi tous');
+            return await t.until(() => t.said(SELF, /^✅ 2 statuts republiés, avec la mention de MawuLabs$/)) || t.sent.at(-1).text;
+        }]
     }
 ];
 

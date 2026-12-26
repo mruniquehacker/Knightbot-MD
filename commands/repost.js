@@ -285,8 +285,8 @@ async function authorName(sock, entry) {
 // contexte d'origine (contextInfo), qui ferait apparaître « reposté » ou « transféré »
 // mention : nom à créditer en dernière ligne, si l'auteur l'a demandé (.credit)
 async function publish(sock, { name, entry }, jids, track, mention) {
-    // exactement le texte d'origine, sinon rien
-    const caption = [entry.text, mention && credit.lineFor(mention)].filter(Boolean).join('\n') || undefined;
+    // exactement le texte d'origine, puis deux lignes vides avant la mention
+    const caption = [entry.text, mention && credit.lineFor(mention)].filter(Boolean).join('\n\n\n') || undefined;
     const extra = entry.extra || {};
     const background = extra.backgroundArgb || DEFAULT_BACKGROUND;
     const post = (content, options) => postStatus(sock, content, jids, options, track);
@@ -368,9 +368,10 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
             }
         }
         const lines = [];
-        if (published === 1) lines.push(`✅ Statut${of(author)} republié`);
-        else if (published) lines.push(`✅ ${published} statuts${of(author)} republiés`);
-        if (credited) lines.push(`Mention ajoutée${credited < published ? ` (${credited} sur ${published})` : ''} : « ${credit.lineFor(creditName)} »`);
+        const mentioned = credited && `avec la mention de ${creditName}`;
+        if (published === 1) lines.push(mentioned ? `✅ Republié, ${mentioned}` : `✅ Statut${of(author)} republié`);
+        else if (published && credited === published) lines.push(`✅ ${published} statuts republiés, ${mentioned}`);
+        else if (published) lines.push(`✅ ${published} statuts${of(author)} republiés${mentioned ? `, dont ${credited} ${mentioned}` : ''}`);
         if (failures.length) lines.push(`❌ ${stopped ? 'Publication interrompue' : `${failures.length} non publié(s)`} : ${[...new Set(failures)].join(' ; ')}`);
         return lines.join('\n');
     });

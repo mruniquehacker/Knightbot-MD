@@ -172,7 +172,7 @@ const FEATURES = [
             const id = t.id();
             await t.receive(image(id, { caption: `statut ${id}` }), { ...statusOf(pn(B)), id });
             await t.mine('.repost Kofi');
-            return t.publishes(new RegExp(`statut ${id}\\n.*repris chez`));
+            return t.publishes(new RegExp(`statut ${id}\\n\\n\\n🔁 repris chez`));
         }
     },
     {
