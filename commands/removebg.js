@@ -113,7 +113,7 @@ function isValidUrl(string) {
 }
 
 module.exports.commands = [
-    { name: 'removebg', aliases: ['rmbg', 'nobg'], run: (c) => module.exports.exec(c.sock, c.message, c.userMessage.split(' ').slice(1)) }
+    { name: 'removebg', soon: true, aliases: ['rmbg', 'nobg'], run: (c) => module.exports.exec(c.sock, c.message, c.userMessage.split(' ').slice(1)) }
 ];
 
 // Description pour .menu (lib/menu.js)

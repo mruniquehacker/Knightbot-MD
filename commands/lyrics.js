@@ -43,7 +43,7 @@ async function lyricsCommand(sock, chatId, songTitle, message) {
 module.exports = { lyricsCommand };
 
 module.exports.commands = [
-    { name: 'lyrics', run: (c) => lyricsCommand(c.sock, c.chatId, c.args, c.message) }
+    { name: 'lyrics', soon: true, run: (c) => lyricsCommand(c.sock, c.chatId, c.args, c.message) }
 ];
 
 // Description pour .menu (lib/menu.js)

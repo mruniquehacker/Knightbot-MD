@@ -99,7 +99,7 @@ async function urlCommand(sock, chatId, message) {
 module.exports = urlCommand;
 
 module.exports.commands = [
-    { name: 'url', aliases: ['tourl'], run: (c) => urlCommand(c.sock, c.chatId, c.message) }
+    { name: 'url', soon: true, aliases: ['tourl'], run: (c) => urlCommand(c.sock, c.chatId, c.message) }
 ];
 
 // Description pour .menu (lib/menu.js)

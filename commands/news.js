@@ -17,7 +17,7 @@ module.exports = async function (sock, chatId) {
 };
 
 module.exports.commands = [
-    { name: 'news', noArgs: true, run: (c) => module.exports(c.sock, c.chatId) }
+    { name: 'news', soon: true, noArgs: true, run: (c) => module.exports(c.sock, c.chatId) }
 ];
 
 // Description pour .menu (lib/menu.js)

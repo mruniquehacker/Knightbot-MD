@@ -125,7 +125,7 @@ function isValidUrl(string) {
 module.exports = { reminiCommand };
 
 module.exports.commands = [
-    { name: 'remini', aliases: ['enhance', 'upscale'], run: (c) => reminiCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1)) }
+    { name: 'remini', soon: true, aliases: ['enhance', 'upscale'], run: (c) => reminiCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1)) }
 ];
 
 // Description pour .menu (lib/menu.js)

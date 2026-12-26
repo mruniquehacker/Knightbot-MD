@@ -18,8 +18,10 @@ const inMenu = (name) => new RegExp(`\\.${name}(?![\\p{L}\\p{N}_-])`, 'u').test(
 const REMOVED = ('pies china indonesia japan korea india malaysia thailand loli roseday emojimix emix sora spotify ' +
     'simpcard its-so-stupid face-palm animu clear alive gpt gemini chatbot flirt shayari shayri goodnight lovenight gn ' +
     'horny lolice gay').split(' ');
+const HIDDEN = 'lyrics ss ssweb screenshot removebg rmbg nobg remini enhance upscale url tourl tg stickertelegram tgsticker telesticker news'.split(' ');
 const KEPT = 'stupid itssostupid iss facepalm hug simp nom poke cry kiss pat wink animuquote heart circle lgbt tonikawa jail wasted tag hidetag move surrender ping menu bot'.split(' ');
 
+const SELF = '22890000000@s.whatsapp.net';
 let failed = 0;
 const check = (name, ok, detail = '') => {
     if (!ok) failed++;
@@ -32,10 +34,26 @@ check('commandes retirées : elles n\'existent plus', !left(REMOVED, (n) => load
 check('commandes retirées : absentes du menu', !left(REMOVED, inMenu), left(REMOVED, inMenu));
 check('commandes gardées : toujours là', !left(KEPT, (n) => !loaded.byName.has(n)), left(KEPT, (n) => !loaded.byName.has(n)));
 check('commandes gardées : toujours dans le menu', !left(KEPT, (n) => !inMenu(n)), left(KEPT, (n) => !inMenu(n)));
+check('commandes cachées : absentes du menu', !left(HIDDEN, inMenu), left(HIDDEN, inMenu));
 const described = loaded.help.flatMap((item) => item.names);
 const intercepted = ['sup', 'antidelete', 'statutsup', 'statutsave', 'repost', 'credit'];
 const ghosts = described.filter((n) => !loaded.byName.has(n) && !intercepted.includes(n));
 check('le menu ne décrit que des commandes qui existent', !ghosts.length, ghosts.join(' '));
 
+(async () => {
+const { runCommand } = require('../lib/commandLoader');
+const wrong = [];
+for (const name of HIDDEN) {
+    for (const rest of ['', ' https://exemple.com']) {
+        const said = [];
+        const found = loaded.find(`.${name}${rest}`);
+        const sock = { sendMessage: async (to, content) => said.push(content.text) };
+        if (found) await runCommand(found.command, { sock, message: {}, chatId: SELF, senderId: SELF, isOwner: true });
+        if (said.length !== 1 || !/bientôt disponible/i.test(said[0])) wrong.push(`.${name}${rest}`);
+    }
+}
+check('commandes cachées : répondent « bientôt disponible », et rien d\'autre', !wrong.length, wrong.join(' '));
+
 console.log(`\n${new Set([...loaded.byName.values()].map((c) => c.name)).size + 5} commandes, ${failed} échec(s)`);
 process.exit(failed ? 1 : 0);
+})();
