@@ -18,6 +18,7 @@ const fakeYoutube = (answers = {}) => {
     fs.writeFileSync(file, 'MEDIA');
     Object.assign(require(path.join(process.cwd(), 'lib/ytdlp')), {
         fetchInfo: async () => ({ title: 'Titre', webpage_url: 'https://www.youtube.com/watch?v=1', duration: 100 }),
+        searchPage: async () => ({ list: [{ id: 'aaaaaaaaaaa', title: 'Cœur de pirate, la nocturne', channel: 'Tiakola', duration: 100 }] }),
         downloadMedia: async () => ({ filePath: file, cleanup: () => { } }),
         ...answers
     });

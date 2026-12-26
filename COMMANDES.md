@@ -14,7 +14,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 
 | Commande | Phrase | Résultat |
 |---|---|---|
-| `.play` 🌐 | .bot joue Cœur de pirate<br>.bot télécharge la chanson Calm Down | Cherche une chanson et l’envoie en audio. |
+| `.play` 🌐 | .bot joue Cœur de pirate<br>.bot télécharge la chanson Calm Down | Cherche une chanson, même mal écrite, et l’envoie en audio. Pas la bonne ? Réponds avec un numéro. |
 
 ### Vidéos
 
@@ -23,7 +23,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | `.facebook` 🌐 | .bot télécharge https://www.facebook.com/… | Télécharge une vidéo Facebook. |
 | `.instagram` 🌐 | .bot télécharge https://www.instagram.com/reel/… | Télécharge une photo, une vidéo ou un reel Instagram. |
 | `.tiktok` 🌐 | .bot cherche tiakola speed sur tiktok<br>.bot télécharge https://vm.tiktok.com/… | Télécharge une vidéo TikTok. Si le compte n’est pas trouvé, le bot propose 3 vidéos : réponds avec le numéro. |
-| `.video` 🌐 | .bot joue la vidéo La nocturne de Tiakola<br>.bot envoie-moi le clip de Cœur de pirate | Cherche une vidéo YouTube et l’envoie. |
+| `.video` 🌐 | .bot joue la vidéo La nocturne de Tiakola<br>.bot envoie-moi le clip de Cœur de pirate | Cherche une vidéo YouTube, même mal écrite, et l’envoie. Pas la bonne ? Réponds avec un numéro. |
 
 ### Stickers
 
@@ -147,48 +147,6 @@ Absentes du menu. Elles répondent « 🕓 Bientôt disponible. ». Pour en rouv
 | `.url` | Les hébergeurs sont fermés ou injoignables. | Autre hébergeur |
 | `.tg` | Le robot Telegram de l’ancien auteur était refusé ; son jeton est retiré. | Ton propre robot, créé avec @BotFather (`TELEGRAM_BOT_TOKEN` dans `.env`) |
 | `.news` | Titres américains, en anglais, avec la clé de l’ancien auteur. | Source en français, ou une clé à toi (`NEWS_API_KEY` dans `.env`) |
-
-## Raccourcis
-
-| Commande | Raccourcis |
-|---|---|
-| `.delete` | `.del` |
-| `.facebook` | `.fb` |
-| `.groupinfo` | `.infogp` `.infogrupo` |
-| `.menu` | `.help` |
-| `.bot` | `.list` |
-| `.imagine` | `.flux` `.dalle` |
-| `.instagram` | `.insta` `.ig` |
-| `.resetlink` | `.revoke` `.anularlink` |
-| `.play` | `.mp3` `.ytmp3` `.song` `.music` |
-| `.staff` | `.admins` `.listadmin` |
-| `.sticker` | `.s` |
-| `.take` | `.steal` |
-| `.tiktok` | `.tt` |
-| `.translate` | `.trt` |
-| `.video` | `.ytmp4` |
-| `.sup` | `.antidelete` |
-
-## Raccourcis
-
-| Commande | Raccourcis |
-|---|---|
-| `.delete` | `.del` |
-| `.facebook` | `.fb` |
-| `.groupinfo` | `.infogp` `.infogrupo` |
-| `.menu` | `.help` |
-| `.bot` | `.list` |
-| `.imagine` | `.flux` `.dalle` |
-| `.instagram` | `.insta` `.ig` |
-| `.resetlink` | `.revoke` `.anularlink` |
-| `.play` | `.mp3` `.ytmp3` `.song` `.music` |
-| `.staff` | `.admins` `.listadmin` |
-| `.sticker` | `.s` |
-| `.take` | `.steal` |
-| `.tiktok` | `.tt` |
-| `.translate` | `.trt` |
-| `.video` | `.ytmp4` |
-| `.sup` | `.antidelete` |
 
 ## Raccourcis
 

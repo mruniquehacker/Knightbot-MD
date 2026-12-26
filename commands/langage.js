@@ -24,6 +24,7 @@ const memoire = require('./memoire');
 const modifies = require('./modifies');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
+const { sendChoice } = require('../lib/youtubeSend');
 const { buildContext, withCommand } = require('../lib/context');
 const { findMember } = require('../lib/identity');
 const { reasonOf } = require('../lib/groupMembers');
@@ -116,8 +117,7 @@ const queryOf = (target) => {
 // ---------------------------------------------------------------------------
 
 function play(ctx, { query, video: wantsVideo }) {
-    return (wantsVideo ? video : song)(ctx.sock, ctx.message.key.remoteJid, ctx.message, query)
-        .then((sent) => sent === true && say(ctx, `✅ Voilà « ${query} ».`));
+    return (wantsVideo ? video : song)(ctx.sock, ctx.message.key.remoteJid, ctx.message, query);
 }
 
 let commands = null;
@@ -473,6 +473,17 @@ async function takeAnswer(sock, message, text) {
     if (!text) return false;
     const ctx = { sock, message: unpack(waiting.message), intent: waiting.intent };
 
+    // « Pas le bon ? 2… 3… 4… » : le média est déjà parti, je n'attends rien. Seul un numéro de la liste est une réponse.
+    if (waiting.kind === 'youtube') {
+        const number = /^(?:le |la |n[°o] ?|numéro )?(\d{1,2})$/i.exec(text);
+        if (!number) return false;
+        const picked = Number(number[1]) > 1 && waiting.choices[Number(number[1]) - 1];
+        if (picked) await sendChoice(sock, message.key.remoteJid, chat, waiting, ctx.message, picked);
+        else if (inSelfChat(sock, message)) await say(ctx, Number(number[1]) === 1 ? 'Le n° 1 est celui que je viens d\'envoyer.' : '❌ Ce numéro n\'est pas dans la liste.');
+        else return false; // chez quelqu'un d'autre, « 8 » est sans doute un message ordinaire
+        return true;
+    }
+
     if (/^(non|annule[rz]?|stop|rien|laisse( tomber)?)$/i.test(text)) {
         pending.delete(chat);
         await say(ctx, 'D\'accord, je ne fais rien.');
@@ -577,6 +588,11 @@ async function takeAnswer(sock, message, text) {
     return true;
 }
 
+// La liste « Pas le bon ? » n'est pas une question : elle reste ses 10 minutes, sauf si la commande peut poser sa propre liste
+function dropQuestion(chat, ownList = false) {
+    if (ownList || pending.get(chat)?.kind !== 'youtube') pending.delete(chat);
+}
+
 // Renvoie true si le message était pour ".bot". Ne lève jamais d'erreur.
 async function handleSentence(sock, message) {
     if (!message.key.fromMe) return false;
@@ -585,15 +601,15 @@ async function handleSentence(sock, message) {
     try {
         if (!BOT.test(text)) {
             if (text.startsWith('.')) { // une autre commande annule la question en cours
-                pending.delete(chatOf(sock, message));
+                dropQuestion(chatOf(sock, message), /^\.\s*(?:repost|vv|sup|antidelete|statut)/i.test(text));
                 return false;
             }
             return await takeAnswer(sock, message, text);
         }
         // « .bot suite », « .bot le 3 », « .bot 2 » : la réponse à une liste, même écrite comme une phrase
         const rest = text.replace(BOT, '').trim();
-        if (['list', 'proposal'].includes(pending.get(chatOf(sock, message))?.kind) && await takeAnswer(sock, message, rest)) return true;
-        pending.delete(chatOf(sock, message));
+        if (['list', 'proposal', 'youtube'].includes(pending.get(chatOf(sock, message))?.kind) && await takeAnswer(sock, message, rest)) return true;
+        dropQuestion(chatOf(sock, message));
         if (!rest) return false; // ".bot" seul : le menu habituel
         const { intent, choices } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
         if (choices) return await propose({ sock, message }, choices, text).then(() => true);
