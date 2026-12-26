@@ -14,7 +14,7 @@ Comment c’est testé : le vrai code du bot, avec un faux WhatsApp. Internet é
 
 ## ✅ Marchent (126)
 
-🌐 = dépend d’un service en ligne. 🔧 = réparée ou refaite pendant ce ménage (38).
+🌐 = dépend d’un service en ligne. 🔧 = réparée ou refaite pendant ce ménage (39).
 
 | Thème | Commande | Raison |
 |---|---|---|
@@ -48,7 +48,8 @@ Comment c’est testé : le vrai code du bot, avec un faux WhatsApp. Internet é
 | Groupes | `.groupinfo` `.staff` | 🔧 Répond bien. Groupe sans photo : image neutre. |
 | Groupes | `.warnings` | 🔧 Affiche le vrai nombre d’avertissements. |
 | Groupes | `.antilink` `.antitag` `.antibadword` `.ban` `.unban` `.kick` `.promote` `.demote` `.warn` `.mute` `.unmute` `.resetlink` `.delete` `.setgname` `.setgdesc` `.setgpp` `.tag` `.tagall` `.hidetag` `.tagnotadmin` `.topmembers` `.jid` | Répond bien. Essayé avec un faux WhatsApp. |
-| Réglages | `.mode` `.settings` `.anticall` `.mention` `.setmention` `.setpp` | Répond bien. Essayé avec un faux WhatsApp. |
+| Réglages | `.anticall` | 🔧 Refuse les appels, sans bloquer ni écrire à la personne. Te prévient en privé. Exceptions par contact. Essayé avec un faux WhatsApp : à vérifier avec un vrai appel. |
+| Réglages | `.mode` `.settings` `.mention` `.setmention` `.setpp` | Répond bien. Essayé avec un faux WhatsApp. |
 | Messages, statuts et comptes | `.sup` `.statutsup` `.statutsave` `.repost` `.credit` `.vv` | Répond bien, et déjà couvert par les anciens tests (faux WhatsApp). |
 | Messages, statuts et comptes | `.pair` `.unpair` | Ici, seul le mode d’emploi a été essayé. Le reste est couvert par les anciens tests (faux WhatsApp). |
 | Messages, statuts et comptes | `.cleartmp` | Vide bien les fichiers temporaires. |

@@ -8,6 +8,7 @@ const viewonce = require('./viewonce');
 const antidelete = require('./antidelete');
 const repost = require('./repost');
 const credit = require('./credit');
+const anticall = require('./anticall');
 const song = require('./song');
 const video = require('./video');
 const tiktok = require('./tiktok');
@@ -47,8 +48,7 @@ const say = (ctx, text) => ctx.sock.sendMessage(ctx.message.key.remoteJid, { tex
 // Résultat d'un réglage : dans ma discussion avec moi-même, rien chez les autres
 const tell = (ctx, text) => ctx.sock.sendMessage(viewonce.getOwnerJid(ctx.sock), { text });
 
-// « 👤 Godwin (+228...) » -> « Godwin »
-const nameOfTarget = (target) => target.label.replace(/^\S+\s+/u, '').replace(/\s*\((\+\d+|numéro masqué|\d+ membres)\)$/, '');
+const nameOfTarget = (target) => nameSearch.nameOfLabel(target.label);
 // Hors de ma discussion, une liste ne montre pas les numéros en entier
 const discreet = (ctx, label) => (inSelfChat(ctx.sock, ctx.message) ? label
     : label.replace(/\+(\d+)/, (_, digits) => `…${digits.slice(-4)}`));
@@ -65,7 +65,7 @@ async function findTargets(ctx, queries, options, done, found = []) {
     const next = (target) => findTargets({ ...ctx }, rest, options, done, [...found, { ...target, role: query.role }]);
 
     const result = await viewonce.resolveTarget(ctx.sock, ctx.message, query.name, 'on',
-        { command: '.bot', peopleOnly: options.peopleOnly });
+        { command: '.bot', peopleOnly: options.peopleOnly, what: options.what });
 
     if (result.choices) {
         // « du groupe X » ou « du contact X » départage
@@ -207,24 +207,34 @@ async function fetchQuoted(ctx) {
     return tell(ctx, sentLine(await sendStatuses(ctx.sock, [status]), ''));
 }
 
+// general(on), rule(cible, on) : changent le réglage et renvoient la réponse ; rules() : nombre d'exceptions
+const ofAntidelete = (name, peopleOnly) => ({
+    peopleOnly,
+    general: (on) => antidelete.setGeneral(name, on),
+    rule: (target, on) => antidelete.applyRule(name, target, on ? 'on' : 'off'),
+    rules: () => antidelete.ruleCount(name)
+});
+const ofModule = (plugin, peopleOnly) => ({
+    peopleOnly,
+    general: plugin.setGeneral,
+    rule: (target, on) => plugin.applyRule(target, on ? 'on' : 'off'),
+    rules: plugin.ruleCount
+});
 const SETTINGS = {
-    status_save: { name: 'statutsave', peopleOnly: true },
-    status_deleted: { name: 'statutsup', peopleOnly: true },
-    message_deleted: { name: 'sup', peopleOnly: false },
-    view_once: { name: 'vv', peopleOnly: false }
+    status_save: ofAntidelete('statutsave', true),
+    status_deleted: ofAntidelete('statutsup', true),
+    message_deleted: ofAntidelete('sup', false),
+    view_once: ofModule(viewonce, false),
+    calls: { ...ofModule(anticall, true), what: 'Les appels' }
 };
 
 // Réglage permanent : on / off, pour tous, une discussion ou des contacts, avec des exceptions
 function setting(ctx, intent) {
-    const { name, peopleOnly } = SETTINGS[intent.action];
-    const rules = name === 'vv' ? viewonce : antidelete;
-    const general = (on) => (name === 'vv' ? viewonce.setGeneral(on) : antidelete.setGeneral(name, on));
-    const rule = (target, on) => (name === 'vv' ? viewonce.applyRule(target, on ? 'on' : 'off')
-        : antidelete.applyRule(name, target, on ? 'on' : 'off'));
+    const { peopleOnly, what, general, rule, rules } = SETTINGS[intent.action];
     const queries = [...queryOf(intent.target), ...(intent.except || []).map((n) => ({ name: n, role: 'except' }))];
 
     // toutes les personnes sont trouvées avant de changer quoi que ce soit
-    return findTargets(ctx, queries, { peopleOnly }, async (found) => {
+    return findTargets(ctx, queries, { peopleOnly, what }, async (found) => {
         const targets = found.filter((t) => t.role !== 'except');
         const excepted = found.filter((t) => t.role === 'except');
         const lines = [];
@@ -234,7 +244,7 @@ function setting(ctx, intent) {
 
         if (excepted.length) {
             const names = excepted.map(nameOfTarget);
-            const older = rules.ruleCount(name) > excepted.length + targets.length ? ' Tes anciennes exceptions restent valables.' : '';
+            const older = rules() > excepted.length + targets.length ? ' Tes anciennes exceptions restent valables.' : '';
             lines.splice(0, lines.length, `✅ ${describe({ ...intent, except: names })}${older}`);
         }
         // « enregistre tous les statuts de X » : aussi ceux déjà reçus
@@ -285,7 +295,8 @@ async function execute(ctx, intent) {
             if (intent.mode === 'once') return fetchStatuses(ctx, intent);
             return setting(ctx, intent);
         case 'status_deleted':
-        case 'message_deleted': return setting(ctx, intent);
+        case 'message_deleted':
+        case 'calls': return setting(ctx, intent);
         case 'credit': return tell(ctx, credit.setEnabled(ctx.sock, intent.on));
         case 'menu': return helpCommand({ sock: ctx.sock, chatId: ctx.message.key.remoteJid, message: ctx.message, isOwner: true, args: '' });
         default: return say(ctx, NOT_UNDERSTOOD);

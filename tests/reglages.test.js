@@ -221,7 +221,7 @@ const FEATURES = [
         works: async (t) => {
             const id = t.id();
             t.emit('call', [{ id, from: GODWIN, status: 'offer' }]);
-            return await t.did('rejectCall', (call) => call === id) && t.did('updateBlockStatus', (who, what) => who === GODWIN && what === 'block');
+            return t.did('rejectCall', (call) => call === id);
         }
     },
     {
@@ -342,7 +342,7 @@ const FEATURES = [
 
 // Les autres commandes : chacune doit répondre pareil, quels que soient les réglages.
 // Écartées : celles essayées plus haut, et .pair/.unpair (elles parlent au processus principal, absent ici).
-const ELSEWHERE = ['pair', 'unpair', 'vv', 'surrender', 'move'];
+const ELSEWHERE = ['anticall', 'pair', 'unpair', 'vv', 'surrender', 'move'];
 const answersOf = async (t) => {
     const names = t.commandNames().filter((name) => !ELSEWHERE.includes(name));
     const chatOf = (i) => `12036399${String(i).padStart(4, '0')}@g.us`; // un groupe par commande : on sait qui répond

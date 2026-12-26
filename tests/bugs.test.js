@@ -388,6 +388,85 @@ const BUGS = [
             await t.wait(400);
             return !t.sent.some((s) => s.file.includes('MEDIA-M1'));
         }]
+    },
+    // --- Appels et mentions (26/12/2026)
+    {
+        name: 'anticall : coupé au départ',
+        lives: [async (t) => {
+            t.emit('call', [{ id: 'C1', from: GODWIN, chatId: GODWIN, status: 'offer', date: new Date() }]);
+            await t.wait(600);
+            return !t.calls.some(([name]) => name === 'rejectCall') || 'appel refusé sans demande';
+        }]
+    },
+    {
+        name: 'anticall : refuse seulement, sans blocage ni message, et me prévient une seule fois avec le nom et l\'heure',
+        lives: [async (t) => {
+            await t.knows();
+            await t.ask('.anticall on');
+            const from = t.sent.length;
+            // en @lid, comme WhatsApp l'envoie souvent ; puis les autres signaux du même appel
+            for (const status of ['offer', 'ringing', 'terminate']) {
+                t.emit('call', [{ id: 'C1', from: LIDS[GODWIN], callerPn: GODWIN, chatId: LIDS[GODWIN], status, date: new Date('2026-12-26T14:32:10Z') }]);
+            }
+            if (!await t.until(() => t.said(SELF, /^📵 Appel refusé de Godwin à 14h32$/, from))) return `pas prévenu : ${JSON.stringify(t.sent.slice(from))}`;
+            // un appel déjà fini quand le bot revient, et un appel que je passe moi-même
+            t.emit('call', [{ id: 'C2', from: AWA, chatId: AWA, status: 'offer', offline: true, date: new Date() }]);
+            t.emit('call', [{ id: 'C3', from: SELF, chatId: SELF, status: 'offer', date: new Date() }]);
+            await t.wait(800);
+            const refused = t.calls.filter(([name]) => name === 'rejectCall').map(([, id]) => id).join();
+            if (refused !== 'C1') return `appels refusés : ${refused}`;
+            if (t.sent.length !== from + 1) return `trop de messages : ${JSON.stringify(t.sent.slice(from).map((s) => [s.to, s.text]))}`;
+            return !t.calls.some(([name]) => name === 'updateBlockStatus') || 'quelqu\'un a été bloqué';
+        }]
+    },
+    {
+        name: 'anticall : si WhatsApp ne confirme pas le refus, je le sais',
+        lives: [async (t) => {
+            await t.ask('.anticall on');
+            t.fakeSocket().rejectCall = async () => { throw new Error('Timed Out'); };
+            const from = t.sent.length;
+            t.emit('call', [{ id: 'C1', from: PAUL, chatId: PAUL, status: 'offer', date: new Date('2026-12-26T08:05:00Z') }]);
+            await t.until(() => t.sent.length > from);
+            const said = t.sent.slice(from).map((s) => s.text).join('\n');
+            return /\+22890000003 à 08h05/.test(said) && /pas confirmé/.test(said) && !/Appel refusé/.test(said) || said || 'aucun message';
+        }]
+    },
+    {
+        name: 'anticall : « refuse les appels sauf ceux de … », puis « accepte de nouveau les appels », même après un redémarrage',
+        lives: [async (t) => {
+            await t.knows();
+            await t.mine('.bot refuse les appels sauf ceux de awa');
+            return await t.until(() => t.said(SELF, /refuse les appels, sauf ceux de Awa/i)) || JSON.stringify(t.sent.at(-1)?.text);
+        }, async (t) => {
+            const call = (id, from) => t.emit('call', [{ id, from, chatId: from, status: 'offer', date: new Date() }]);
+            const refused = () => t.calls.filter(([name]) => name === 'rejectCall').map(([, id]) => id).join();
+            call('C1', LIDS[AWA]);
+            call('C2', GODWIN);
+            await t.until(() => refused());
+            await t.wait(300);
+            if (refused() !== 'C2') return `refusés : ${refused()}`;
+            const from = t.sent.length;
+            await t.mine('.bot accepte de nouveau les appels');
+            if (!await t.until(() => t.said(SELF, /J'accepte de nouveau les appels/, from))) return JSON.stringify(t.sent.slice(from).map((s) => s.text));
+            call('C3', GODWIN);
+            await t.wait(600);
+            if (refused() !== 'C2') return 'refusé alors que je les accepte';
+            await t.mine('.bot refuse mes appels');
+            await t.until(() => t.said(SELF, /Je refuse les appels[\s\S]*Toujours acceptés : Awa/, from));
+            call('C4', GODWIN);
+            return await t.until(() => refused() === 'C2,C4') || `à la fin : ${refused()} ${t.sent.at(-1).text}`;
+        }]
+    },
+    {
+        name: 'anticall : une personne introuvable, rien n\'est changé et je le sais',
+        lives: [async (t) => {
+            await t.knows();
+            await t.mine('.bot refuse les appels sauf ceux de maman');
+            if (!await t.until(() => t.said(SELF, /Aucun contact trouvé pour « maman »/))) return t.sent.at(-1)?.text;
+            t.emit('call', [{ id: 'C1', from: GODWIN, chatId: GODWIN, status: 'offer', date: new Date() }]);
+            await t.wait(600);
+            return !t.calls.some(([name]) => name === 'rejectCall') || 'appel refusé quand même';
+        }]
     }
 ];
 

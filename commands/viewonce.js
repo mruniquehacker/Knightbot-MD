@@ -299,8 +299,8 @@ async function matchName(sock, query, peopleOnly) {
 }
 
 // Transforme ce que l'utilisateur a tapé en une cible, ou en un message d'explication
-// command : nom affiché dans les réponses ; peopleOnly : les groupes sont refusés (statuts)
-async function resolveTarget(sock, message, target, action, { command = '.vv', peopleOnly = false } = {}) {
+// command : nom affiché dans les réponses ; peopleOnly : les groupes sont refusés (what : ce qui se règle)
+async function resolveTarget(sock, message, target, action, { command = '.vv', peopleOnly = false, what = 'Les statuts' } = {}) {
     if (['ici', 'here'].includes(target.toLowerCase())) {
         const chatJid = message.key.remoteJid;
         const isGroup = String(chatJid).endsWith('@g.us');
@@ -309,7 +309,7 @@ async function resolveTarget(sock, message, target, action, { command = '.vv', p
         if (ids.some((id) => own.includes(id))) {
             return { error: '"ici" ne sert à rien dans ta discussion avec toi-même. Donne un nom ou un numéro, ou tape la commande dans le groupe ou la discussion visée.' };
         }
-        if (isGroup && peopleOnly) return { error: 'Les statuts se règlent par contact, pas par groupe.' };
+        if (isGroup && peopleOnly) return { error: `${what} se règlent par contact, pas par groupe.` };
         if (isGroup) return groupTarget(chatJid, await getGroupName(sock, chatJid));
         if (chatJid === 'status@broadcast') return { error: 'Donne un nom ou un numéro.' };
         const pn = ids.find(isPhoneJid);
@@ -317,7 +317,7 @@ async function resolveTarget(sock, message, target, action, { command = '.vv', p
     }
 
     const link = target.match(/chat\.whatsapp\.com\/(?:invite\/)?([A-Za-z0-9_-]{10,})/i);
-    if (link && peopleOnly) return { error: 'Les statuts se règlent par contact, pas par groupe.' };
+    if (link && peopleOnly) return { error: `${what} se règlent par contact, pas par groupe.` };
     if (link) {
         try {
             const info = await sock.groupGetInviteInfo(link[1]);
