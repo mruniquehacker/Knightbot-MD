@@ -103,7 +103,7 @@ function describeContent(message) {
 
     if (key === 'conversation') return { type: 'text', text: value };
     if (key === 'extendedTextMessage') {
-        return { type: 'text', text: value.text || '', extra: { backgroundArgb: value.backgroundArgb, font: value.font } };
+        return { type: 'text', text: value.text || '', extra: { backgroundArgb: value.backgroundArgb, textArgb: value.textArgb, font: value.font } };
     }
     if (MEDIA[key]) {
         const sound = key === 'stickerMessage' ? value.audioMessage : null;
@@ -114,6 +114,7 @@ function describeContent(message) {
             sound,
             extra: {
                 mimetype: value.mimetype, fileName: value.fileName || value.title, ptt: !!value.ptt, gif: !!value.gifPlayback,
+                seconds: value.seconds, width: value.width, height: value.height,
                 sound: sound ? { mimetype: sound.mimetype, ptt: !!sound.ptt } : undefined
             }
         };
