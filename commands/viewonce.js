@@ -5,6 +5,8 @@ const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const { unwrap } = require('../lib/messageContent');
 const nameSearch = require('../lib/nameSearch');
 const appSync = require('../lib/appSync');
+const store = require('../lib/messageStore');
+const live = require('../lib/live');
 
 // ---------------------------------------------------------------------------
 // Envoi automatique des vues uniques
@@ -25,6 +27,7 @@ const memory = account.local(() => ({
     pendingChoices: new Map()   // par commande : liste proposée quand un nom correspond à plusieurs cibles
 }));
 const GROUP_CACHE_MS = 10 * 60 * 1000;
+const MAX_TRIES = 5;               // envois d'une même vue unique, au fil des connexions
 const RESEND_WAIT_MS = 15000;      // attente de la réponse du téléphone avant d'avertir
 
 const TYPE_LABELS = { image: 'photo', video: 'vidéo', audio: 'vocal', sticker: 'sticker' };
@@ -439,12 +442,14 @@ function applyRule({ scope, ids, label }, action) {
 
 // --- Gestionnaire automatique ----------------------------------------------
 
+// Appelé par lib/connection.js dès la réception, en direct ou hors ligne. N'écrit que dans le self-chat.
 async function handleAutoViewOnce(sock, message) {
     // On ignore les messages envoyés par le propriétaire lui-même
     if (!message?.key || message.key.fromMe) return;
 
     const media = extractViewOnceMedia(message.message);
     if (!media && !message.key.isViewOnce) return;
+    const raw = media && store.encode(message.message); // tout de suite : Baileys vide un message supprimé
     const { resendRequested, recoveredIds, inFlightIds } = memory();
 
     // Coupé par .vv off (général, numéro ou discussion) : on ne fait rien
@@ -495,11 +500,25 @@ async function handleAutoViewOnce(sock, message) {
     inFlightIds.add(dedupId);
     if (inFlightIds.size > 500) inFlightIds.delete(inFlightIds.values().next().value);
 
+    // Gardée sur disque jusqu'à son envoi : si le bot s'arrête ou perd la connexion, elle part ensuite
+    const name = store.nameOf(dedupId);
+    if (store.isGone('viewonce', name)) return; // déjà envoyée avant un redémarrage
+    if (!store.readEntry('viewonce', name)) {
+        const { remoteJid, remoteJidAlt, participant, participantAlt, id } = message.key;
+        store.writeRaw('viewonce', name, raw);
+        store.writeEntry('viewonce', name, {
+            time: toNumber(message.messageTimestamp) * 1000 || Date.now(), pushName: message.pushName,
+            key: { remoteJid, remoteJidAlt, participant, participantAlt, id, fromMe: false }
+        });
+    }
+
     try {
         const ownerJid = getOwnerJid(sock);
         if (!ownerJid) throw new Error('JID du compte du bot indisponible.');
 
-        const buffer = await downloadBuffer(media.message, media.type);
+        const file = store.fileOf('viewonce', name, 'bin');
+        const buffer = fs.existsSync(file) ? fs.readFileSync(file) : await downloadBuffer(media.message, media.type);
+        if (store.readEntry('viewonce', name)) store.save(file, buffer);
 
         const origin = await describeOrigin(sock, message);
         const originalCaption = (media.message.caption || '').trim();
@@ -526,15 +545,35 @@ async function handleAutoViewOnce(sock, message) {
         } else {
             await sock.sendMessage(ownerJid, { image: buffer, caption: info });
         }
+        store.forget('viewonce', name);
     } catch (error) {
-        inFlightIds.delete(dedupId); // permet une nouvelle tentative si WhatsApp renvoie le message
+        inFlightIds.delete(dedupId); // permet une nouvelle tentative : renvoi par WhatsApp, ou prochaine connexion
         console.error('Envoi automatique de la vue unique échoué :', error);
+        const entry = store.readEntry('viewonce', name);
+        const tries = (entry?.tries || 0) + 1;
+        if (tries >= MAX_TRIES) store.forget('viewonce', name);
+        else store.update('viewonce', name, { tries });
+        // connexion coupée : l'envoi reprendra à la prochaine, inutile d'alerter. Un seul avis par vue unique.
+        if (live.isCut(error) || tries > 1) return;
         try {
             const origin = await describeOrigin(sock, message);
             await notifyOwnerOnce(sock, message.key?.id,
                 '⚠️ *Vue unique reçue mais téléchargement impossible*\n\n' + origin + '\n\n' +
                 'Teste avec une nouvelle vue unique. Si ça persiste, supprime le dossier session et relie le bot.');
         } catch (_) { /* rien de plus à faire */ }
+    }
+}
+
+// À chaque connexion : les vues uniques reçues mais pas encore envoyées
+async function resumeViewOnce(sock) {
+    for (const [name, info] of [...store.indexOf('viewonce')]) {
+        const entry = !info.gone && store.readEntry('viewonce', name);
+        const message = entry && store.readRaw('viewonce', name);
+        if (message) {
+            await handleAutoViewOnce(sock, {
+                key: entry.key, message, pushName: entry.pushName, messageTimestamp: Math.floor(entry.time / 1000)
+            });
+        }
     }
 }
 
@@ -599,6 +638,7 @@ async function viewonceCommand(sock, chatId, message, userMessage = '.vv') {
 
 module.exports = viewonceCommand;
 module.exports.handleAutoViewOnce = handleAutoViewOnce;
+module.exports.resumeViewOnce = resumeViewOnce;
 // Réutilisés par commands/antidelete.js
 Object.assign(module.exports, {
     getOwnerJid, getGroupName, resolvePhone, formatGmt, toNumber,

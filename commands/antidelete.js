@@ -3,11 +3,8 @@
 // Aucun statut n'est marqué comme vu ici (jamais de readMessages).
 const account = require('../lib/account');
 const fs = require('fs');
-const path = require('path');
-const crypto = require('crypto');
-const { Transform } = require('stream');
-const { pipeline } = require('stream/promises');
-const { downloadContentFromMessage, extractMessageContent, proto } = require('@whiskeysockets/baileys');
+const { extractMessageContent, proto } = require('@whiskeysockets/baileys');
+const store = require('../lib/messageStore');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap, shapeOf } = require('../lib/messageContent');
 const {
@@ -16,19 +13,13 @@ const {
 } = require('./viewonce');
 
 const configPath = () => account.dataPath('sup.json');
-const storeDir = () => account.dataPath('sup-store');
-// Mémoire de chaque compte
-const memory = account.local(() => ({ indexes: {}, pending: new Map() }));
+// Mémoire de chaque compte. pending : files d'attente ; caught : statuts reçus hors ligne depuis
+// la connexion ; unreadable : ceux que WhatsApp doit renvoyer
+const memory = account.local(() => ({ pending: new Map(), caught: 0, unreadable: new Set() }));
 const STATUS_JID = 'status@broadcast';
 const GROUP_STATUS = ['groupStatusMessage', 'groupStatusMessageV2'];
 
-const HOUR = 3600 * 1000;
-const MB = 1024 * 1024;
-const KINDS = {
-    messages: { ttl: 72 * HOUR, maxBytes: 500 * MB },
-    statuses: { ttl: 24 * HOUR, maxBytes: 500 * MB }
-};
-const MAX_MEDIA_BYTES = 100 * MB; // au-delà, seul le texte est gardé
+const { KINDS, nameOf, fileOf, indexOf, prune, readEntry, writeEntry, forget } = store;
 
 // ---------------------------------------------------------------------------
 // Réglages : sup.json du compte
@@ -71,90 +62,6 @@ async function isEnabled(sock, name, senderJids, chatJids = []) {
     const chatRule = findRule({ rules }, 'chat', await identitiesOf(sock, chatJids));
     return chatRule ? chatRule.on : enabled;
 }
-
-// ---------------------------------------------------------------------------
-// Stockage sur disque : un fichier .json par message, plus .bin pour le média
-// ---------------------------------------------------------------------------
-
-const nameOf = (id) => crypto.createHash('sha1').update(String(id)).digest('hex');
-const fileOf = (kind, name, ext) => path.join(storeDir(), kind, `${name}.${ext}`);
-const sizeOf = (file) => { try { return fs.statSync(file).size; } catch (_) { return 0; } };
-// fiche, média et son d'un sticker
-const EXTENSIONS = ['json', 'bin', 'audio'];
-const entrySize = (kind, name) => EXTENSIONS.reduce((total, ext) => total + sizeOf(fileOf(kind, name, ext)), 0);
-
-function indexOf(kind) {
-    const { indexes } = memory(); // kind -> Map(nom -> { time, size })
-    if (indexes[kind]) return indexes[kind];
-    const dir = path.join(storeDir(), kind);
-    fs.mkdirSync(dir, { recursive: true });
-    const index = new Map();
-    for (const file of fs.readdirSync(dir)) {
-        if (!file.endsWith('.json')) continue;
-        const name = file.slice(0, -5);
-        try {
-            const entry = JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8'));
-            index.set(name, { time: entry.time, size: entrySize(kind, name) });
-        } catch (_) {
-            fs.rmSync(path.join(dir, file), { force: true });
-        }
-    }
-    // médias ou fichiers partiels sans fiche (arrêt brutal)
-    for (const file of fs.readdirSync(dir)) {
-        if (!file.endsWith('.json') && !index.has(file.split('.')[0])) fs.rmSync(path.join(dir, file), { force: true });
-    }
-    indexes[kind] = index;
-    return index;
-}
-
-function removeEntry(kind, name) {
-    for (const ext of EXTENSIONS) fs.rmSync(fileOf(kind, name, ext), { force: true });
-    indexOf(kind).delete(name);
-}
-
-// Efface ce qui a expiré, puis les plus anciens tant que la limite de taille est dépassée
-function prune(kind, now = Date.now(), limits = KINDS[kind]) {
-    const index = indexOf(kind);
-    let total = 0;
-    for (const [name, info] of [...index]) {
-        if (now - info.time > limits.ttl) removeEntry(kind, name);
-        else total += info.size;
-    }
-    if (total <= limits.maxBytes) return;
-    for (const [name, info] of [...index].sort((a, b) => a[1].time - b[1].time)) {
-        removeEntry(kind, name);
-        total -= info.size;
-        if (total <= limits.maxBytes) break;
-    }
-}
-
-function writeEntry(kind, name, entry) {
-    const index = indexOf(kind);
-    const file = fileOf(kind, name, 'json');
-    fs.writeFileSync(file, JSON.stringify(entry));
-    index.set(name, { time: entry.time, size: entrySize(kind, name) });
-    prune(kind);
-}
-
-function readEntry(kind, name) {
-    const info = indexOf(kind).get(name);
-    if (!info) return null;
-    if (Date.now() - info.time > KINDS[kind].ttl) {
-        removeEntry(kind, name);
-        return null;
-    }
-    try {
-        return JSON.parse(fs.readFileSync(fileOf(kind, name, 'json'), 'utf8'));
-    } catch (_) {
-        return null;
-    }
-}
-
-setInterval(() => account.forEach(() => {
-    for (const kind of Object.keys(KINDS)) {
-        try { prune(kind); } catch (error) { console.error('Nettoyage .sup échoué :', error.message); }
-    }
-}), 10 * 60 * 1000).unref();
 
 // ---------------------------------------------------------------------------
 // Lecture du contenu d'un message
@@ -257,21 +164,30 @@ function sourceOf(media) {
     return { url: media.url, directPath: media.directPath, mediaKey: Buffer.from(media.mediaKey).toString('base64') };
 }
 
-async function downloadTo(media, type, file) {
-    let size = 0;
-    const limit = new Transform({
-        transform(chunk, _encoding, done) {
-            size += chunk.length;
-            done(size > MAX_MEDIA_BYTES ? new Error('fichier trop volumineux') : null, chunk);
+// Médias attendus d'une fiche : [{ ext, media, type }]
+function mediaParts(type, media, sound) {
+    return [{ ext: 'bin', media, type }, { ext: 'audio', media: sound, type: 'audio' }].filter((part) => part.media);
+}
+
+// Attend le média en cours de téléchargement, ou le retélécharge depuis le message brut s'il manque.
+// WhatsApp garde souvent le fichier un moment, même après la suppression.
+async function ensureMedia(kind, name, entry) {
+    let parts = null;
+    for (const ext of ['bin', 'audio']) {
+        await store.settled(kind, name, ext);
+        if (store.hasFile(kind, name, ext) || !(ext === 'bin' ? entry.source : entry.soundSource)) continue;
+        if (!parts) {
+            const raw = store.readRaw(kind, name);
+            const described = raw && describeContent(raw);
+            parts = mediaParts(entry.type, described?.media || entry.source, described?.sound || entry.soundSource);
         }
-    });
-    const part = `${file}.part`;
-    try {
-        const stream = await downloadContentFromMessage(media, type === 'voice' ? 'audio' : type);
-        await pipeline(stream, limit, fs.createWriteStream(part));
-        fs.renameSync(part, file);
-    } finally {
-        fs.rmSync(part, { force: true });
+        const part = parts.find((p) => p.ext === ext);
+        if (!part) continue;
+        try {
+            await store.download(kind, name, ext, part.media, part.type);
+        } catch (error) {
+            console.error('Nouveau téléchargement du média échoué :', error.message);
+        }
     }
 }
 
@@ -314,22 +230,12 @@ async function sendEntry(sock, kind, name, stored, head) {
         console.log(`[sup] contenu non récupéré (type technique : ${entry.technical || entry.type})`);
         return send({ text: `${full}\n${NOT_RECOVERED}` });
     };
-    // dernier essai : WhatsApp garde souvent le fichier un moment après la suppression
-    const available = async (target, source, type) => {
-        if (!fs.existsSync(target) && source) {
-            try {
-                await downloadTo(source, type, target);
-            } catch (error) {
-                console.error('Nouveau téléchargement du média échoué :', error.message);
-            }
-        }
-        return fs.existsSync(target);
-    };
     const media = { url: file };
     const extra = entry.extra || {};
 
     if (Object.values(MEDIA).includes(entry.type) || entry.type === 'voice') {
-        const found = await available(file, entry.source, entry.type);
+        await ensureMedia(kind, name, entry);
+        const found = fs.existsSync(file);
         // sticker avec son : le sticker, puis le son dans un second message
         if (entry.type === 'sticker' && extra.sound) {
             if (found) {
@@ -337,7 +243,7 @@ async function sendEntry(sock, kind, name, stored, head) {
                 await send({ sticker: media });
             } else await lost();
             const audio = fileOf(kind, name, 'audio');
-            if (await available(audio, entry.soundSource, 'audio')) {
+            if (fs.existsSync(audio)) {
                 return send({ audio: { url: audio }, mimetype: extra.sound.mimetype || 'audio/ogg; codecs=opus', ptt: extra.sound.ptt });
             }
             console.log('[sup] son du sticker non récupéré');
@@ -370,7 +276,9 @@ async function sendEntry(sock, kind, name, stored, head) {
 // Réception
 // ---------------------------------------------------------------------------
 
-async function storeIncoming(sock, message, described, association, groupStatus) {
+// Écrit la fiche et le message brut dès la réception ; le média suit, sans bloquer les messages suivants.
+// Renvoie ce qui continue ensuite : { media, sent }
+async function storeIncoming(sock, message, { described, association, groupStatus, raw, offline }) {
     const key = message.key;
     // un statut de groupe arrive dans le groupe, mais suit les réglages des statuts
     const isStatus = key.remoteJid === STATUS_JID || groupStatus;
@@ -379,17 +287,16 @@ async function storeIncoming(sock, message, described, association, groupStatus)
 
     const sender = isStatus || isGroup ? [key.participant, key.participantAlt] : [key.remoteJid, key.remoteJidAlt];
     const senderIds = sender.filter(Boolean);
-    if (!senderIds.length) return;
+    if (!senderIds.length) return {};
     const chatIds = isGroup ? [key.remoteJid] : isStatus ? [] : senderIds;
 
     const time = (toNumber(message.messageTimestamp) * 1000) || Date.now();
-    if (Date.now() - time > KINDS[kind].ttl) return;
+    if (Date.now() - time > KINDS[kind].ttl) return {};
 
     const watch = await isEnabled(sock, isStatus ? 'statutsup' : 'sup', senderIds, chatIds);
     const save = isStatus && await isEnabled(sock, 'statutsave', senderIds);
-    if (!watch && !save) return;
+    if (!watch && !save) return {};
 
-    indexOf(kind); // crée le dossier
     let name = nameOf(key.id);
     let rank = 1;
     // Version HD d'une photo ou d'une vidéo : même fiche que la version normale
@@ -398,6 +305,7 @@ async function storeIncoming(sock, message, described, association, groupStatus)
         name = nameOf(association.parentId);
         writeEntry(kind, nameOf(key.id), { time, alias: name });
     }
+    if (store.isGone(kind, name)) return {}; // déjà supprimé et transmis : reçu une seconde fois
 
     const known = readEntry(kind, name);
     const better = !known || rank > known.rank;
@@ -405,31 +313,26 @@ async function storeIncoming(sock, message, described, association, groupStatus)
     const joinsAlbum = albumName && !known?.album;
     if (!better && !joinsAlbum && (!save || known.saved)) { // déjà traité
         if (!known.text && described.text) writeEntry(kind, name, { ...known, text: described.text });
-        return;
+        return {};
     }
 
     const origin = {
         time, received: Date.now(), isStatus, groupStatus: groupStatus || undefined, senderIds, chatIds,
         group: isGroup ? key.remoteJid : null,
-        pushName: (message.pushName || '').trim(),
-        phone: await resolvePhone(sock, key, isStatus || isGroup)
+        pushName: (message.pushName || '').trim()
     };
     const entry = known || { ...origin };
+    const { media, sound, type, extra, technical } = described;
     if (better) {
-        const { media, sound, type, extra, technical } = described;
         Object.assign(entry, {
             rank, type, extra, technical, text: described.text || entry.text || '', source: media && sourceOf(media),
             soundSource: sound ? sourceOf(sound) : undefined
         });
-        for (const [part, partType, ext] of [[media, type, 'bin'], [sound, 'audio', 'audio']]) {
-            if (!part) continue;
-            try {
-                await downloadTo(part, partType, fileOf(kind, name, ext));
-            } catch (error) {
-                console.error('Téléchargement du média échoué :', error.message);
-            }
-        }
+        store.writeRaw(kind, name, raw);
     }
+    // à envoyer : noté sur disque, pour le faire au prochain démarrage si le bot s'arrête avant
+    const toSend = save && !entry.saved && entry.type !== 'album';
+    if (toSend) entry.toSave = true;
 
     // Élément d'un album : l'album retient la liste de ses éléments
     if (albumName) {
@@ -439,8 +342,29 @@ async function storeIncoming(sock, message, described, association, groupStatus)
         writeEntry(kind, entry.album, album);
     }
     writeEntry(kind, name, entry);
+    if (offline && !known && isStatus && type !== 'album') memory().caught++;
 
-    if (save && !entry.saved && entry.type !== 'album' && indexOf(kind).has(name)) await sendStatus(sock, name, entry);
+    const downloads = better ? mediaParts(type, media, sound).map((part) =>
+        store.download(kind, name, part.ext, part.media, part.type)
+            .catch((error) => console.error('Téléchargement du média échoué :', error.message))) : [];
+    const sent = toSend ? queueSave(sock, name, entry) : null;
+
+    // Numéro ET @lid gardés dans la fiche : l'auteur est retrouvé même si la correspondance manque plus tard
+    const ids = [...new Set([...entry.senderIds, ...await identitiesOf(sock, entry.senderIds)])];
+    if (ids.length > entry.senderIds.length) store.update(kind, name, { senderIds: ids });
+
+    return { media: Promise.all(downloads), sent };
+}
+
+// Les envois ont leur propre file, par discussion ou par auteur : ils attendent les médias
+// sans retarder l'enregistrement des messages suivants
+const sendQueue = (entry) => `envoi:${entry.group || entry.senderIds[0]}`;
+
+function queueSave(sock, name, { group, senderIds }) {
+    return inOrder(sendQueue({ group, senderIds }), async () => {
+        const entry = readEntry('statuses', name);
+        if (entry && !entry.saved) await sendStatus(sock, name, entry); // sinon : supprimé ou déjà envoyé
+    });
 }
 
 // Envoie un statut enregistré dans le self-chat
@@ -449,7 +373,7 @@ async function sendStatus(sock, name, entry) {
     const head = await header(sock, `💾 *${statusName(entry)} sauvegardé*${label}`, entry);
     await sendEntry(sock, 'statuses', name, entry, head);
     entry.saved = true;
-    writeEntry('statuses', name, entry);
+    store.update('statuses', name, { saved: true, copies: entry.copies });
 }
 
 const statusName = (entry) => (entry.groupStatus ? 'Statut de groupe' : 'Statut');
@@ -464,22 +388,28 @@ function findEntry(kind, id) {
     return target ? { kind, name: entry.alias, entry: target } : null;
 }
 
+// La suppression est notée sur disque avant l'envoi : si le bot s'arrête, elle part au prochain démarrage
+function queueDeleted(sock, kind, names) {
+    const first = names.map((name) => readEntry(kind, name)).find(Boolean);
+    if (!first) return null;
+    return inOrder(sendQueue(first), async () => {
+        for (const name of names) {
+            const entry = readEntry(kind, name);
+            if (entry?.deletion) await forwardDeleted(sock, kind, name, entry);
+        }
+    });
+}
+
 // Envoie dans le self-chat un contenu qui vient d'être supprimé
-async function forwardDeleted(sock, kind, name, entry, deletion) {
-    const { isStatus } = entry;
-    if (isStatus) {
-        entry.revoked = true;
-        writeEntry(kind, name, entry);
+async function forwardDeleted(sock, kind, name, entry) {
+    const { isStatus, deletion } = entry;
+    if (await isEnabled(sock, isStatus ? 'statutsup' : 'sup', entry.senderIds, entry.chatIds)) {
+        const labels = [LABELS[entry.type], entry.album ? 'album' : null].filter(Boolean).join(', ');
+        const title = `🗑️ *${isStatus ? statusName(entry) : 'Message'} supprimé*${labels ? ` (${labels})` : ''}`;
+        const head = await header(sock, title, entry, deletion.at, deletion.by);
+        await sendEntry(sock, kind, name, entry, head);
     }
-    if (!(await isEnabled(sock, isStatus ? 'statutsup' : 'sup', entry.senderIds, entry.chatIds))) {
-        if (isStatus) removeEntry(kind, name);
-        return;
-    }
-    const labels = [LABELS[entry.type], entry.album ? 'album' : null].filter(Boolean).join(', ');
-    const title = `🗑️ *${isStatus ? statusName(entry) : 'Message'} supprimé*${labels ? ` (${labels})` : ''}`;
-    const head = await header(sock, title, entry, deletion.at, deletion.by);
-    await sendEntry(sock, kind, name, entry, head);
-    removeEntry(kind, name);
+    forget(kind, name);
 }
 
 async function handleRevocation(sock, message, target) {
@@ -508,20 +438,20 @@ async function handleRevocation(sock, message, target) {
         }
     }
 
-    if (entry.type !== 'album') return forwardDeleted(sock, kind, name, entry, deletion);
-
+    const mark = (id) => store.update(kind, id, { deletion, ...(entry.isStatus ? { revoked: true } : {}) });
     // Tout l'album : chaque élément qui n'a pas encore été envoyé
-    for (const child of entry.children || []) {
-        const element = readEntry(kind, child);
-        if (element) await forwardDeleted(sock, kind, child, element, deletion);
+    const children = (entry.type === 'album' && entry.children) || [];
+    if (!children.length) { // message seul, ou album dont aucun élément n'est arrivé : on le dit quand même
+        mark(name);
+        return { sent: queueDeleted(sock, kind, [name]) };
     }
-    // aucun élément reçu : on le dit quand même
-    if (!entry.children?.length) return forwardDeleted(sock, kind, name, entry, deletion);
-    removeEntry(kind, name);
+    const received = children.filter(mark);
+    forget(kind, name);
+    return { sent: queueDeleted(sock, kind, received) };
 }
 
-// Les messages d'une même discussion passent l'un après l'autre : une suppression ou une
-// version HD qui arrive pendant le téléchargement attend qu'il soit terminé.
+// Les tâches d'une même file passent l'une après l'autre : une suppression attend que son message
+// soit enregistré, et un envoi attend le précédent.
 function inOrder(id, task) {
     const { pending } = memory();
     const next = (pending.get(id) || Promise.resolve())
@@ -532,12 +462,22 @@ function inOrder(id, task) {
     return next;
 }
 
-// Appelé par index.js pour TOUS les messages et statuts, quel que soit le mode du bot
-function handleUpsert(sock, { messages }) {
+// Appelé par lib/connection.js pour TOUS les messages et statuts, quel que soit le mode du bot,
+// y compris ceux reçus hors ligne (type 'append'). N'écrit jamais dans une discussion : seulement
+// dans le self-chat. La promesse aboutit quand médias et envois sont terminés.
+function handleUpsert(sock, { messages, type }) {
     const jobs = [];
+    const offline = type === 'append';
+    const add = (queue, task) => jobs.push(inOrder(queue, task).then((next) => next && Promise.all([next.media, next.sent])));
     for (const message of messages || []) {
         const key = message?.key;
-        if (!key?.id || !key.remoteJid || key.fromMe || !message.message) continue;
+        if (!key?.id || !key.remoteJid || key.fromMe) continue;
+        const { unreadable } = memory();
+        if (!message.message) { // pas encore déchiffrable : Baileys demande qu'il soit renvoyé
+            if (key.remoteJid === STATUS_JID && offline) unreadable.add(key.id);
+            continue;
+        }
+        const late = unreadable.delete(key.id);
         if (key.remoteJid.endsWith('@newsletter')) continue;
         if (key.remoteJid.endsWith('@broadcast') && key.remoteJid !== STATUS_JID) continue;
 
@@ -546,22 +486,63 @@ function handleUpsert(sock, { messages }) {
         const protocol = content?.protocolMessage;
         if (protocol) {
             if (protocol.type === 0 && protocol.key?.id) {
-                jobs.push(inOrder(queue, () => handleRevocation(sock, message, protocol.key)));
+                add(queue, () => handleRevocation(sock, message, protocol.key));
             }
             continue;
         }
-        // lus tout de suite : le message est modifié ensuite par le traitement des commandes
+        // lus tout de suite : le message est modifié ensuite par Baileys et par les commandes
         const described = describeContent(message.message);
         if (!described) continue;
+        const raw = store.encode(message.message);
         const groupStatus = wrappers.some((wrapper) => GROUP_STATUS.includes(wrapper));
         if (described.type === 'unknown') console.log(`[sup] type inconnu, structure reçue : ${shapeOf(message.message)}`);
         if (described.type === 'sticker') {
             const shape = shapeOf(message.message);
             if (described.sound || shape.includes('audioStickerMessage')) console.log(`[sticker avec son] structure reçue : ${shape}`);
         }
-        jobs.push(inOrder(queue, () => storeIncoming(sock, message, described, association, groupStatus)));
+        add(queue, () => storeIncoming(sock, message, { described, association, groupStatus, raw, offline: offline || late }));
     }
     return Promise.all(jobs);
+}
+
+// ---------------------------------------------------------------------------
+// Démarrage
+// ---------------------------------------------------------------------------
+
+// Relit le disque ; renvoie le nombre de statuts encore actifs (publiés depuis moins de 24 h)
+function reload() {
+    for (const kind of Object.keys(KINDS)) prune(kind);
+    return [...indexOf('statuses').values()].filter((info) => info.active).length;
+}
+
+// À chaque connexion : envoie ce qui attendait, retélécharge les médias manquants
+function resume(sock) {
+    for (const kind of ['messages', 'statuses']) {
+        const { todo, missing } = store.unfinished(kind);
+        for (const name of todo) {
+            const entry = readEntry(kind, name);
+            if (!entry) continue;
+            if (entry.deletion) queueDeleted(sock, kind, [name]);
+            else queueSave(sock, name, entry);
+        }
+        for (const name of missing) {
+            const entry = readEntry(kind, name);
+            if (entry) ensureMedia(kind, name, entry);
+        }
+    }
+}
+
+// Attend que les messages reçus soient enregistrés (pas leurs médias), puis dit combien de statuts
+// sont arrivés hors ligne depuis le dernier appel, et combien WhatsApp doit encore renvoyer
+async function caughtUp(limitMs = 10000) {
+    const state = memory();
+    const deadline = Date.now() + limitMs;
+    while ([...state.pending.keys()].some((id) => !id.startsWith('envoi:')) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+    const { caught } = state;
+    state.caught = 0;
+    return { caught, unreadable: state.unreadable.size };
 }
 
 // ---------------------------------------------------------------------------
@@ -671,6 +652,7 @@ const statusStore = {
     nameOf,
     get: (name) => readEntry('statuses', name),
     file: (name) => fileOf('statuses', name, 'bin'),
+    ensureMedia: (name, entry) => ensureMedia('statuses', name, entry),
     all: () => [...indexOf('statuses').keys()]
         .map((name) => ({ name, entry: readEntry('statuses', name) }))
         .filter((status) => status.entry && !status.entry.alias)
@@ -684,6 +666,8 @@ module.exports = {
     applyRule,
     ruleCount: (name) => loadConfig()[name].rules.length,
     handleUpsert,
+    // pour lib/connection.js
+    reload, resume, caughtUp,
     handleSupCommand,
     // pour les tests
     _internal: { parseCommand, describeContent, prune, writeEntry, indexOf, loadConfig }

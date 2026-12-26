@@ -291,6 +291,7 @@ async function publish(sock, { name, entry, test }, jids, track) {
         return post({ text: caption }, { backgroundColor: background, ...(extra.font ? { font: extra.font } : {}) });
     }
     const file = statusStore.file(name);
+    if (!fs.existsSync(file)) await statusStore.ensureMedia(name, entry); // retéléchargé si besoin
     if (!fs.existsSync(file)) throw new Error('le média n\'avait pas pu être téléchargé');
     const media = { url: file };
     if (entry.type === 'image') return post({ image: media, caption });

@@ -37,7 +37,6 @@ const { handleBadwordDetection } = require('./lib/antibadword');
 // Modules qui agissent aussi en dehors des commandes
 const { handleAutotypingForMessage, showTypingAfterCommand } = require('./commands/autotyping');
 const { handleAutoread } = require('./commands/autoread');
-const { handleAutoViewOnce } = require('./commands/viewonce');
 const { handleTicTacToeMove } = require('./commands/tictactoe');
 const { incrementMessageCount } = require('./commands/topmembers');
 const { handleTagDetection } = require('./commands/antitag');
@@ -143,23 +142,20 @@ async function dispatch(ctx) {
     return true;
 }
 
-async function handleMessages(sock, messageUpdate) {
-    let chatId;
+// Seulement les messages reçus en direct ('notify'). Ceux reçus hors ligne ('append') sont enregistrés
+// par lib/connection.js, mais n'exécutent aucune commande et ne reçoivent aucune réponse.
+async function handleMessages(sock, { messages, type }) {
+    if (type !== 'notify') return;
+    for (const message of messages || []) await handleMessage(sock, message);
+}
+
+async function handleMessage(sock, message) {
+    if (!message?.message) return;
+    const chatId = message.key?.remoteJid;
     try {
-        const { messages, type } = messageUpdate;
-        if (type !== 'notify') return;
-
-        const message = messages[0];
-        if (!message) return;
-        chatId = message.key?.remoteJid;
-
-        // Vues uniques : envoyées à soi-même dès leur réception (même quand le média manque)
-        await handleAutoViewOnce(sock, message);
-        if (!message.message) return;
-
         await handleAutoread(sock, message);
 
-        // Suppressions : traitées par commands/antidelete.js (écouteur dans index.js)
+        // Suppressions : traitées par commands/antidelete.js (appelé par lib/connection.js)
         if (message.message.protocolMessage?.type === 0) return;
 
         // Modules qui prennent la main avant tout le reste (.sup, .repost...) :
