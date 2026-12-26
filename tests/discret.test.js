@@ -6,7 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
-const { A, SELF, GROUP, STATUS, GODWIN, AWA, PAUL, image, viewOnce, statusOf, inGroup, live, bench } = require('./banc');
+const { A, SELF, GROUP, STATUS, GODWIN, AWA, PAUL, image, viewOnce, tagging, statusOf, inGroup, live, bench } = require('./banc');
 
 const VISIBLE = ['readMessages', 'sendReceipt', 'sendReceipts', 'chatModify', 'sendPresenceUpdate', 'presenceSubscribe'];
 const OLD_FILES = {
@@ -58,6 +58,27 @@ const TESTS = [
             await t.wait(3000);
             if (!t.sent.some((s) => s.react)) return 'plus aucune réaction « je m\'en occupe »';
             return nothing(t, mine);
+        }]
+    },
+    {
+        name: 'admin nommé ou retiré par quelqu\'un : aucune annonce ; .promote et .demote répondent toujours',
+        lives: [async (t) => {
+            await t.ask('.mode public');
+            const from = t.sent.length;
+            for (const action of ['promote', 'demote']) t.emit('group-participants.update', { id: GROUP, participants: [AWA], action, author: GODWIN });
+            await t.wait(1000);
+            if (t.sent.length > from) return `annonce envoyée : ${t.sent[from].text}`;
+            for (const [command, action] of [['.promote', 'promote'], ['.demote', 'demote']]) {
+                const start = t.sent.length;
+                await t.mine(tagging(`${command} @22890000002`, AWA), GROUP);
+                if (!await t.did('groupParticipantsUpdate', (chat, people, what) => what === action)) return `${command} n'a rien fait`;
+                // WhatsApp signale ensuite le changement : une seule réponse, pas d'annonce en plus
+                t.emit('group-participants.update', { id: GROUP, participants: [AWA], action, author: SELF });
+                await t.wait(1000);
+                const said = t.sent.slice(start).filter((s) => s.to === GROUP);
+                if (said.length !== 1) return `${command} : ${said.length} messages`;
+            }
+            return true;
         }]
     },
     {

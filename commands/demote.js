@@ -106,61 +106,7 @@ async function demoteCommand(sock, chatId, mentionedJids, message) {
     }
 }
 
-// Function to handle automatic demotion detection
-async function handleDemotionEvent(sock, groupId, participants, author) {
-    try {
-        // Safety check for participants
-        if (!Array.isArray(participants) || participants.length === 0) {
-            return;
-        }
-
-        // Add delay to avoid rate limiting
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        // Get usernames for demoted participants
-        const demotedUsernames = await Promise.all(participants.map(async jid => {
-            // Handle case where jid might be an object or not a string
-            const jidString = typeof jid === 'string' ? jid : (jid.id || jid.toString());
-            return `@${jidString.split('@')[0]}`;
-        }));
-
-        let demotedBy;
-        let mentionList = participants.map(jid => {
-            // Ensure all mentions are proper JID strings
-            return typeof jid === 'string' ? jid : (jid.id || jid.toString());
-        });
-
-        if (author && author.length > 0) {
-            // Ensure author has the correct format
-            const authorJid = typeof author === 'string' ? author : (author.id || author.toString());
-            demotedBy = `@${authorJid.split('@')[0]}`;
-            mentionList.push(authorJid);
-        } else {
-            demotedBy = 'System';
-        }
-
-        // Add delay to avoid rate limiting
-        await new Promise(resolve => setTimeout(resolve, 1000));
-
-        const demotionMessage = `*『 GROUP DEMOTION 』*\n\n` +
-            `👤 *Demoted User${participants.length > 1 ? 's' : ''}:*\n` +
-            `${demotedUsernames.map(name => `• ${name}`).join('\n')}\n\n` +
-            `👑 *Demoted By:* ${demotedBy}\n\n` +
-            `📅 *Date:* ${new Date().toLocaleString()}`;
-        
-        await sock.sendMessage(groupId, {
-            text: demotionMessage,
-            mentions: mentionList
-        });
-    } catch (error) {
-        console.error('Error handling demotion event:', error);
-        if (error.data === 429) {
-            await new Promise(resolve => setTimeout(resolve, 2000));
-        }
-    }
-}
-
-module.exports = { demoteCommand, handleDemotionEvent };
+module.exports = { demoteCommand };
 
 module.exports.commands = [
     { name: 'demote', botAdmin: true, senderAdmin: true, run: (c) => demoteCommand(c.sock, c.chatId, c.mentioned, c.message) }

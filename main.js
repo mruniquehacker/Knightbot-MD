@@ -44,8 +44,6 @@ const { handleMentionDetection } = require('./commands/mention');
 const { readState: readPmBlockerState } = require('./commands/pmblocker');
 const { handleJoinEvent } = require('./commands/welcome');
 const { handleLeaveEvent } = require('./commands/goodbye');
-const { handlePromotionEvent } = require('./commands/promote');
-const { handleDemotionEvent } = require('./commands/demote');
 const ownerCommand = require('./commands/owner');
 
 global.packname = settings.packname;
@@ -219,15 +217,11 @@ async function handleMessage(sock, message) {
 
 async function handleGroupParticipantUpdate(sock, update) {
     try {
-        const { id, participants, action, author } = update;
+        const { id, participants, action } = update;
         if (!id.endsWith('@g.us')) return;
 
-        // Les promotions ne sont annoncées qu'en mode public
-        if (action === 'promote') {
-            if (isPublicMode()) await handlePromotionEvent(sock, id, participants, author);
-        } else if (action === 'demote') {
-            if (isPublicMode()) await handleDemotionEvent(sock, id, participants, author);
-        } else if (action === 'add') {
+        // Seulement .welcome et .goodbye, s'ils sont activés. Un changement d'admin n'est jamais annoncé.
+        if (action === 'add') {
             await handleJoinEvent(sock, id, participants);
         } else if (action === 'remove') {
             await handleLeaveEvent(sock, id, participants);
