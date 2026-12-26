@@ -22,7 +22,6 @@ const SETTINGS = {
     'vv': onOff('.vv'),
     'credit': onOff('.credit'),
     'anticall': onOff('.anticall'),
-    'pmblocker': onOff('.pmblocker'),
     'mention': onOff('.mention'),
     'mode': { on: '.mode public', off: '.mode private', chat: SELF },
     'antilink': onOff('.antilink', GROUP),
@@ -223,13 +222,6 @@ const FEATURES = [
             const id = t.id();
             t.emit('call', [{ id, from: GODWIN, status: 'offer' }]);
             return await t.did('rejectCall', (call) => call === id) && t.did('updateBlockStatus', (who, what) => who === GODWIN && what === 'block');
-        }
-    },
-    {
-        name: '.pmblocker : messages privés bloqués', needs: ['pmblocker'],
-        works: async (t) => {
-            await t.receive({ conversation: 'coucou' }, { chat: AWA });
-            return t.did('updateBlockStatus', (who, what) => who === AWA && what === 'block');
         }
     },
     {

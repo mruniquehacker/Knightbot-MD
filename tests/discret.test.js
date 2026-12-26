@@ -11,6 +11,7 @@ const { A, SELF, GROUP, STATUS, GODWIN, AWA, PAUL, image, viewOnce, tagging, sta
 const VISIBLE = ['readMessages', 'sendReceipt', 'sendReceipts', 'chatModify', 'sendPresenceUpdate', 'presenceSubscribe'];
 const OLD_FILES = {
     'autoStatus.json': { enabled: true, reactOn: true }, 'autoread.json': { enabled: true }, 'autotyping.json': { enabled: true },
+    'pmblocker.json': { enabled: true, message: 'bloqué' },
     'userGroupData.json': { autoReaction: true, antilink: { [GROUP]: { enabled: true, action: 'warn' } }, antibadword: {}, welcome: {}, goodbye: {}, warnings: {} }
 };
 
@@ -33,6 +34,8 @@ const TESTS = [
             await t.receive({ conversation: 'coucou' }, inGroup(PAUL));
             await t.receive({ reactionMessage: { key: { remoteJid: SELF, id: 'x' }, text: '👍' } }, { chat: AWA });
             await t.wait(1500);
+            // ni message ni blocage : personne n'écrit à ma place
+            if (t.sent.some((s) => s.to !== SELF) || t.calls.some(([name]) => name === 'updateBlockStatus')) return 'a écrit à quelqu\'un ou l\'a bloqué';
             return nothing(t);
         }]
     },
@@ -85,21 +88,21 @@ const TESTS = [
         name: 'anciens réglages : effacés au démarrage, les autres gardés',
         lives: [async (t) => {
             const dir = path.dirname(t.file('x'));
-            const left = fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).isFile()).filter((f) => /^auto(status|read|typing)\.json/i.test(f) || fs.readFileSync(path.join(dir, f), 'utf8').includes('autoReaction'));
+            const left = fs.readdirSync(dir).filter((f) => fs.statSync(path.join(dir, f)).isFile()).filter((f) => /^(auto(status|read|typing)|pmblocker)\.json/i.test(f) || fs.readFileSync(path.join(dir, f), 'utf8').includes('autoReaction'));
             if (left.length) return `restent : ${left.join(', ')}`;
             return t.json('userGroupData.json').antilink[GROUP]?.action === 'warn' || 'réglage de l\'antilink perdu';
         }]
     },
     {
-        name: '.autostatus, .areact, .autoread, .autotyping : n\'existent plus',
+        name: '.autostatus, .areact, .autoread, .autotyping, .pmblocker : n\'existent plus',
         lives: [async (t) => {
-            const gone = ['autostatus', 'areact', 'autoreact', 'autoreaction', 'autoread', 'autotyping'];
+            const gone = ['autostatus', 'areact', 'autoreact', 'autoreaction', 'autoread', 'autotyping', 'pmblocker'];
             const back = gone.filter((name) => t.commandNames().includes(name));
             if (back.length) return back.join(', ');
             await t.ask('.menu texte');
             await t.ask('.settings');
             const said = t.sent.map((s) => s.text || s.caption || '').join('\n');
-            return !/auto ?(status|react|read|typing)|areact/i.test(said) || 'encore dans .menu ou .settings';
+            return !/auto ?(status|react|read|typing)|areact|pm ?blocker/i.test(said) || 'encore dans .menu ou .settings';
         }]
     },
     {

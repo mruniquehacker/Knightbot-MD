@@ -1,18 +1,18 @@
 # Commandes du bot
 
-État au 26/12/2026, après le ménage. **134 commandes**, plus 42 raccourcis (liste à la fin). Avant : 165.
+État au 26/12/2026, après le ménage. **133 commandes**, plus 42 raccourcis (liste à la fin). Avant : 165.
 
 | État | Nombre |
 |---|---|
-| ✅ Marche | 127 |
+| ✅ Marche | 126 |
 | 🕓 Cachée, « Bientôt disponible » | 7 |
-| 🗑️ Supprimée | 31 |
+| 🗑️ Supprimée | 32 |
 
 Comment c’est testé : le vrai code du bot, avec un faux WhatsApp. Internet était ouvert pour les commandes marquées 🌐, et le contenu reçu a été contrôlé. **Rien n’a été essayé sur un vrai téléphone.** Un service gratuit peut tomber ou revenir à tout moment.
 
 « Marche » peut avoir un défaut : il est écrit dans la raison.
 
-## ✅ Marchent (127)
+## ✅ Marchent (126)
 
 🌐 = dépend d’un service en ligne. 🔧 = réparée ou refaite pendant ce ménage (38).
 
@@ -48,7 +48,7 @@ Comment c’est testé : le vrai code du bot, avec un faux WhatsApp. Internet é
 | Groupes | `.groupinfo` `.staff` | 🔧 Répond bien. Groupe sans photo : image neutre. |
 | Groupes | `.warnings` | 🔧 Affiche le vrai nombre d’avertissements. |
 | Groupes | `.antilink` `.antitag` `.antibadword` `.ban` `.unban` `.kick` `.promote` `.demote` `.warn` `.mute` `.unmute` `.resetlink` `.delete` `.setgname` `.setgdesc` `.setgpp` `.tag` `.tagall` `.hidetag` `.tagnotadmin` `.topmembers` `.jid` | Répond bien. Essayé avec un faux WhatsApp. |
-| Réglages | `.mode` `.settings` `.anticall` `.pmblocker` `.mention` `.setmention` `.setpp` | Répond bien. Essayé avec un faux WhatsApp. |
+| Réglages | `.mode` `.settings` `.anticall` `.mention` `.setmention` `.setpp` | Répond bien. Essayé avec un faux WhatsApp. |
 | Messages, statuts et comptes | `.sup` `.statutsup` `.statutsave` `.repost` `.credit` `.vv` | Répond bien, et déjà couvert par les anciens tests (faux WhatsApp). |
 | Messages, statuts et comptes | `.pair` `.unpair` | Ici, seul le mode d’emploi a été essayé. Le reste est couvert par les anciens tests (faux WhatsApp). |
 | Messages, statuts et comptes | `.cleartmp` | Vide bien les fichiers temporaires. |
@@ -67,7 +67,7 @@ Absentes du menu. Elles répondent « 🕓 Bientôt disponible. ». Pour en rouv
 | `.tg` | Le robot Telegram de l’ancien auteur était refusé ; son jeton est retiré. | Ton propre robot, créé avec @BotFather (`TELEGRAM_BOT_TOKEN` dans `.env`) |
 | `.news` | Titres américains, en anglais, avec la clé de l’ancien auteur. | Source en français, ou une clé à toi (`NEWS_API_KEY` dans `.env`) |
 
-## 🗑️ Supprimées (31)
+## 🗑️ Supprimées (32)
 
 Le code d’avant reste dans git, à l’étiquette `avant-menage-commandes`.
 
@@ -93,6 +93,7 @@ Le code d’avant reste dans git, à l’étiquette `avant-menage-commandes`.
 | `.areact` | `.autoreact` `.autoreaction` | Réagissait à chaque commande. |
 | `.autoread` | – | Marquait les messages comme lus. |
 | `.autotyping` | – | Affichait « écrit… ». |
+| `.pmblocker` | – | Bloquait toute personne qui t’écrivait en privé, même un contact. |
 
 ## Raccourcis (42)
 

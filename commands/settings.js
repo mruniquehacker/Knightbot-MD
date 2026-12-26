@@ -26,7 +26,6 @@ async function settingsCommand(sock, chatId, message) {
         const dataDir = account.current().dataDir;
 
         const mode = { isPublic: require('../lib/mode').isPublic() };
-        const pmblocker = readJsonSafe(`${dataDir}/pmblocker.json`, { enabled: false });
         const anticall = readJsonSafe(`${dataDir}/anticall.json`, { enabled: false });
         const userGroupData = readJsonSafe(`${dataDir}/userGroupData.json`, {
             antilink: {}, antibadword: {}, welcome: {}, goodbye: {}, antitag: {}
@@ -44,7 +43,6 @@ async function settingsCommand(sock, chatId, message) {
         lines.push('*BOT SETTINGS*');
         lines.push('');
         lines.push(`• Mode: ${mode.isPublic ? 'Public' : 'Private'}`);
-        lines.push(`• PM Blocker: ${pmblocker.enabled ? 'ON' : 'OFF'}`);
         lines.push(`• Anticall: ${anticall.enabled ? 'ON' : 'OFF'}`);
         if (groupId) {
             lines.push('');

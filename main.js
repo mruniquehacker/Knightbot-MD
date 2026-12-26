@@ -41,7 +41,6 @@ const { handleTicTacToeMove } = require('./commands/tictactoe');
 const { incrementMessageCount } = require('./commands/topmembers');
 const { handleTagDetection } = require('./commands/antitag');
 const { handleMentionDetection } = require('./commands/mention');
-const { readState: readPmBlockerState } = require('./commands/pmblocker');
 const { handleJoinEvent } = require('./commands/welcome');
 const { handleLeaveEvent } = require('./commands/goodbye');
 const ownerCommand = require('./commands/owner');
@@ -185,19 +184,6 @@ async function handleMessage(sock, message) {
             } catch (error) {
                 console.error('Message non compté (.topmembers) :', error.message);
             }
-        }
-
-        // Blocage des messages privés (.pmblocker)
-        if (!isGroup && !ctx.isOwner) {
-            try {
-                const pmState = readPmBlockerState();
-                if (pmState.enabled) {
-                    await sock.sendMessage(chatId, { text: pmState.message || 'Private messages are blocked. Please contact the owner in groups only.' });
-                    await new Promise((resolve) => setTimeout(resolve, 1500));
-                    try { await sock.updateBlockStatus(chatId, 'block'); } catch (e) { }
-                    return;
-                }
-            } catch (e) { }
         }
 
         if (!userMessage.startsWith('.')) {
