@@ -4,7 +4,22 @@ const path = require('path');
 const axios = require('axios');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const jsonFile = require('../lib/jsonFile');
-const { normalizeJid, ownIds } = require('../lib/identity');
+const { normalizeJid, identitiesOf, ownIds, senderOf } = require('../lib/identity');
+
+// Une seule réponse par personne et par heure, tous groupes confondus.
+// mentionReplies.json : { identifiant: heure de la réponse }
+const HOUR = 3600 * 1000;
+const repliesPath = () => account.dataPath('mentionReplies.json');
+
+// true si c'est mon tour de répondre à cette personne ; l'heure est notée avant l'envoi, pour que
+// deux mentions reçues ensemble n'aient qu'une réponse
+function takeTurn(ids) {
+	const now = Date.now();
+	const recent = Object.entries(jsonFile.read(repliesPath(), {}, { backup: false })).filter(([, at]) => now - at < HOUR);
+	if (recent.some(([id]) => ids.includes(id))) return false;
+	jsonFile.write(repliesPath(), Object.fromEntries([...recent, ...ids.map((id) => [id, now])]), { backup: false });
+	return true;
+}
 
 function loadState() {
 	try {
@@ -95,6 +110,7 @@ async function handleMentionDetection(sock, chatId, message) {
 		const isMe = mentioned.some((jid) => own.includes(normalizeJid(jid))) ||
 			(!mentioned.length && written.some((word) => own.some((id) => id.split('@')[0] === word.slice(1))));
 		if (!isMe) return;
+		if (!takeTurn(await identitiesOf(sock, senderOf(message.key)))) return;
 
 		// Send custom asset or default fallback
 		if (!state.assetPath) {
@@ -250,7 +266,7 @@ module.exports.help = [
         "names": [
             "mention"
         ],
-        "text": "Active ou coupe cette réponse aux mentions.",
+        "text": "Active ou coupe cette réponse aux mentions. Une réponse par personne et par heure.",
         "example": ".mention on",
         "options": [
             "on / off"

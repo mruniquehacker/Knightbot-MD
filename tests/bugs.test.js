@@ -391,6 +391,30 @@ const BUGS = [
     },
     // --- Appels et mentions (26/12/2026)
     {
+        name: 'mention : coupée au départ ; une seule réponse par personne et par heure, même après un redémarrage',
+        lives: [async (t) => {
+            const hi = () => t.sent.filter((s) => s.text === 'Hi').length;
+            const call = async (from) => { await t.receive(tagging(`@${A} salut`, SELF), typeof from === 'string' ? inGroup(from) : from); await t.wait(300); };
+            await call(GODWIN);
+            if (hi()) return 'répond sans avoir été activée';
+            await t.ask('.mention on');
+            // deux mentions en même temps, puis une autre sous son identifiant masqué dans un autre groupe
+            await Promise.all([call(GODWIN), call(GODWIN)]);
+            await call({ chat: '1203630000002@g.us', participant: LIDS[GODWIN] });
+            if (hi() !== 1) return `${hi()} réponses à la même personne`;
+            await call(AWA);
+            return hi() === 2 || 'pas de réponse à une autre personne';
+        }, async (t) => {
+            const hi = () => t.sent.filter((s) => s.text === 'Hi').length;
+            const call = async (from) => { await t.receive(tagging(`@${A} salut`, SELF), inGroup(from)); await t.wait(300); };
+            await call(GODWIN);
+            if (hi()) return 'répond encore après un redémarrage';
+            t.advance(61);
+            await call(GODWIN);
+            return hi() === 1 || 'ne répond plus une heure après';
+        }]
+    },
+    {
         name: 'anticall : coupé au départ',
         lives: [async (t) => {
             t.emit('call', [{ id: 'C1', from: GODWIN, chatId: GODWIN, status: 'offer', date: new Date() }]);

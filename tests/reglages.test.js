@@ -243,7 +243,7 @@ const FEATURES = [
         }
     },
     {
-        name: '.mention : réponse quand on me mentionne', needs: ['mention'],
+        name: '.mention : réponse quand on me mentionne', needs: ['mention'], later: 61, // une réponse par heure
         works: async (t) => {
             const from = t.sent.length;
             await t.receive(tagging(`@${A} salut`, SELF), inGroup(GODWIN));
