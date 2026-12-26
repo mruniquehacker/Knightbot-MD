@@ -136,6 +136,35 @@ const cases = [
     ['.bot désactive les messages modifiés sauf ceux de Awa', { action: 'message_edited', on: false, target: 'ALL', except: ['Awa'] }],
     ['.bot ne montre pas les messages modifiés de Jonathan', { action: 'message_edited', mode: 'auto', on: false, target: J }],
     ['.bot joue les messages modifiés', { action: 'play', query: 'les messages modifiés' }],
+    // Recherche et détecteur de mytho
+    ['.bot détecteur de mytho sur Jonathan : samedi', { action: 'archive_search', mytho: true, target: J, topic: 'samedi', period: undefined }],
+    ['.bot detecteur de mito sur Jonathan: la fête de samedi', { action: 'archive_search', mytho: true, target: J, topic: 'la fête de samedi' }],
+    [".bot lance le détecteur de mytho sur Jonathan à propos de l'argent", { action: 'archive_search', mytho: true, target: J, topic: "l'argent" }],
+    ['.bot détecteur de mytho sur Jonathan', { action: 'archive_search', mytho: true, target: J, missing: 'topic' }],
+    ['.bot détecteur de mytho', { action: 'archive_search', mytho: true, missing: 'target' }],
+    ['.bot ne lance pas le détecteur de mytho sur Jonathan', { action: 'unknown' }],
+    [".bot qu'est-ce que Jonathan m'a dit sur l'argent ?", { action: 'archive_search', target: J, topic: "l'argent" }],
+    [".bot qu’est-ce qu’Awa a dit hier à propos du loyer", { action: 'archive_search', target: 'Awa', topic: 'loyer', period: 'hier' }],
+    [".bot qu'est-ce que Jonathan m'a dit sur le loyer cette semaine", { action: 'archive_search', target: J, topic: 'le loyer', period: 'cette semaine' }],
+    [".bot qu'est-ce que Jonathan m'a dit sur samedi", { action: 'archive_search', target: J, topic: 'samedi', period: undefined }],
+    [".bot qu'est-ce que Jonathan m'a dit samedi ?", { action: 'archive_search', target: J, topic: undefined, period: 'samedi' }],
+    [".bot que m'a dit Ange de Lomé sur le voyage", { action: 'archive_search', target: 'Ange de Lomé', topic: 'le voyage' }],
+    [".bot Jonathan m'a dit quoi sur l'argent", { action: 'archive_search', target: J, topic: "l'argent" }],
+    [".bot qu'est-ce que Jonathan m'a dit ?", { action: 'archive_search', target: J, missing: 'topic' }],
+    [".bot qu'est-ce que j'ai dit à Awa sur le loyer", { action: 'archive_search', mine: true, place: 'Awa', topic: 'le loyer', target: undefined }],
+    [".bot qu'est-ce qu'on a dit sur la fête dans le groupe Famille", { action: 'archive_search', target: 'ALL', topic: 'la fête', place: 'Famille' }],
+    ['.bot retrouve le lien que Awa a envoyé hier', { action: 'archive_search', target: 'Awa', kind: 'link', period: 'hier', topic: undefined }],
+    ['.bot retrouv le lien de Awa', { action: 'archive_search', target: 'Awa', kind: 'link' }],
+    ['.bot retrouve la photo que Godwin 🔥 a envoyée mardi', { action: 'archive_search', target: 'Godwin 🔥', kind: 'image', period: 'mardi' }],
+    ['.bot retrouve le message de Awa sur le mot de passe', { action: 'archive_search', target: 'Awa', topic: 'le mot de passe', kind: undefined }],
+    ['.bot cherche mot de passe wifi', { action: 'archive_search', topic: 'mot de passe wifi', target: 'ALL' }],
+    ['.bot cherche le mot loyer chez Awa', { action: 'archive_search', topic: 'loyer', target: 'Awa' }],
+    ['.bot retrouve le mot de passe', { action: 'archive_search', topic: 'le mot de passe', target: 'ALL' }],
+    ['.bot quand est-ce que Jonathan a parlé de mariage', { action: 'archive_search', target: J, topic: 'mariage' }],
+    ['.bot ne cherche pas le loyer', { action: 'unknown' }],
+    [".bot joue qu'est-ce que tu m'as dit", { action: 'play' }],
+    ['.bot cherche le son de Himra', { action: 'unknown' }],
+    ['.bot republie le statut que Awa a envoyé hier', { action: 'repost' }],
     // Musique, liens, reste
     ['.bot joue moi Tiakola cœur de pirate', { action: 'play', query: 'Tiakola cœur de pirate' }],
     ['.bot il faut jouer Tiakola', { action: 'play', query: 'Tiakola' }],
@@ -153,7 +182,7 @@ const cases = [
 let failed = 0;
 for (const [text, want, options] of cases) {
     const got = parse(text, { now: Date.UTC(2026, 11, 26, 14), ...options });
-    const flat = { ...got, period: got.period?.label, target: got.target && (got.target.type === 'name' ? got.target.name : got.target.type.toUpperCase()) };
+    const flat = { ...got, period: got.period?.label, place: got.place && (got.place.name || got.place.type.toUpperCase()), target: got.target && (got.target.type === 'name' ? got.target.name : got.target.type.toUpperCase()) };
     try { for (const key of Object.keys(want)) assert.deepStrictEqual(flat[key], want[key], key); if (!('missing' in want)) assert.strictEqual(got.missing, undefined, 'missing'); }
     catch (e) { failed++; console.log('ÉCHEC', text, '\n   ', JSON.stringify(got)); }
     if (process.argv.includes('-v')) console.log(text, '=>', describe(got));

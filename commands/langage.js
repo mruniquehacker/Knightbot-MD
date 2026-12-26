@@ -57,7 +57,7 @@ const chatOf = (sock, message) => (inSelfChat(sock, message) ? 'moi' : message.k
 
 // La mémoire du bot : questions, listes et réponses vont toujours dans ma discussion avec moi-même,
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
-const PRIVATE = ['data_show', 'data_erase', 'data_keep'];
+const PRIVATE = ['data_show', 'data_erase', 'data_keep', 'archive_search'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -85,7 +85,7 @@ async function findTargets(ctx, queries, options, done, found = []) {
     if (ctx.chosen?.[id]) return next(ctx.chosen[id]);
 
     const result = await viewonce.resolveTarget(ctx.sock, ctx.message, query.name, 'on',
-        { command: '.bot', peopleOnly: options.peopleOnly, what: options.what });
+        { command: '.bot', peopleOnly: query.peopleOnly ?? options.peopleOnly, what: options.what });
 
     if (result.choices) {
         // « du groupe X » ou « du contact X » départage
@@ -302,6 +302,22 @@ function listEdited(ctx, intent) {
         present(ctx, await memoire.edited(ctx.sock, { target, name: target && nameOfTarget(target), period: intent.period })));
 }
 
+function searchArchive(ctx, intent) {
+    const queries = [
+        ...queryOf(intent.target).map((q) => ({ ...q, role: 'who', peopleOnly: true })),
+        ...queryOf(intent.place).map((q) => ({ ...q, role: 'place' }))
+    ];
+    return findTargets(ctx, queries, {}, async (found) => {
+        const people = found.filter((target) => target.role === 'who');
+        const place = found.find((target) => target.role === 'place');
+        return present(ctx, await memoire.find(ctx.sock, {
+            ...intent, place, placeLabel: place && nameOfTarget(place),
+            who: people.length ? { ids: people.flatMap((target) => target.ids) } : undefined,
+            name: people.map(nameOfTarget).join(' et ')
+        }));
+    });
+}
+
 function keepFor(ctx, intent) {
     const { days } = intent;
     if (!archive.CHOICES.includes(days)) return tell(ctx, 'Je peux garder le texte de tes messages 7, 30 ou 90 jours. Par exemple : « .bot garde mes messages 30 jours ».');
@@ -353,6 +369,7 @@ async function execute(ctx, intent) {
         case 'calls': return setting(ctx, intent);
         case 'credit': return tell(ctx, credit.setEnabled(ctx.sock, intent.on));
         case 'message_edited': return intent.mode === 'auto' ? setting(ctx, intent) : listEdited(ctx, intent);
+        case 'archive_search': return searchArchive(ctx, intent);
         case 'data_show': return tell(ctx, myData.describe());
         case 'data_erase': return intent.confirmed ? tell(ctx, myData.erase()) : confirm(ctx, intent, myData.question());
         case 'data_keep': return keepFor(ctx, intent);
@@ -418,8 +435,8 @@ async function takeAnswer(sock, message, text) {
     if (intent.missing === 'target' && wordsIn(text) <= 8) {
         next = complete(intent, text);
         if (next === intent) return false;
-        if (next.target.type === 'all') {
-            await say(ctx, 'Donne le nom d\'un contact : je ne republie pas ceux de tout le monde d\'un coup.');
+        if (next.target.type === 'all' && !(isPrivate(intent) && !intent.mytho)) {
+            await say(ctx, intent.mytho ? 'Donne le nom d\'une seule personne.' : 'Donne le nom d\'un contact : je ne republie pas ceux de tout le monde d\'un coup.');
             return true;
         }
     } else if (intent.missing === 'count' && wordsIn(text) <= 3 && /^(les\s+)?(\d{1,3}|tous|toutes|tout|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)(\s+derniers?)?$/i.test(text)) {
@@ -428,6 +445,8 @@ async function takeAnswer(sock, message, text) {
     } else if (intent.missing === 'action' && wordsIn(text) <= 4) {
         next = parse(`.bot ${text} ${sentence.replace(BOT, '')}`);
         if (next.action === 'unknown' || next.missing === 'action') return false;
+    } else if (intent.missing === 'topic' && wordsIn(text) <= 8) {
+        next = complete(intent, text);
     } else if (intent.missing === 'query' && wordsIn(text) <= 15) {
         next = { action: 'play', query: text };
     }

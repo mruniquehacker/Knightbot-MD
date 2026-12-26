@@ -333,6 +333,113 @@ const TESTS = [
             const none = await asks(t, '.bot montre-moi les messages modifiés de Awa hier');
             return /Rien/.test(none) || none;
         }]
+    },
+    // --- 1.2 -----------------------------------------------------------------
+    {
+        name: 'recherche : accents et fautes tolérés, 5 meilleurs résultats, « suite », dans ma discussion',
+        lives: [async (t) => {
+            await t.knows();
+            await says(t, 'Je n\'ai plus d\'argent en ce moment', GODWIN);
+            await says(t, 'l’ARGENT arrive demain', GODWIN);
+            await says(t, 'mon arjent est bloqué', GODWIN);
+            await says(t, 'il fait beau', GODWIN);
+            await says(t, 'argent chez Awa', AWA);
+            for (let i = 1; i <= 4; i++) await says(t, `encore l'argent numéro ${i}`, inGroup(GODWIN));
+            const from = t.sent.length;
+            const first = await asks(t, '.bot qu\'est-ce que Godwin m\'a dit sur l\'argent ?', GROUP);
+            if (t.sent.slice(from).some((s) => s.to !== SELF)) return 'répondu dans le groupe';
+            if ((first.match(/^\*\d+\.\*/gm) || []).length !== 5 || /beau|chez Awa/.test(first) || !/groupe Groupe/.test(first) || !/\d\d\/\d\d à \d\d:\d\d/.test(first)) return first;
+            const second = await asks(t, 'suite');
+            return (first + second).includes('arjent') && (second.match(/^\*\d+\.\*/gm) || []).length === 2 || second;
+        }]
+    },
+    {
+        name: 'recherche : « le lien que Awa a envoyé hier »', later: DAY,
+        lives: [async (t) => {
+            await t.knows();
+            await says(t, 'regarde https://exemple.com/robe', AWA);
+            await says(t, 'pas de lien ici', AWA);
+            await says(t, 'https://exemple.com/godwin', GODWIN);
+            return true;
+        }, async (t) => {
+            await says(t, 'https://exemple.com/aujourdhui', AWA);
+            const found = await asks(t, '.bot retrouve le lien que Awa a envoyé hier');
+            return /exemple\.com\/robe/.test(found) && !/pas de lien|godwin|aujourdhui/.test(found) || found;
+        }]
+    },
+    {
+        name: 'recherche : ce que j\'ai dit, dans une discussion, et un nombre exact',
+        lives: [async (t) => {
+            await t.knows();
+            await t.mine('je te dois 5000', AWA);
+            await t.mine('je te dois 500', AWA);
+            await t.mine('je dois 5000 à Godwin', GODWIN);
+            await says(t, '5000 reçus', AWA);
+            const found = await asks(t, '.bot qu\'est-ce que j\'ai dit à Awa sur 5000');
+            return /te dois 5000/.test(found) && !/dois 500\b|à Godwin|reçus/.test(found) || found;
+        }]
+    },
+    {
+        name: 'recherche : rien trouvé, personne inconnue, deux contacts possibles',
+        lives: [async (t) => {
+            await t.knows();
+            t.emit('contacts.upsert', [{ id: PAUL, name: 'Awa Boutique' }]);
+            await t.wait(100);
+            await says(t, 'le loyer', AWA);
+            await says(t, 'le loyer de la boutique', PAUL);
+            const none = await asks(t, '.bot cherche girafe');
+            if (!/rien trouvé[^]*depuis le/i.test(none)) return none;
+            const nobody = await asks(t, '.bot qu\'est-ce que Zorglub a dit sur le loyer', GROUP);
+            if (!/Aucun contact trouvé pour « Zorglub »/.test(nobody) || t.sent.at(-1).to !== SELF) return nobody;
+            const which = await asks(t, '.bot qu\'est-ce que Awa a dit sur le loyer', GROUP);
+            if (!/1\..*Awa[^]*2\..*Awa/.test(which) || t.sent.at(-1).to !== SELF) return which;
+            const line = which.split('\n').find((l) => /Boutique/.test(l))[0];
+            const found = await asks(t, line);
+            return /loyer de la boutique/.test(found) || found;
+        }]
+    },
+    {
+        name: 'mytho : tout, dans l\'ordre des dates, versions modifiées et supprimées comprises, sans accuser',
+        lives: [async (t) => {
+            await t.knows();
+            await says(t, 'samedi je serai chez moi', AWA, 'K1');
+            await says(t, 'samedi au marché', GODWIN, 'K2');
+            await says(t, 'dimanche je dors', AWA, 'K3');
+            await says(t, 'Samedi ? j\'étais au village', inGroup(AWA), 'K4');
+            await says(t, 'je viens samedi', AWA, 'K5');
+            await edits(t, 'K5', 'je viens peut-être', AWA); // le mot n'est plus que dans la première version
+            await t.revoke('K1', { chat: AWA });
+            await t.wait(200);
+            const shown = await asks(t, '.bot détecteur de mytho sur Awa : samedi');
+            if (/marché|dors/.test(shown)) return shown;
+            if (!/chez moi[^]*supprimé[^]*village[^]*(viens samedi[^]*peut-être|peut-être[^]*viens samedi)/i.test(shown)) return shown;
+            if (/ment(i|eur|euse|ir|songe)|mytho|contradiction/i.test(shown)) return `accuse : ${shown}`;
+            const ask = await asks(t, '.bot détecteur de mytho sur Awa');
+            if (!/Sur quel sujet/.test(ask)) return ask;
+            const answer = await asks(t, 'le village');
+            return /j'étais au village/.test(answer) || answer;
+        }]
+    },
+    {
+        name: 'recherche : 40 000 messages, réponse en moins de 3 secondes, sans bloquer le bot',
+        lives: [async (t) => {
+            await t.knows();
+            await says(t, 'le trésor est caché', AWA);
+            const { DatabaseSync } = require('node:sqlite');
+            const db = new DatabaseSync(t.file('archive.db'));
+            db.exec('BEGIN');
+            const add = db.prepare('INSERT INTO messages (msg_id, chat, author, from_me, time, type, text) VALUES (?, ?, ?, 0, ?, \'text\', ?)');
+            for (let i = 0; i < 40000; i++) add.run(`B${i}`, AWA, AWA, Date.now() - i * 60000, `bonjour message${i} pour parler du temps${i % 977} et de la famille`);
+            db.exec('COMMIT');
+            db.close();
+            let worst = 0, last = performance.now();
+            const beat = setInterval(() => { worst = Math.max(worst, performance.now() - last); last = performance.now(); }, 10);
+            const from = performance.now();
+            const found = await asks(t, '.bot cherche tresor');
+            const took = performance.now() - from;
+            clearInterval(beat);
+            return /trésor est caché/.test(found) && took < 3000 && worst < 400 || `${Math.round(took)} ms, bloqué ${Math.round(worst)} ms : ${found.slice(0, 200)}`;
+        }]
     }
 ];
 
