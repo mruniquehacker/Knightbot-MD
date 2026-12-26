@@ -1,15 +1,12 @@
+const { profilePhoto } = require('../lib/photo');
+
 async function staffCommand(sock, chatId, msg) {
     try {
         // Get group metadata
         const groupMetadata = await sock.groupMetadata(chatId);
         
         // Get group profile picture
-        let pp;
-        try {
-            pp = await sock.profilePictureUrl(chatId, 'image');
-        } catch {
-            pp = 'https://i.imgur.com/2wzGhpF.jpeg'; // Default image
-        }
+        const pp = await profilePhoto(sock, chatId);
 
         // Get admins from participants
         const participants = groupMetadata.participants;
@@ -30,7 +27,7 @@ async function staffCommand(sock, chatId, msg) {
 
         // Send the message with image and mentions
         await sock.sendMessage(chatId, {
-            image: { url: pp },
+            image: pp,
             caption: text,
             mentions: [...groupAdmins.map(v => v.id), owner]
         });

@@ -1,67 +1,24 @@
-const fetch = require('node-fetch');
+// .stupid : dessin moqueur avec la photo d'une personne et ton texte.
+const montage = require('../lib/montage');
+const { photoFor, targetOf } = require('../lib/photo');
 
-async function stupidCommand(sock, chatId, quotedMsg, mentionedJid, sender, args) {
+async function stupidCommand(c) {
+    const who = targetOf(c.message) || c.senderId;
+    const text = c.rawArgs.replace(/@\d+/g, '').trim().slice(0, 40) || 'je suis bête';
     try {
-        // Determine the target user
-        let who = quotedMsg 
-            ? quotedMsg.sender 
-            : mentionedJid && mentionedJid[0] 
-                ? mentionedJid[0] 
-                : sender;
-
-        // Get the text for the stupid card (default to "im+stupid" if not provided)
-        let text = args && args.length > 0 ? args.join(' ') : 'im+stupid';
-        
-        // Get the profile picture URL
-        let avatarUrl;
-        try {
-            avatarUrl = await sock.profilePictureUrl(who, 'image');
-        } catch (error) {
-            console.error('Error fetching profile picture:', error);
-            avatarUrl = 'https://telegra.ph/file/24fa902ead26340f3df2c.png'; // Default avatar
-        }
-
-        // Fetch the stupid card from the API
-        const apiUrl = `https://some-random-api.com/canvas/misc/its-so-stupid?avatar=${encodeURIComponent(avatarUrl)}&dog=${encodeURIComponent(text)}`;
-        const response = await fetch(apiUrl);
-        
-        if (!response.ok) {
-            throw new Error(`API responded with status: ${response.status}`);
-        }
-
-        // Get the image buffer
-        const imageBuffer = await response.buffer();
-
-        // Send the image with caption
-        await sock.sendMessage(chatId, {
-            image: imageBuffer,
-            caption: `*@${who.split('@')[0]}*`,
-            mentions: [who]
-        });
-
+        const image = await montage.stupid(await photoFor(c.sock, c.message), text);
+        await c.sock.sendMessage(c.chatId, { image, caption: `*@${who.split('@')[0]}*`, mentions: [who] }, { quoted: c.message });
     } catch (error) {
-        console.error('Error in stupid command:', error);
-        await sock.sendMessage(chatId, { 
-            text: '❌ Sorry, I couldn\'t generate the stupid card. Please try again later!'
-        });
+        console.error('Erreur .stupid :', error);
+        await c.sock.sendMessage(c.chatId, { text: `❌ ${/décor/.test(error.message) ? error.message : 'Cette photo n’a pas pu être lue. Essaie avec une autre.'}` }, { quoted: c.message });
     }
 }
 
 module.exports = { stupidCommand };
 
-module.exports.commands = [
-    { name: 'stupid', aliases: ['itssostupid', 'iss'], run: (c) => stupidCommand(c.sock, c.chatId, c.quoted, c.mentioned, c.senderId, c.userMessage.split(' ').slice(1)) }
-];
+module.exports.commands = [{ name: 'stupid', aliases: ['itssostupid', 'iss'], run: stupidCommand }];
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    {
-        "section": "jeux",
-        "names": [
-            "stupid"
-        ],
-        "text": "Carte moqueuse avec la photo d’une personne et ton texte.",
-        "example": ".stupid @nom il a oublié",
-        "part": "Entre membres"
-    }
+    { section: 'jeux', part: 'Entre membres', names: ['stupid'], text: 'Carte moqueuse avec la photo d’une personne et ton texte.', example: '.stupid @nom il a oublié' }
 ];

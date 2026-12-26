@@ -1,101 +1,51 @@
-const axios = require('axios');
-const { fetchBuffer } = require('../lib/myfunc');
+// .imagine / .flux / .dalle <description> : crée une image avec Pollinations (gratuit, sans clé).
+// Ce service donne une image toutes les 45 secondes pour tout le serveur : les demandes passent l'une après l'autre.
+const MAX_WAITING = 3;
+const TRIES = 4;
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function imagineCommand(sock, chatId, message) {
-    try {
-        // Get the prompt from the message
-        const prompt = message.message?.conversation?.trim() || 
-                      message.message?.extendedTextMessage?.text?.trim() || '';
-        
-        // Remove the command prefix and trim
-        const imagePrompt = prompt.slice(8).trim();
-        
-        if (!imagePrompt) {
-            await sock.sendMessage(chatId, {
-                text: 'Please provide a prompt for the image generation.\nExample: .imagine a beautiful sunset over mountains'
-            }, {
-                quoted: message
-            });
-            return;
-        }
+let line = Promise.resolve();
+let waiting = 0;
 
-        // Send processing message
-        await sock.sendMessage(chatId, {
-            text: '🎨 Generating your image... Please wait.'
-        }, {
-            quoted: message
-        });
-
-        // Enhance the prompt with quality keywords
-        const enhancedPrompt = enhancePrompt(imagePrompt);
-
-        // Make API request
-        const response = await axios.get(`https://shizoapi.onrender.com/api/ai/imagine?apikey=shizo&query=${encodeURIComponent(enhancedPrompt)}`, {
-            responseType: 'arraybuffer'
-        });
-
-        // Convert response to buffer
-        const imageBuffer = Buffer.from(response.data);
-
-        // Send the generated image
-        await sock.sendMessage(chatId, {
-            image: imageBuffer,
-            caption: `🎨 Generated image for prompt: "${imagePrompt}"`
-        }, {
-            quoted: message
-        });
-
-    } catch (error) {
-        console.error('Error in imagine command:', error);
-        await sock.sendMessage(chatId, {
-            text: '❌ Failed to generate image. Please try again later.'
-        }, {
-            quoted: message
-        });
+async function create(prompt) {
+    const seed = Math.floor(Math.random() * 1e6); // une image différente à chaque fois
+    const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt.slice(0, 800))}?width=1024&height=1024&nologo=true&safe=true&seed=${seed}`;
+    for (let attempt = 1; ; attempt++) {
+        const response = await fetch(url, { signal: AbortSignal.timeout(90000) });
+        if (response.ok && /^image\//.test(response.headers.get('content-type') || '')) return Buffer.from(await response.arrayBuffer());
+        const limited = response.status === 402 || response.status === 429;
+        if (!limited || attempt === TRIES) throw Object.assign(new Error(`réponse ${response.status}`), { limited });
+        const seconds = Number((await response.text()).match(/retry after (\d+)/i)?.[1]) || 45;
+        await wait((Math.min(seconds, 60) + 1) * 1000);
     }
 }
 
-// Function to enhance the prompt
-function enhancePrompt(prompt) {
-    // Quality enhancing keywords
-    const qualityEnhancers = [
-        'high quality',
-        'detailed',
-        'masterpiece',
-        'best quality',
-        'ultra realistic',
-        '4k',
-        'highly detailed',
-        'professional photography',
-        'cinematic lighting',
-        'sharp focus'
-    ];
-
-    // Randomly select 3-4 enhancers
-    const numEnhancers = Math.floor(Math.random() * 2) + 3; // Random number between 3-4
-    const selectedEnhancers = qualityEnhancers
-        .sort(() => Math.random() - 0.5)
-        .slice(0, numEnhancers);
-
-    // Combine original prompt with enhancers
-    return `${prompt}, ${selectedEnhancers.join(', ')}`;
+async function imagineCommand(sock, chatId, message, prompt) {
+    const say = (text) => sock.sendMessage(chatId, { text }, { quoted: message });
+    if (!prompt) return say('Décris l’image voulue. Exemple : .imagine un coucher de soleil sur la mer');
+    if (waiting >= MAX_WAITING) return say('⏳ Trop de personnes demandent une image en ce moment. Réessaie dans 2 ou 3 minutes.');
+    waiting++;
+    const mine = line.then(() => create(prompt));
+    line = mine.catch(() => { });
+    try {
+        await say(`🎨 Je crée ton image. Cela peut prendre ${waiting > 1 ? 'quelques minutes' : 'une minute'}.`);
+        await sock.sendMessage(chatId, { image: await mine, caption: `🎨 ${prompt}` }, { quoted: message });
+    } catch (error) {
+        console.error('Erreur .imagine :', error);
+        await say(error.limited ? '❌ Le service gratuit a atteint sa limite (une image toutes les 45 secondes pour tout le bot). Réessaie dans quelques minutes.'
+            : '❌ Le service d’images ne répond pas. Réessaie plus tard.');
+    } finally {
+        waiting--;
+    }
 }
 
 module.exports = imagineCommand;
 
 module.exports.commands = [
-    { name: 'imagine', aliases: ['flux', 'dalle'], run: (c) => imagineCommand(c.sock, c.chatId, c.message) }
+    { name: 'imagine', aliases: ['flux', 'dalle'], run: (c) => imagineCommand(c.sock, c.chatId, c.message, c.rawArgs) }
 ];
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    {
-        "section": "outils",
-        "names": [
-            "imagine"
-        ],
-        "text": "Crée une image à partir d’une description.",
-        "example": ".imagine un coucher de soleil sur la mer",
-        "part": "IA"
-    }
+    { section: 'outils', part: 'IA', names: ['imagine'], text: 'Crée une image à partir d’une description.', example: '.imagine un coucher de soleil sur la mer' }
 ];

@@ -1,70 +1,25 @@
-const axios = require('axios');
+// .wasted @nom : « Wasted » sur la photo d'une personne.
+const { EFFECTS } = require('../lib/montage');
+const { photoFor, targetOf } = require('../lib/photo');
 
 async function wastedCommand(sock, chatId, message) {
-    let userToWaste;
-    
-    // Check for mentioned users
-    if (message.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length > 0) {
-        userToWaste = message.message.extendedTextMessage.contextInfo.mentionedJid[0];
-    }
-    // Check for replied message
-    else if (message.message?.extendedTextMessage?.contextInfo?.participant) {
-        userToWaste = message.message.extendedTextMessage.contextInfo.participant;
-    }
-    
-    if (!userToWaste) {
-        await sock.sendMessage(chatId, { 
-            text: 'Please mention someone or reply to their message to waste them!' 
-        }, { quoted: message });
-        return;
-    }
-
+    const who = targetOf(message);
+    if (!who) return sock.sendMessage(chatId, { text: 'Mentionne une personne ou réponds à son message.' }, { quoted: message });
     try {
-        // Get user's profile picture
-        let profilePic;
-        try {
-            profilePic = await sock.profilePictureUrl(userToWaste, 'image');
-        } catch {
-            profilePic = 'https://i.imgur.com/2wzGhpF.jpeg'; // Default image if no profile pic
-        }
-
-        // Get the wasted effect image
-        const wastedResponse = await axios.get(
-            `https://some-random-api.com/canvas/overlay/wasted?avatar=${encodeURIComponent(profilePic)}`,
-            { responseType: 'arraybuffer' }
-        );
-
-        // Send the wasted image
         await sock.sendMessage(chatId, {
-            image: Buffer.from(wastedResponse.data),
-            caption: `⚰️ *Wasted* : ${userToWaste.split('@')[0]} 💀\n\nRest in pieces!`,
-            mentions: [userToWaste]
-        });
-
-    } catch (error) {
-        console.error('Error in wasted command:', error);
-        await sock.sendMessage(chatId, { 
-            text: 'Failed to create wasted image! Try again later.' 
+            image: await EFFECTS.wasted(await photoFor(sock, message)), caption: `⚰️ @${who.split('@')[0]} 💀 Repose en paix !`, mentions: [who]
         }, { quoted: message });
+    } catch (error) {
+        console.error('Erreur .wasted :', error);
+        await sock.sendMessage(chatId, { text: '❌ Cette photo n’a pas pu être lue. Essaie avec une autre.' }, { quoted: message });
     }
 }
 
 module.exports = wastedCommand;
 
-module.exports.commands = [
-    { name: 'wasted', aliases: ['waste'], run: (c) => wastedCommand(c.sock, c.chatId, c.message) }
-];
+module.exports.commands = [{ name: 'wasted', aliases: ['waste'], run: (c) => wastedCommand(c.sock, c.chatId, c.message) }];
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    {
-        "section": "jeux",
-        "names": [
-            "wasted"
-        ],
-        "text": "Affiche « Wasted » sur la photo d’une personne.",
-        "example": ".wasted @nom",
-        "tip": "Mentionne la personne ou réponds à son message.",
-        "part": "Entre membres"
-    }
+    { section: 'jeux', part: 'Entre membres', names: ['wasted'], text: 'Affiche « Wasted » sur la photo d’une personne.', example: '.wasted @nom', tip: 'Mentionne la personne ou réponds à son message.' }
 ];

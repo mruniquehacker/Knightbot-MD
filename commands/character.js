@@ -1,4 +1,4 @@
-const axios = require('axios');
+const { profilePhoto } = require('../lib/photo');
 
 async function characterCommand(sock, chatId, message) {
     let userToAnalyze;
@@ -21,12 +21,7 @@ async function characterCommand(sock, chatId, message) {
 
     try {
         // Get user's profile picture
-        let profilePic;
-        try {
-            profilePic = await sock.profilePictureUrl(userToAnalyze, 'image');
-        } catch {
-            profilePic = 'https://i.imgur.com/2wzGhpF.jpeg'; // Default image if no profile pic
-        }
+        const profilePic = await profilePhoto(sock, userToAnalyze);
 
         const traits = [
             "Intelligent", "Creative", "Determined", "Ambitious", "Caring",
@@ -62,7 +57,7 @@ async function characterCommand(sock, chatId, message) {
 
         // Send the analysis with the user's profile picture
         await sock.sendMessage(chatId, {
-            image: { url: profilePic },
+            image: profilePic,
             caption: analysis,
             mentions: [userToAnalyze]
         });

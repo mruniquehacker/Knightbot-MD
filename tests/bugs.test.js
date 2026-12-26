@@ -205,6 +205,19 @@ const BUGS = [
             return t.said(AWA, /Pong/) && !t.said(PAUL, /Pong/);
         }]
     },
+    // --- 14
+    {
+        name: 'warnings : affiche le vrai nombre d\'avertissements, même donné sous l\'autre identifiant',
+        lives: [async (t) => {
+            await t.ask(tagging('.warn @22890000003', PAUL), GROUP);
+            await t.until(() => t.said(GROUP, /1\/3/));
+            await t.ask(tagging('.warn @903', LIDS[PAUL]), GROUP);
+            return t.until(() => t.said(GROUP, /Warning Count.*1\/3|2\/3/));
+        }, async (t) => {
+            await t.ask(tagging('.warnings @22890000003', PAUL), GROUP);
+            return await t.until(() => t.said(GROUP, /: 2 avertissement/)) || t.sent.map((s) => s.text).join(' | ');
+        }]
+    },
     // --- 6
     {
         name: 'ban : la modération s\'applique aussi à la personne bannie',

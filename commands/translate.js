@@ -1,135 +1,77 @@
-const fetch = require('node-fetch');
-
-async function handleTranslateCommand(sock, chatId, message, match) {
-    try {
-        // Show typing indicator
-        await sock.presenceSubscribe(chatId);
-        await sock.sendPresenceUpdate('composing', chatId);
-
-        let textToTranslate = '';
-        let lang = '';
-
-        // Check if it's a reply
-        const quotedMessage = message.message?.extendedTextMessage?.contextInfo?.quotedMessage;
-        if (quotedMessage) {
-            // Get text from quoted message
-            textToTranslate = quotedMessage.conversation || 
-                            quotedMessage.extendedTextMessage?.text || 
-                            quotedMessage.imageMessage?.caption || 
-                            quotedMessage.videoMessage?.caption || 
-                            '';
-
-            // Get language from command
-            lang = match.trim();
-        } else {
-            // Parse command arguments for direct message
-            const args = match.trim().split(' ');
-            if (args.length < 2) {
-                return sock.sendMessage(chatId, {
-                    text: `*TRANSLATOR*\n\nUsage:\n1. Reply to a message with: .translate <lang> or .trt <lang>\n2. Or type: .translate <text> <lang> or .trt <text> <lang>\n\nExample:\n.translate hello fr\n.trt hello fr\n\nLanguage codes:\nfr - French\nes - Spanish\nde - German\nit - Italian\npt - Portuguese\nru - Russian\nja - Japanese\nko - Korean\nzh - Chinese\nar - Arabic\nhi - Hindi`,
-                    quoted: message
-                });
-            }
-
-            lang = args.pop(); // Get language code
-            textToTranslate = args.join(' '); // Get text to translate
-        }
-
-        if (!textToTranslate) {
-            return sock.sendMessage(chatId, {
-                text: '❌ No text found to translate. Please provide text or reply to a message.',
-                quoted: message
-            });
-        }
-
-        // Try multiple translation APIs in sequence
-        let translatedText = null;
-        let error = null;
-
-        // Try API 1 (Google Translate API)
-        try {
-            const response = await fetch(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${lang}&dt=t&q=${encodeURIComponent(textToTranslate)}`);
-            if (response.ok) {
-                const data = await response.json();
-                if (data && data[0] && data[0][0] && data[0][0][0]) {
-                    translatedText = data[0][0][0];
-                }
-            }
-        } catch (e) {
-            error = e;
-        }
-
-        // If API 1 fails, try API 2
-        if (!translatedText) {
-            try {
-                const response = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(textToTranslate)}&langpair=auto|${lang}`);
-                if (response.ok) {
-                    const data = await response.json();
-                    if (data && data.responseData && data.responseData.translatedText) {
-                        translatedText = data.responseData.translatedText;
-                    }
-                }
-            } catch (e) {
-                error = e;
-            }
-        }
-
-        // If API 2 fails, try API 3
-        if (!translatedText) {
-            try {
-                const response = await fetch(`https://api.dreaded.site/api/translate?text=${encodeURIComponent(textToTranslate)}&lang=${lang}`);
-                if (response.ok) {
-                    const data = await response.json();
-                    if (data && data.translated) {
-                        translatedText = data.translated;
-                    }
-                }
-            } catch (e) {
-                error = e;
-            }
-        }
-
-        if (!translatedText) {
-            throw new Error('All translation APIs failed');
-        }
-
-        // Send translation
-        await sock.sendMessage(chatId, {
-            text: `${translatedText}`,
-        }, {
-            quoted: message
-        });
-
-    } catch (error) {
-        console.error('❌ Error in translate command:', error);
-        await sock.sendMessage(chatId, {
-            text: '❌ Failed to translate text. Please try again later.\n\nUsage:\n1. Reply to a message with: .translate <lang> or .trt <lang>\n2. Or type: .translate <text> <lang> or .trt <text> <lang>',
-            quoted: message
-        });
-    }
-}
-
-module.exports = {
-    handleTranslateCommand
+// .translate / .trt <texte> <langue>, ou .trt <langue> en réponse à un message. Sans langue : en français.
+// Une erreur d'un service n'est jamais envoyée comme si c'était la traduction.
+const LANGUAGES = {
+    fr: 'français francais', en: 'anglais', es: 'espagnol', de: 'allemand', it: 'italien', pt: 'portugais', nl: 'néerlandais neerlandais',
+    ru: 'russe', ar: 'arabe', zh: 'chinois', ja: 'japonais', ko: 'coréen coreen', hi: 'hindi', tr: 'turc', pl: 'polonais', sw: 'swahili',
+    ee: 'ewe éwé', yo: 'yoruba', ha: 'haoussa', ln: 'lingala', wo: 'wolof', bm: 'bambara', ig: 'igbo', ak: 'twi', am: 'amharique',
+    uk: 'ukrainien', ro: 'roumain', el: 'grec', he: 'hébreu hebreu', sv: 'suédois suedois', vi: 'vietnamien', th: 'thaï thai', id: 'indonésien', fa: 'persan', la: 'latin', ht: 'créole creole'
+};
+const languageOf = (word) => {
+    const w = String(word || '').toLowerCase();
+    return Object.keys(LANGUAGES).find((code) => code === w || LANGUAGES[code].split(' ').includes(w));
 };
 
-module.exports.commands = [
-    { name: 'translate', aliases: ['trt'], react: false, run: (c) => handleTranslateCommand(c.sock, c.chatId, c.message, c.rest) }
-];
+async function ask(url) {
+    const response = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0' }, signal: AbortSignal.timeout(15000) });
+    if (!response.ok) throw new Error(`réponse ${response.status}`);
+    return response.json();
+}
+
+// Chaque service renvoie la traduction complète, ou échoue
+const SERVICES = {
+    google: async (text, to) => {
+        const data = await ask(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${to}&dt=t&q=${encodeURIComponent(text)}`);
+        return data[0].map((part) => part[0] || '').join(''); // une partie par phrase
+    },
+    'google (dictionnaire)': async (text, to) => {
+        const data = await ask(`https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl=${to}&q=${encodeURIComponent(text)}`);
+        return [].concat(data[0])[0];
+    },
+    mymemory: async (text, to) => {
+        if (Buffer.byteLength(text) > 500) throw new Error('texte trop long pour ce service');
+        const data = await ask(`https://api.mymemory.translated.net/get?langpair=Autodetect%7C${to}&q=${encodeURIComponent(text)}`);
+        const translated = data.responseData?.translatedText;
+        // ce service écrit ses erreurs à la place de la traduction
+        if (Number(data.responseStatus) !== 200 || /MYMEMORY WARNING|INVALID (SOURCE|TARGET) LANGUAGE|QUERY LENGTH LIMIT/i.test(translated)) throw new Error(`refus : ${String(data.responseDetails || translated).slice(0, 80)}`);
+        return translated;
+    }
+};
+
+async function translate(text, to) {
+    for (const [name, service] of Object.entries(SERVICES)) {
+        try {
+            const translated = await service(text, to);
+            if (typeof translated === 'string' && translated.trim()) return translated.trim();
+        } catch (error) {
+            console.error(`Traduction, ${name} : ${error.message}`);
+        }
+    }
+    return null;
+}
+
+async function translateCommand(c) {
+    const say = (text) => c.sock.sendMessage(c.chatId, { text }, { quoted: c.message });
+    const quoted = c.quoted;
+    let text = quoted?.conversation || quoted?.extendedTextMessage?.text || quoted?.imageMessage?.caption || quoted?.videoMessage?.caption || '';
+    let to = 'fr';
+    if (text) {
+        if (c.rawArgs && !(to = languageOf(c.rawArgs))) return say(`Je ne connais pas la langue « ${c.rawArgs} ». Exemples : fr, en, es, de, pt, ar.`);
+    } else {
+        const words = c.rawArgs.split(/\s+/).filter(Boolean);
+        const last = words.length > 1 && languageOf(words[words.length - 1]);
+        text = c.rawArgs;
+        if (last) { to = last; text = c.rawArgs.replace(/\s+\S+$/, ''); }
+    }
+    if (!text) return say('*Traduire*\n\n.trt Bonjour tout le monde en\n.trt es : en réponse à un message\nSans langue, je traduis en français.\n\nLangues : fr, en, es, de, it, pt, ar, ru, zh, ee (éwé)...');
+    if (text.length > 3000) return say('❌ Ce texte est trop long. Le maximum est 3000 signes.');
+    return say(await translate(text, to) || '❌ Les services de traduction refusent de répondre pour le moment. Réessaie plus tard.');
+}
+
+module.exports = { translate };
+
+module.exports.commands = [{ name: 'translate', aliases: ['trt'], react: false, run: translateCommand }];
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
-    {
-        "section": "outils",
-        "names": [
-            "translate"
-        ],
-        "text": "Traduit un texte.",
-        "example": ".trt Bonjour en",
-        "options": [
-            "En réponse à un message : .trt <langue>",
-            ".trt <texte> <langue> : fr, en, es…"
-        ],
-        "part": "Utile"
-    }
+    { section: 'outils', part: 'Utile', names: ['translate'], text: 'Traduit un texte.', example: '.trt Bonjour en', options: ['En réponse à un message : .trt <langue>', '.trt <texte> <langue> : fr, en, es…', 'Sans langue : en français'] }
 ];

@@ -170,64 +170,6 @@ async function stickercropCommand(sock, chatId, message) {
 
 module.exports = stickercropCommand;
 
-// Helper: convert a raw media buffer to a cropped sticker using same pipeline
-async function stickercropFromBuffer(inputBuffer, isAnimated) {
-    const tmpDir = path.join(process.cwd(), 'tmp');
-    if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
-
-    const tempInput = path.join(tmpDir, `cropbuf_${crypto.randomUUID()}`);
-    const tempOutput = path.join(tmpDir, `cropbuf_out_${crypto.randomUUID()}.webp`);
-
-    fs.writeFileSync(tempInput, inputBuffer);
-
-    // Size-based trim like stickercrop
-    const fileSizeKB = inputBuffer.length / 1024;
-    const isLargeFile = fileSizeKB > 5000;
-
-    let ffmpegCommand;
-    if (isAnimated) {
-        if (isLargeFile) {
-            ffmpegCommand = `ffmpeg -y -i "${tempInput}" -t 2 -vf "crop=min(iw\\,ih):min(iw\\,ih),scale=512:512,fps=8" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 30 -compression_level 6 -b:v 100k -max_muxing_queue_size 1024 "${tempOutput}"`;
-        } else {
-            ffmpegCommand = `ffmpeg -y -i "${tempInput}" -t 3 -vf "crop=min(iw\\,ih):min(iw\\,ih),scale=512:512,fps=12" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 50 -compression_level 6 -b:v 150k -max_muxing_queue_size 1024 "${tempOutput}"`;
-        }
-    } else {
-        ffmpegCommand = `ffmpeg -y -i "${tempInput}" -vf "crop=min(iw\\,ih):min(iw\\,ih),scale=512:512,format=rgba" -c:v libwebp -preset default -loop 0 -vsync 0 -pix_fmt yuva420p -quality 75 -compression_level 6 "${tempOutput}"`;
-    }
-
-    await new Promise((resolve, reject) => {
-        exec(ffmpegCommand, (error) => {
-            if (error) return reject(error);
-            resolve();
-        });
-    });
-
-    const webpBuffer = fs.readFileSync(tempOutput);
-
-    const img = new webp.Image();
-    await img.load(webpBuffer);
-    const json = {
-        'sticker-pack-id': crypto.randomBytes(32).toString('hex'),
-        'sticker-pack-name': settings.packname,
-        'emojis': ['✂️']
-    };
-    const exifAttr = Buffer.from([0x49, 0x49, 0x2A, 0x00, 0x08, 0x00, 0x00, 0x00, 0x01, 0x00, 0x41, 0x57, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x16, 0x00, 0x00, 0x00]);
-    const jsonBuffer = Buffer.from(JSON.stringify(json), 'utf8');
-    const exif = Buffer.concat([exifAttr, jsonBuffer]);
-    exif.writeUIntLE(jsonBuffer.length, 14, 4);
-    img.exif = exif;
-    const finalBuffer = await img.save(null);
-
-    try {
-        fs.unlinkSync(tempInput);
-        fs.unlinkSync(tempOutput);
-    } catch {}
-
-    return finalBuffer;
-}
-
-module.exports.stickercropFromBuffer = stickercropFromBuffer;
-
 module.exports.commands = [
     { name: 'crop', noArgs: true, typing: true, run: (c) => stickercropCommand(c.sock, c.chatId, c.message) }
 ];
