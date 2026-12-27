@@ -52,6 +52,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | Mes fans (phrase seulement) | .bot qui regarde le plus mes statuts ?<br>.bot qui regarde mes statuts en premier ?<br>.bot qui ne regarde plus mes statuts ?<br>.bot qui a vu mon dernier statut ?<br>.bot est-ce que Awa regarde mes statuts ? | Le classement sur 30 jours, d’après les vues envoyées par WhatsApp. Le bot dit quels statuts ne sont pas comptés. |
 | Mon coffre (phrase seulement) | En réponse à un statut ou un message : .bot garde ça dans mon coffre sous le nom recettes<br>.bot ouvre mon coffre<br>.bot sors recettes<br>.bot supprime recettes de mon coffre<br>.bot vide mon coffre | Garde pour toujours, dans ma discussion seulement. 200 Mo par utilisateur (`COFFRE_MAX_MB` dans `.env`). Effacer attend un « oui ». |
 | Statut programmé (phrase seulement) | .bot publie ça en statut demain à 7h<br>.bot publie ça samedi à 18h30 seulement pour Awa et Paul<br>.bot mes statuts programmés<br>.bot annule le statut programmé<br>.bot publie-le maintenant | Heure GMT+0. Le bot montre qui le verra et attend « oui ». Bot éteint à l’heure prévue : il demande avant de publier en retard. |
+| Question en statut (phrase seulement) | .bot demande en statut : c’est quoi mon meilleur défaut ?<br>.bot les réponses à ma question<br>.bot fais-en une image | Pose la question après ton « oui », puis rassemble les réponses en un seul message, dans ma discussion seulement. L’image ne montre aucun nom et n’est pas publiée. |
 
 ### Messages supprimés
 

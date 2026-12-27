@@ -17,7 +17,7 @@ const BATCHES = 6;
 const ACTIONS = {
     play: 'play', video: 'play', facebook: 'download', instagram: 'download', vv: 'view_once', sup: 'message_deleted',
     statutsup: 'status_deleted', statutsave: 'status_save', repost: 'repost|repost_cancel', credit: 'credit', anticall: 'calls',
-    bot: 'menu|status_send|archive_search|archive_deleted|message_edited|data_show|data_erase|data_keep|missed_show|choices_forget|promise_list|promise_add|promise_done|report_now|report_set|report_state|radar_add|radar_off|radar_list|seen_show|moves_show|post_send|lists_create|lists_add|lists_show|lock_show|lock_stop|fans_show|vault_put|vault_list|vault_get|vault_drop|plan_add|plan_list|plan_cancel|plan_now'
+    bot: 'menu|status_send|archive_search|archive_deleted|message_edited|data_show|data_erase|data_keep|missed_show|choices_forget|promise_list|promise_add|promise_done|report_now|report_set|report_state|radar_add|radar_off|radar_list|seen_show|moves_show|post_send|lists_create|lists_add|lists_show|lock_show|lock_stop|fans_show|vault_put|vault_list|vault_get|vault_drop|plan_add|plan_list|plan_cancel|plan_now|survey_show|survey_image'
 };
 
 const quote = { image: image('Q1'), sticker: { stickerMessage: { mimetype: 'image/webp', directPath: 'Q2', mediaKey: 'KEY' } }, text: { conversation: 'Bonjour les amis' } };

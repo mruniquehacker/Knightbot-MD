@@ -1,0 +1,68 @@
+# Question en statut et ses réponses (commands/question.js)
+
+=! demande en statut : {texte}
+demande en statut {texte}
+demande sur mon statut : {texte}
+pose une question en statut : {texte}
+pose la question en statut : {texte}
+pose cette question en statut : {texte}
+question en statut : {texte}
+mets une question en statut : {texte}
+publie une question en statut : {texte}
+poste une question en statut : {texte}
+lance une question en statut : {texte}
+fais un sondage en statut : {texte}
+sondage en statut : {texte}
+une question en statut : {texte}
+demande aux autres en statut : {texte}
+demande dans mon statut : {texte}
+fais un sondage sur mon statut : {texte}
+interroge mes contacts en statut : {texte}
+demande à tout le monde en statut : {texte}
+demande aux gens en statut : {texte}
+demande à mes contacts sur mon statut : {texte}
+je veux demander en statut : {texte}
+ask on my status: {texte}
+
+= les réponses à ma question
+montre les réponses à ma question
+montre-moi les réponses
+donne-moi les réponses
+les réponses de mon statut
+les résultats de ma question
+les résultats du sondage
+lis les réponses
+résume les réponses
+rassemble les réponses
+qui a répondu à ma question
+qui a répondu à mon statut
+combien de personnes ont répondu à ma question
+j'ai combien de réponses
+j'ai eu des réponses à ma question
+qu'est-ce qu'ils ont répondu
+qu'est-ce que les gens ont répondu
+ils ont répondu quoi à ma question
+quelles réponses j'ai eues
+on a répondu à ma question
+quelqu'un a répondu à ma question
+où en est ma question
+where are the answers to my question
+
+= fais une image des réponses
+fais une image avec les réponses
+fais une image de ma question
+fais une image des réponses à ma question
+mets les réponses en image
+mets les réponses sur une photo
+transforme les réponses en image
+crée une image avec les réponses
+génère une image des réponses
+donne-moi les réponses en image
+sors les réponses en photo
+une image des réponses
+fais un visuel avec les réponses
+cache les noms et fais une image des réponses
+je veux une image des réponses
+fais une affiche avec les réponses
+fais une photo des réponses sans les noms
+image of the answers

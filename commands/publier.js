@@ -7,8 +7,10 @@ const account = require('../lib/account');
 const jsonFile = require('../lib/jsonFile');
 const nameSearch = require('../lib/nameSearch');
 const { REFUSALS } = require('../lib/langagePublier');
+const { HINT } = require('../lib/langageQuestion');
 const { prepare } = require('./signature');
 const verrouille = require('./verrouille');
+const sondage = require('./question');
 const repost = require('./repost');
 
 const SHOWN = 10; // au-delà, un nombre au lieu des noms
@@ -142,8 +144,9 @@ async function question(sock, message, intent, audience, { when, none = 'publié
     const list = await repost.audience(sock, audience);
     return {
         text: [
-            `Publier ${status.what || 'ce statut'}${status.note || ''}${intent.lock ? ', caché,' : ''}${when ? ` ${when},` : ''} ${forWhom(list, audience)} ?`,
+            `Publier ${intent.survey ? `${status.what === 'ce texte' ? '' : `${status.what} avec `}cette question` : status.what || 'ce statut'}${status.note || ''}${intent.lock ? ', caché,' : ''}${when ? ` ${when},` : ''} ${forWhom(list, audience)} ?`,
             ...(intent.lock ? [lockLine(status.what, intent.lock)] : []),
+            ...(intent.survey ? [`❓ ${intent.survey}\n${HINT}`, 'Les réponses n\'arrivent que chez toi.'] : []),
             ...list.absent,
             ...(list.skipped && !audience.only ? [`ℹ️ ${persons(list.skipped)} ne le ${list.skipped > 1 ? 'verront' : 'verra'} pas, par prudence : numéro incomplet chez moi.`] : []),
             '', 'Réponds *oui* (5 minutes).'
@@ -167,9 +170,9 @@ async function publish(sock, message, intent) {
 }
 
 // Mon statut, prêt : { entry, bytes, thumbnail, note }. track : prévenu de l'envoi et d'un refus ; done : une fois confirmé par WhatsApp.
-async function send(sock, status, { audience, lock }, { track, done } = {}) {
-    const shown = lock ? await verrouille.disguise(status, lock) : { entry: status.entry, bytes: status.bytes };
-    const tell = said(audience, `${lock ? ` verrouillé (${lock.code})` : ''}${status.note}`);
+async function send(sock, status, { audience, lock, survey }, { track, done } = {}) {
+    const shown = lock ? await verrouille.disguise(status, lock) : { entry: status.entry, bytes: status.bytes, ...(survey && { track: sondage.track(survey) }) };
+    const tell = said(audience, `${survey ? ' avec ta question' : ''}${lock ? ` verrouillé (${lock.code})` : ''}${status.note}`);
     return repost.publishAll(sock, [{
         mine: true, ...shown, limited: isLimited(audience), said: (list) => { done?.(); return tell(list); },
         track: { sending: (key) => { shown.track?.sending(key); track?.sending(key); }, refused: (key) => { shown.track?.refused(key); track?.refused(key); } }

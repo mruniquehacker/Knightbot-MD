@@ -97,7 +97,7 @@ async function add(sock, message, intent) {
         const id = crypto.randomBytes(6).toString('hex');
         if (bytes) name = reserve.put(`programme-${id}`, bytes);
         const plan = {
-            id, at: intent.at, state: 'wait', entry, file: name, size: bytes?.length || 0, note, audience: intent.audience, lock: intent.lock,
+            id, at: intent.at, state: 'wait', entry, file: name, size: bytes?.length || 0, note, audience: intent.audience, lock: intent.lock, survey: intent.survey,
             ...(thumbnail?.length && { thumbnail: Buffer.from(thumbnail).toString('base64') })
         };
         save([...plans(), plan]);

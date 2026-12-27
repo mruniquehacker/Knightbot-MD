@@ -13,7 +13,7 @@ const jsonFile = require('../lib/jsonFile');
 const live = require('../lib/live');
 const reserve = require('../lib/reserve');
 const { normalize } = require('../lib/nameSearch');
-const { unwrap } = require('../lib/messageContent');
+const { answerOf } = require('../lib/messageContent');
 const { identitiesOf, senderOf } = require('../lib/identity');
 const { sendConfirmed } = require('../lib/statusPost');
 const { toNumber } = require('./viewonce');
@@ -21,6 +21,7 @@ const memoire = require('./memoire');
 const repost = require('./repost');
 
 const DAY = 24 * 3600 * 1000;
+const CATCH_UP_MS = 2 * 60 * 1000;
 const KEEP_MS = 3 * DAY;     // ensuite, le compte rendu est oublié
 const PAUSE_MS = 5000;       // entre deux envois, plus un peu de hasard
 const RETRY_MS = 60 * 1000;
@@ -93,22 +94,13 @@ function isCode(text, code) {
     return ` ${normalize(text)} `.includes(` ${word} `);
 }
 
-// Le statut auquel ce message répond, et ce qu'il dit. Une réaction 🔥 sur le statut est aussi une réponse.
-function answerOf(message) {
-    const { content } = unwrap(message.message);
-    if (!content) return {};
-    if (content.reactionMessage) return { id: content.reactionMessage.key?.id, text: content.reactionMessage.text };
-    const part = Object.values(content).find((value) => value?.contextInfo?.stanzaId);
-    return { id: part?.contextInfo.stanzaId, text: part?.text || part?.caption };
-}
-
 function handleUpsert(sock, { messages }) {
     if (!locks().some((lock) => !lock.ended)) return Promise.resolve();
     const state = memory();
     for (const message of messages || []) {
         const { key } = message || {};
         if (!message?.message || key.fromMe || !/@(?:s\.whatsapp\.net|lid)$/.test(String(key.remoteJid))) continue;
-        const { id, text } = answerOf(message); // lu tout de suite : Baileys modifie le message ensuite
+        const { id, text } = answerOf(message); // une réaction 🔥 est aussi une réponse ; lu tout de suite : Baileys modifie le message ensuite
         const lock = id && locks().find((one) => one.id === id);
         if (!lock || lock.ended || !isCode(text, lock.code)) continue;
         const at = Math.min(toNumber(message.messageTimestamp) * 1000 || Date.now(), Date.now());
@@ -125,13 +117,12 @@ async function register(sock, id, { key, at, pushName }) {
     if (!lock || lock.ended || at > lock.at + DAY || !repost.isPublished(id)) return;
     const known = (person) => person.ids.some((one) => ids.includes(one));
     if (lock.people.some(known) || lock.late.some(known)) return;
-    const name = nameOf(ids, pushName);
+    const name = memoire.nameOf(ids, pushName);
     if (isFull(lock)) lock.late.push({ ids, name });
     else lock.people.push({ ids, name, chat: key.remoteJid, msg: generateMessageIDV2(sock.user.id), at, state: 'wait', tries: 0 });
     save();
     deliver();
 }
-const nameOf = (ids, pushName) => { const name = memoire.nameOf(ids); return /^\+|numéro masqué|^un contact$/.test(name) && pushName ? pushName : name; };
 
 // Envoie à chacun son tour, avec une pause. Une seule boucle par compte.
 function deliver() {
@@ -173,7 +164,8 @@ function settle() {
     let changed = false;
     for (const lock of locks()) {
         const waiting = lock.people.some(({ state }) => state === 'wait');
-        const over = Date.now() - lock.at >= DAY;
+        // juste après une connexion, WhatsApp livre encore les réponses arrivées à temps sans moi
+        const over = Date.now() - lock.at >= DAY && Date.now() - live.since() >= CATCH_UP_MS;
         const reason = isGone(lock) ? 'deleted' : lock.ended || (isFull(lock) ? 'full' : over ? 'time' : null);
         if (!reason || (waiting && reason !== 'deleted')) continue;
         if (lock.told) continue;

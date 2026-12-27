@@ -59,7 +59,9 @@ function sourceOf(message) {
     const { content, wrappers } = unwrap(quoted.message);
     if (wrappers.some((name) => /viewOnce/i.test(name)) || content?.imageMessage?.viewOnce || content?.videoMessage?.viewOnce) return { secret: true };
     const found = mediaIn(quoted.message, ['image', 'video', 'document']);
-    const words = found ? found.media.caption : content?.conversation || content?.extendedTextMessage?.text;
+    // une image que le bot m'a préparée : sa légende est une explication, pas la mienne
+    const mine = found && /^(?:✅ « .+ » est écrit en bas à droite|📬 .+ sans les noms)/su.test(found.media.caption || '');
+    const words = mine ? undefined : found ? found.media.caption : content?.conversation || content?.extendedTextMessage?.text;
     return { found, place: quoted, words, other: !found && !words };
 }
 const isPhoto = ({ type, media }) => type === 'image' || /^image\//.test(media.mimetype || '');
