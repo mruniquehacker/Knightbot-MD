@@ -69,6 +69,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 
 | Commande | Phrase | Résultat |
 |---|---|---|
+| Rapport du matin (phrase seulement) | .bot qu'est-ce que j'ai raté cette nuit ?<br>.bot envoie-moi un rapport tous les matins à 7h<br>.bot arrête le rapport du matin | Un seul message : supprimés, modifiés, vues uniques, messages pour toi dans les groupes, départs, statuts des proches. Coupé au départ. |
 | Promesses et dettes (phrase seulement) | .bot qui me doit quoi ?<br>.bot Jonathan me doit 5000 le 30<br>.bot rappelle-moi ce qu'on m'a promis<br>.bot Jonathan m'a remboursé | Note ce qu'on te doit et te le rappelle le jour dit. Montre aussi les « je te rends ça vendredi » qu'on t'a écrits. N'écrit jamais à la personne. |
 
 ### Vues uniques

@@ -1,0 +1,83 @@
+# Le rapport du matin (commands/rapport.js)
+
+= qu'est-ce que j'ai raté cette nuit
+j'ai raté quoi
+j'ai raté quoi cette nuit
+j'ai raté koi
+j'ai loupé quoi cette nuit
+j'ai manqué quoi cette nuit
+qu'est-ce que j'ai loupé
+qu'est-ce que j'ai manqué cette nuit
+kes j'ai raté cette nuit
+c'est quoi j'ai raté
+dis moi ce que j'ai raté
+dis moi ce que j'ai raté pendant que je dormais
+montre ce que j'ai raté
+je veux savoir ce que j'ai raté
+jveu savoir ce ke j'ai raté
+j'ai dormi j'ai raté quoi
+je viens de me réveiller j'ai raté quoi
+je me réveille quoi de neuf cette nuit
+il s'est passé quoi cette nuit
+qu'est-ce qui s'est passé cette nuit
+il s'est passé quoi pendant que je dormais
+quoi de neuf cette nuit
+fais moi un rapport
+fais moi le rapport
+fais moi un rapport de la nuit
+fais le résumé de la nuit
+donne le rapport
+donne moi le rapport de cette nuit
+le rapport de la nuit
+le rapport stp
+le résumé de la nuit
+résume ma nuit
+un petit résumé de la nuit
+récap de la nuit
+what did i miss
+what did i miss last night
+
+= envoie-moi un rapport tous les matins à 7h
+envoie moi un rapport tous les matins
+envoie moi le rapport chaque matin
+fais moi un rapport chaque matin
+je veux un rapport tous les matins
+je veux le rapport du matin
+jveu un rapport ts les matins
+donne moi le rapport tous les matins
+active le rapport du matin
+active le rapport
+programme le rapport du matin
+mets le rapport du matin
+chaque matin dis moi ce que j'ai raté
+tous les matins dis moi ce que j'ai raté
+tous les matins envoie moi un résumé
+chaque matin un résumé de la nuit
+send me a report every morning
+daily report every morning
+
+= arrête le rapport du matin
+arrête le rapport
+arrête les rapports
+coupe le rapport du matin
+désactive le rapport
+stop le rapport
+stop rapport
+annule le rapport du matin
+enlève le rapport du matin
+n'envoie plus le rapport
+ne m'envoie plus de rapport
+je veux plus de rapport
+je veux plus le rapport du matin
+plus de rapport le matin
+plus besoin du rapport
+le rapport du matin me fatigue arrête ça
+stop the morning report
+
+= le rapport est à quelle heure
+le rapport du matin est activé
+est-ce que le rapport est activé
+à quelle heure part le rapport
+le rapport part à quelle heure
+c'est à quelle heure le rapport
+le rapport marche encore

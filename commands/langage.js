@@ -25,6 +25,7 @@ const myData = require('../lib/myData');
 const memoire = require('./memoire');
 const modifies = require('./modifies');
 const promesses = require('./promesses');
+const rapport = require('./rapport');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -57,7 +58,7 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
 // Pareil pour mes statuts envoyés à quelqu'un : personne d'autre ne voit à qui.
 const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget',
-    'promise_list', 'promise_add', 'promise_done'];
+    'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -379,6 +380,19 @@ async function answerPromise(ctx, task) {
     return true;
 }
 
+// « Un rapport à 7h » : une fois, ou tous les matins ? Rien d'automatique avant un oui.
+async function answerReport(ctx, intent) {
+    if (intent.unsure && !intent.confirmed) return confirm(ctx, intent, rapport.question(intent));
+    let answer;
+    try {
+        answer = await rapport.run(ctx.sock, intent);
+    } catch (error) {
+        console.error('Rapport :', error.message);
+        answer = { text: `❌ Ça n'a pas marché : ${archive.reasonOf(error)}.` };
+    }
+    return present(ctx, answer);
+}
+
 function listEdited(ctx, intent) {
     return findTargets(ctx, queryOf(intent.target), {}, async ([target]) =>
         present(ctx, await memoire.edited(ctx.sock, { target, name: target && nameOfTarget(target), period: intent.period })));
@@ -467,6 +481,9 @@ async function execute(ctx, intent) {
         case 'promise_list':
         case 'promise_add':
         case 'promise_done': return answerPromise(ctx, () => promesses.run(intent));
+        case 'report_now':
+        case 'report_set':
+        case 'report_state': return answerReport(ctx, intent);
         case 'menu': return helpCommand({ sock: ctx.sock, chatId: ctx.message.key.remoteJid, message: ctx.message, isOwner: true, args: '' });
         default: return say(ctx, NOT_UNDERSTOOD);
     }
