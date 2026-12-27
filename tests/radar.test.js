@@ -132,6 +132,24 @@ const TESTS = [
         }]
     },
     {
+        name: 'dix envois ratés de suite : l\'alerte n\'est pas abandonnée, elle part quand le réseau revient',
+        lives: [async (t) => {
+            await t.knows();
+            await asks(t, '.bot préviens-moi si quelqu\'un dit mawulabs');
+            await t.wait(1100);
+            const socket = t.fakeSocket();
+            const send = socket.sendMessage;
+            let tries = 0;
+            socket.sendMessage = async () => { tries++; throw new Error('Timed Out'); };
+            await quiet(t, 'mawulabs en panne', AWA, 'P1');
+            for (let i = 0; i < 12; i++) { t.advance(31); await t.wait(200); }
+            socket.sendMessage = send;
+            t.advance(31);
+            const text = await arrives(t, /^📡 .+a écrit/);
+            return tries >= 6 && /mawulabs en panne/.test(text) || `${tries} essais, alerte : ${text}`;
+        }]
+    },
+    {
         name: 'refus en mots simples, et la question « quel mot ? » posée puis répondue chez moi',
         lives: [async (t) => {
             await t.knows();
