@@ -1,6 +1,6 @@
 # Commandes du bot
 
-État au 27/12/2026, avec la musique et la vidéo en un seul message. **63 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
+État au 27/12/2026, avec la version finale de la musique et de la vidéo. **63 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
 
 Seul le propriétaire du numéro relié lance des commandes. Chaque commande a au moins une phrase « .bot … ».
 

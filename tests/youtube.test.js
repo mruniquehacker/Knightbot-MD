@@ -52,6 +52,7 @@ function fakeYtdlp(answer) {
         const what = args.includes('-o') ? 'telecharge' : /^scsearch/.test(query) ? 'soundcloud' : /^ytsearch/.test(query) ? 'youtube' : /music\.youtube/.test(query) ? 'music' : /results\?/.test(query) ? 'page' : 'info';
         const youtube = /^ytsearch|youtube\.com/.test(query);
         asked.push({ what, words, youtube, at: Date.now() });
+        if (what === 'telecharge') (global.players ||= []).push(args[args.lastIndexOf('--extractor-args') + 1]);
         if (youtube) {
             global.together = Math.max(global.together, ++now);
             await new Promise((resolve) => setTimeout(resolve, 40));
@@ -355,9 +356,24 @@ const TESTS = [
         lives: [async (t) => {
             for (const [words, id, name] of [['Alain moloto les fruits de mes lèvres', 'frui', 'Alain Moloto - Les Fruits De Mes Lèvres'], ['les fruits de mes lèvres', 'frui', 'Alain Moloto - Les Fruits De Mes Lèvres'], ['coeur de pirate de tiakola pour ma future go 🫠', 'pira', 'Tiakola - Cœur De Pirate']]) {
                 const from = audios(t).length, said = await plays(t, `.bot joue ${words}`, AWA);
+                if (words.startsWith('Alain') && global.asked.some(({ what }) => what === 'music')) return 'YouTube Music demandé pour rien';
                 if (audios(t).length !== from + 1 || !downloads().at(-1).startsWith(id) || !audios(t).at(-1).fileName.startsWith(name)) return `${words} : ${downloads()} ${said}`;
             }
             return true;
+        }]
+    },
+    {
+        name: 'le nom : une chaîne qui n’est pas l’artiste n’y est pas écrite ; un extrait de YouTube Music, sans durée annoncée, ne part pas',
+        prepare: () => {
+            fakeYtdlp((what, words) => (what === 'telecharge' ? (/extr/.test(words) ? { duration: 31 } : {}) : /adorateur/.test(words) ? (what === 'youtube' ? { list: [video('ador', "L'Adorateur Alain Moloto", 'Entends Mon Coeur', 614, 5e6)] } : {})
+                : what === 'music' ? { list: [{ ...video('extr', 'Calm Down', 'Rema', null, 9e6), duration: null }] } : what === 'youtube' ? { list: REMA } : {}));
+            fakeDeezer(REAL);
+        },
+        lives: [async (t) => {
+            const said = await plays(t, ".play l'adorateur alain moloto");
+            if (said !== "L'Adorateur Alain Moloto.m4a") return said;
+            await plays(t, '.play rema calm down');
+            return audios(t).length === 2 && downloads().at(-1) === 'clip' || `${downloads()}`;
         }]
     },
     {
@@ -511,6 +527,7 @@ const TESTS = [
         lives: [async (t) => {
             const said = await plays(t, '.play remma calme down', AWA);
             const [a, b, c, d, e] = downloads();
+            if (!/android_vr/.test(global.players[1])) return 'le deuxième essai doit passer par un autre lecteur (vu en vrai le 27/12)';
             if (downloads().length !== 5 || a !== b || b !== c || d === c || e !== '5' || said !== 'Rema - Calm Down.m4a') return `${downloads()} ${said}`;
             const film = await plays(t, '.video rema calm down', AWA);
             return /^Je n'ai pas trouvé « rema calm down » : YouTube est indisponible pour le moment\. Réessaie dans quelques minutes\.$/.test(film) && t.sent.filter((s) => s.text).every((s) => s.to === SELF) || film;
