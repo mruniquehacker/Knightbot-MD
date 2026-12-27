@@ -17,7 +17,7 @@ const BATCHES = 6;
 const ACTIONS = {
     play: 'play', video: 'play', facebook: 'download', instagram: 'download', vv: 'view_once', sup: 'message_deleted',
     statutsup: 'status_deleted', statutsave: 'status_save', repost: 'repost|repost_cancel', credit: 'credit', anticall: 'calls',
-    bot: 'menu|archive_search|archive_deleted|message_edited|data_show|data_erase|data_keep|missed_show|choices_forget'
+    bot: 'menu|status_send|archive_search|archive_deleted|message_edited|data_show|data_erase|data_keep|missed_show|choices_forget'
 };
 
 const quote = { image: image('Q1'), sticker: { stickerMessage: { mimetype: 'image/webp', directPath: 'Q2', mediaKey: 'KEY' } }, text: { conversation: 'Bonjour les amis' } };
@@ -36,7 +36,7 @@ function menuPhrases() {
 }
 
 const understood = ({ name, phrase }) => {
-    const reply = replyTo(name, phrase) || /^republie ce|cette vue unique/.test(phrase);
+    const reply = replyTo(name, phrase) || /^republie ce|cette vue unique|^envoie ça à/.test(phrase);
     const intent = parse(`.bot ${phrase}`, { isReply: !!reply, quotedText: 'Bonjour les amis' });
     const ok = !intent.missing && (intent.action === 'command' ? (intent.name === name || (name === 'bot' && intent.name === 'menu')) : (ACTIONS[name] || (/https/.test(phrase) ? 'download' : '')).split('|').includes(intent.action)) &&
         (name !== 'video' || intent.video === true) && (name !== 'play' || !intent.video);

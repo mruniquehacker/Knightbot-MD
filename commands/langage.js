@@ -4,11 +4,13 @@
 // et de la republication arrivent, comme d'habitude, dans la discussion avec moi-même.
 const { pending, pack, unpack, inSelfChat, chatOf } = require('../lib/questions');
 const { parse, complete, describe } = require('../lib/langage');
+const { REFUSALS, MAX_PEOPLE } = require('../lib/langageStatuts');
 const { understand } = require('../lib/langageProche');
 const phrases = require('../lib/phrases');
 const viewonce = require('./viewonce');
 const antidelete = require('./antidelete');
 const repost = require('./repost');
+const monStatut = require('./monstatut');
 const credit = require('./credit');
 const anticall = require('./anticall');
 const song = require('./song');
@@ -52,7 +54,8 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 
 // La mémoire du bot : questions, listes et réponses vont toujours dans ma discussion avec moi-même,
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
-const PRIVATE = ['data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget'];
+// Pareil pour mes statuts envoyés à quelqu'un : personne d'autre ne voit à qui.
+const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -200,6 +203,19 @@ function republish(ctx, intent) {
             for (const target of targets) replies.push(await repost.repostFrom(ctx.sock, target, selector));
             return replies.join('\n');
         }));
+}
+
+// « envoie mon dernier statut à Josias » : tout le monde est trouvé avant le premier envoi
+function sendMine(ctx, intent) {
+    const { error, list } = monStatut.pick(intent, contextOf(ctx.message));
+    if (error) return tell(ctx, error);
+    if (intent.to.type === 'me') return repost.respond(ctx.sock, () => monStatut.sendToMe(ctx.sock, list));
+    const { name, names } = intent.to;
+    // « Awa et Fils » peut être un seul contact
+    const whole = names?.length > 1 && nameSearch.getContacts().some((contact) => nameSearch.normalize(contact.name) === nameSearch.normalize(name));
+    const queries = intent.to.type === 'here' ? [{ name: 'ici' }] : (whole ? [name] : names).map((one) => ({ name: one }));
+    if (queries.length > MAX_PEOPLE) return tell(ctx, REFUSALS.many);
+    return findTargets(ctx, queries, { peopleOnly: true, what: 'Mes statuts' }, (targets) => repost.respond(ctx.sock, () => monStatut.send(ctx.sock, list, targets)));
 }
 
 function cancelRepost(ctx, intent) {
@@ -381,6 +397,7 @@ Les médias ne changent pas : 3 jours pour les messages, 24 h pour les statuts.`
 
 // Ce que les commandes existantes ne savent pas faire : on le dit, et on n'exécute rien
 function unsupported(intent) {
+    if (intent.refused) return REFUSALS[intent.refused];
     const once = intent.mode === 'once' || intent.mode === 'reply';
     if (once && (intent.action === 'message_deleted' || intent.action === 'status_deleted')) {
         return intent.action === 'message_deleted'
@@ -403,6 +420,7 @@ async function execute(ctx, intent) {
         case 'play': return play(ctx, intent);
         case 'download': return download(ctx, intent.url);
         case 'repost': return republish(ctx, intent);
+        case 'status_send': return sendMine(ctx, intent);
         case 'repost_cancel': return cancelRepost(ctx, intent);
         case 'view_once':
             if (intent.mode === 'reply') {
@@ -541,6 +559,9 @@ async function takeAnswer(sock, message, text) {
             await say(ctx, intent.mytho ? 'Donne le nom d\'une seule personne.' : 'Donne le nom d\'un contact : je ne republie pas ceux de tout le monde d\'un coup.');
             return true;
         }
+    } else if (intent.missing === 'to' && wordsIn(text) <= 12) {
+        next = complete(intent, text);
+        if (next === intent) return false;
     } else if (intent.missing === 'count' && wordsIn(text) <= 3 && /^(les\s+)?(\d{1,3}|tous|toutes|tout|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix)(\s+derniers?)?$/i.test(text)) {
         next = complete(intent, text);
         if (next.missing === 'count') return false;

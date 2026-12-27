@@ -1,0 +1,73 @@
+# Mes statuts, envoyés à quelqu'un (commands/monstatut.js)
+
+=! envoie mon dernier statut à {nom}
+envoie mon statut à {nom}
+envoi mon statut a {nom}
+envoie mon dernier statu à {nom}
+envoyer mon statut à {nom}
+partage mon statut avec {nom}
+partage mon dernier statut avec {nom}
+partage ma story avec {nom}
+transfère mon statut à {nom}
+transfère mon dernier statut à {nom}
+fais passer mon statut à {nom}
+fais suivre mon statut à {nom}
+passe mon statut à {nom}
+file mon statut à {nom}
+balance mon statut à {nom}
+montre mon statut à {nom}
+donne mon statut à {nom}
+montre à {nom} mon dernier statut
+envoie à {nom} mon statut
+envoie à {nom} ce que j'ai mis en statut
+mets mon dernier statut chez {nom}
+mets mon statut à {nom}
+je veux envoyer mon statut à {nom}
+je veux partager mon statut avec {nom}
+jveu envoyer mon statut a {nom}
+je veux que {nom} voie mon statut
+je veux que {nom} reçoive mon statut
+{nom} n'a pas vu mon statut envoie le lui
+{nom} veut voir mon statut
+{nom} veut mon statut
+{nom} demande mon statut
+mon statut pour {nom}
+mon dernier statut va chez {nom}
+fais voir mon statut à {nom}
+envoie le statut que j'ai mis à {nom}
+envoie le dernier statut que j'ai publié à {nom}
+envoie ma dernière publication en statut à {nom}
+send my status to {nom}
+send my last status to {nom}
+send {nom} my status
+share my status with {nom}
+forward my status to {nom}
+envoie la photo de mon statut à {nom}
+envoie la vidéo de mon statut à {nom}
+
+=! envoie mes {n} derniers statuts à {nom}
+envoi mes {n} derniers status a {nom}
+envoie mes {n} statuts à {nom}
+partage mes {n} derniers statuts avec {nom}
+transfère mes {n} derniers statuts à {nom}
+montre mes {n} derniers statuts à {nom}
+send my last {n} status to {nom}
+
+=! envoie tous mes statuts à {nom}
+envoie tous mes statuts d'aujourd'hui à {nom}
+partage tous mes statuts avec {nom}
+transfère tous mes statuts à {nom}
+envoie tout ce que j'ai mis en statut à {nom}
+envoie toutes mes stories à {nom}
+send all my status to {nom}
+
+= envoie-moi mes statuts
+montre moi mes statuts
+donne moi mes statuts
+récupère mes statuts
+je veux voir mes statuts
+j'ai mis quoi en statut
+c'est quoi mes statuts
+montre ce que j'ai mis en statut
+renvoie moi mes statuts
+show me my status

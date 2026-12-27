@@ -19,6 +19,7 @@ const configPath = () => account.dataPath('sup.json');
 // la connexion ; unreadable : ceux que WhatsApp doit renvoyer
 const memory = account.local(() => ({ pending: new Map(), caught: 0, unreadable: new Set() }));
 const STATUS_JID = 'status@broadcast';
+const MINE = 'mes-statuts'; // file d'attente
 const GROUP_STATUS = ['groupStatusMessage', 'groupStatusMessageV2'];
 
 const { KINDS, nameOf, fileOf, indexOf, prune, readEntry, writeEntry, forget } = store;
@@ -311,12 +312,13 @@ async function sendEntry(sock, kind, name, stored, head) {
 // Renvoie ce qui continue ensuite : { media, sent }
 async function storeIncoming(sock, message, { described, association, groupStatus, raw, offline }) {
     const key = message.key;
+    const mine = !!key.fromMe; // mon statut, publié depuis mon téléphone ou par le bot : seulement gardé
     // un statut de groupe arrive dans le groupe, mais suit les réglages des statuts
     const isStatus = key.remoteJid === STATUS_JID || groupStatus;
     const isGroup = key.remoteJid.endsWith('@g.us');
-    const kind = isStatus ? 'statuses' : 'messages';
+    const kind = mine ? 'mine' : isStatus ? 'statuses' : 'messages';
 
-    const sender = isStatus || isGroup ? [key.participant, key.participantAlt] : [key.remoteJid, key.remoteJidAlt];
+    const sender = mine ? [getOwnerJid(sock)] : isStatus || isGroup ? [key.participant, key.participantAlt] : [key.remoteJid, key.remoteJidAlt];
     const senderIds = sender.filter(Boolean);
     if (!senderIds.length) return {};
     const chatIds = isGroup ? [key.remoteJid] : isStatus ? [] : senderIds;
@@ -326,7 +328,7 @@ async function storeIncoming(sock, message, { described, association, groupStatu
 
     // Tout est enregistré (messages 72 h, statuts 24 h), quels que soient les réglages : .sup, .statutsup
     // et .statutsave ne décident que de ce qui est envoyé dans le self-chat, au moment de l'envoyer.
-    const save = isStatus && await isEnabled(sock, 'statutsave', senderIds);
+    const save = isStatus && !mine && await isEnabled(sock, 'statutsave', senderIds);
 
     let name = nameOf(key.id);
     let rank = 1;
@@ -373,7 +375,7 @@ async function storeIncoming(sock, message, { described, association, groupStatu
         writeEntry(kind, entry.album, album);
     }
     writeEntry(kind, name, entry);
-    if (offline && !known && isStatus && type !== 'album') memory().caught++;
+    if (offline && !known && isStatus && !mine && type !== 'album') memory().caught++;
 
     const downloads = better ? mediaParts(type, media, sound).map((part) =>
         store.download(kind, name, part.ext, part.media, part.type)
@@ -462,6 +464,7 @@ function keptMessage(id) {
 
 async function handleRevocation(sock, message, target) {
     const key = message.key;
+    if (key.fromMe) return void forgetMine(target.id);
     const isGroup = key.remoteJid.endsWith('@g.us');
     // dans un groupe, la suppression peut viser un message ou un statut de groupe
     const found = key.remoteJid === STATUS_JID ? findEntry('statuses', target.id)
@@ -498,6 +501,17 @@ async function handleRevocation(sock, message, target) {
     return { sent: queueDeleted(sock, kind, received) };
 }
 
+// Mon statut supprimé, sur mon téléphone ou par le bot : je ne peux plus l'envoyer à personne
+function forgetMine(id) {
+    const found = findEntry('mine', id);
+    if (!found) return;
+    for (const child of found.entry.children || []) forget('mine', child);
+    forget('mine', found.name);
+}
+// L'autre signal de WhatsApp pour la même suppression (lib/connection.js)
+const handleDelete = ({ keys }) => Promise.all((keys || []).filter((key) => key.fromMe && key.remoteJid === STATUS_JID)
+    .map((key) => inOrder(MINE, () => forgetMine(key.id))));
+
 // Les tâches d'une même file passent l'une après l'autre : une suppression attend que son message
 // soit enregistré, et un envoi attend le précédent.
 function inOrder(id, task) {
@@ -519,17 +533,18 @@ function handleUpsert(sock, { messages, type }) {
     const add = (queue, task) => jobs.push(inOrder(queue, task).then((next) => next && Promise.all([next.media, next.sent])));
     for (const message of messages || []) {
         const key = message?.key;
-        if (!key?.id || !key.remoteJid || key.fromMe) continue;
+        // de moi : seulement mes statuts
+        if (!key?.id || !key.remoteJid || (key.fromMe && key.remoteJid !== STATUS_JID)) continue;
         const { unreadable } = memory();
         if (!message.message) { // pas encore déchiffrable : Baileys demande qu'il soit renvoyé
-            if (key.remoteJid === STATUS_JID && offline) unreadable.add(key.id);
+            if (key.remoteJid === STATUS_JID && offline && !key.fromMe) unreadable.add(key.id);
             continue;
         }
         const late = unreadable.delete(key.id);
         if (key.remoteJid.endsWith('@newsletter')) continue;
         if (key.remoteJid.endsWith('@broadcast') && key.remoteJid !== STATUS_JID) continue;
 
-        const queue = key.remoteJid === STATUS_JID ? `${STATUS_JID}:${key.participant}` : key.remoteJid;
+        const queue = key.fromMe ? MINE : key.remoteJid === STATUS_JID ? `${STATUS_JID}:${key.participant}` : key.remoteJid;
         const { content, wrappers, association } = unwrap(message.message);
         const protocol = content?.protocolMessage;
         if (protocol) {
@@ -565,7 +580,7 @@ function reload() {
 
 // À chaque connexion : envoie ce qui attendait, retélécharge les médias manquants
 function resume(sock) {
-    for (const kind of ['messages', 'statuses']) {
+    for (const kind of ['messages', 'statuses', 'mine']) {
         const { todo, missing } = store.unfinished(kind);
         for (const name of todo) {
             const entry = readEntry(kind, name);
@@ -707,8 +722,28 @@ const statusStore = {
         .filter((status) => status.entry && !status.entry.alias)
 };
 
+// Mes statuts encore visibles (24 h), pour commands/monstatut.js : du plus ancien au plus récent
+const myStatuses = {
+    all: () => [...indexOf('mine').keys()].map((name) => ({ name, entry: readEntry('mine', name) }))
+        .filter(({ entry }) => entry && !entry.alias && entry.type !== 'album')
+        .sort((a, b) => a.entry.time - b.entry.time || a.entry.received - b.entry.received),
+    // d'après l'identifiant du statut, ou d'une copie envoyée dans ma discussion
+    find: (id) => {
+        const found = id && findEntry('mine', id);
+        return found && found.entry.type !== 'album' ? found : myStatuses.all().find(({ entry }) => entry.copies?.includes(id)) || null;
+    },
+    // le fichier, retéléchargé s'il manque ; null s'il est introuvable
+    file: async ({ name, entry }) => {
+        await ensureMedia('mine', name, entry);
+        return store.hasFile('mine', name, 'bin') ? fileOf('mine', name, 'bin') : null;
+    },
+    // une copie dans ma discussion : y répondre « envoie ça à Josias » vise ce statut
+    copied: (name, id) => store.update('mine', name, { copies: [...(readEntry('mine', name)?.copies || []), id].slice(-20) })
+};
+
 module.exports = {
     statusStore,
+    myStatuses,
     // pour lib/archive.js et commands/modifies.js
     describeContent, header, LABELS, GROUP_STATUS, keptMessage, sendEntry,
     isOtherVersion: (link) => [...BETTER_VERSIONS, ...OTHER_VERSIONS].includes(link?.type),
@@ -720,6 +755,7 @@ module.exports = {
     applyRule,
     ruleCount: (name) => loadConfig()[name].rules.length,
     handleUpsert,
+    handleDelete,
     // pour lib/connection.js
     reload, resume, caughtUp,
     handleSupCommand,

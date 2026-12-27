@@ -34,6 +34,7 @@ const world = {
     cut: false,         // connexion coupée : plus rien ne part
     group: { subject: 'Groupe', participants: [] },
     refused: {},        // jid -> code d'erreur de WhatsApp pour une exclusion, une promotion...
+    nack: {},           // jid -> code d'erreur de WhatsApp pour un message, ou 'silence'
     noMembers: false,   // WhatsApp ne donne pas la liste des membres
     noMedia: false,     // médias introuvables
     noGroupSetting: false, // ouverture et fermeture du groupe refusées
@@ -73,7 +74,8 @@ function makeSocket(config) {
             if (world.cut) throw closed();
             sent.push({ to, ...content, file: bytesOf(content), options });
             // WhatsApp accuse réception
-            if (options.messageId) realTimeout(() => ws.emit('CB:ack,class:message', { attrs: { id: options.messageId } }), 5);
+            const error = world.nack[to]; // refusé, ou 'silence' : jamais de réponse
+            if (options.messageId && error !== 'silence') realTimeout(() => ws.emit('CB:ack,class:message', { attrs: { id: options.messageId, ...(error && { error }) } }), 5);
             return { key: { id: options.messageId || `S${sent.length}`, remoteJid: to, fromMe: true } };
         },
         relayMessage: async (to, message, options = {}) => {
@@ -106,6 +108,7 @@ function makeSocket(config) {
             }]
         }),
         resyncAppState: async () => { },
+        upsertMessage: async (message, type) => { sock.ev.emit('messages.upsert', { messages: [message], type }); },
         end: () => { }
     };
     for (const name of ['readMessages', 'sendReceipt', 'sendReceipts', 'chatModify', 'rejectCall', 'updateBlockStatus', 'sendPresenceUpdate', 'presenceSubscribe']) sock[name] = act(name);
