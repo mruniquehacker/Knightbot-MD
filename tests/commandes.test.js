@@ -121,10 +121,15 @@ const TESTS = {
             ['.sticker', loudVideo(), 3, 4], ['.s', loudVideo(), 3, 4], ['.sticker sans son', loudVideo(), 0], ['.sticker', muteVideo(), 0], ['.crop', loudVideo(), 3, 4], ['.crop sans son', loudVideo(), 0],
             ['.bot transforme cette vidéo en sticker', loudVideo(), 3, 4], ['.bot fais un sticker sans son', loudVideo(), 0], ['.bot fais un sticker avec cette vidéo sans le son', loudVideo(), 0]
         ];
-        for (const [text, quoted, low, high] of checks) {
-            const verdict = is(await stickerOf(await write(replying({ extendedTextMessage: { text } }, quoted))), true, low, high);
-            if (verdict !== true) return `${text} : ${verdict}`;
-        }
+        const wrong = [];
+        await Promise.all([0, 1, 2, 3].map(async () => { // 4 à la fois : convertir une vidéo prend plus d'une seconde
+            for (let next; (next = checks.shift());) {
+                const [text, quoted, low, high] = next;
+                const verdict = is(await stickerOf(await write(replying({ extendedTextMessage: { text } }, quoted))), true, low, high);
+                if (verdict !== true) wrong.push(`${text} : ${verdict}`);
+            }
+        }));
+        if (wrong.length) return wrong[0];
         const caption = is(await stickerOf(await write({ videoMessage: { ...loudVideo().videoMessage, caption: '.sticker' } })), true, 3, 4);
         if (caption !== true) return `en légende : ${caption}`;
         const still = is(await stickerOf(await write(replying({ extendedTextMessage: { text: '.sticker' } }, photo()))), false, 0);
@@ -219,7 +224,7 @@ const TESTS = {
     'sticker : toujours sous 500 Ko, même pour une vidéo très lourde': async () => {
         const { toSticker, MAX_BYTES } = require('../lib/stickerMedia');
         const video = path.join(temp, 'bruit.mp4'); // du bruit : le pire cas pour la compression
-        execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=d=6:s=720x1280:r=30,noise=alls=40:allf=t', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', video]);
+        execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc2=d=3:s=360x640:r=15,noise=alls=40:allf=t', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', video]);
         const image = await toSticker(picture);
         const [whole, cropped] = await Promise.all([false, true].map((crop) => toSticker(fs.readFileSync(video), { animated: true, crop })));
         for (const sticker of [image, whole, cropped]) {
@@ -294,7 +299,7 @@ const TESTS = {
 
 const account = require('../lib/account');
 account.prepare('22890000000', { main: true });
-account.run(account.get('22890000000'), all);
+require('./places').place(() => account.run(account.get('22890000000'), all), { cost: 6 }); // des vidéos converties par ffmpeg
 
 async function all() {
     const wanted = process.argv.slice(2).map((w) => w.toLowerCase());

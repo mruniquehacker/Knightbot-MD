@@ -42,7 +42,7 @@ const TESTS = [
             if (ok !== true) return ok;
             const set = await asks(t, '.bot préviens-moi si quelqu\'un dit mawulabs', AWA);
             if (set !== '✅ Je te préviens ici si quelqu\'un écrit « mawulabs ».') return set;
-            await t.wait(1100);
+            t.advance(1.1 / 60);
             await quiet(t, 'tu connais MawuLabs ?', inGroup(AWA), 'M1');
             const text = await arrives(t, /^📡 .+a écrit/);
             if (!/^📡 Awa a écrit « mawulabs » dans Groupe, le .+ :\n« tu connais MawuLabs \? »$/.test(text)) return `alerte : ${text}`;
@@ -73,7 +73,7 @@ const TESTS = [
             await t.knows();
             const set = await asks(t, '.bot préviens-moi si quelqu\'un dit mon nom');
             if (!/ton nom \(« kofi »\) dans les groupes/.test(set)) return set;
-            await t.wait(1100);
+            t.advance(1.1 / 60);
             await quiet(t, 'salut Kofi', AWA);
             await quiet(t, 'où est Kofi ?', inGroup(AWA));
             await t.receive(tagging(`@${LIDS[SELF].split('@')[0]} viens`, LIDS[SELF]), inGroup(PAUL));
@@ -91,7 +91,7 @@ const TESTS = [
             if (one !== '✅ Je te préviens ici si Awa écrit « argent ».') return one;
             const here = await asks(t, '.bot préviens-moi si quelqu\'un dit promo dans ce groupe', GROUP);
             if (!/^✅ Je te préviens ici si quelqu'un écrit « promo », dans Groupe\.$/.test(here)) return here;
-            await t.wait(1100);
+            t.advance(1.1 / 60);
             await quiet(t, 'mon argent', GODWIN);
             await quiet(t, 'promo en privé', GODWIN);
             let ok = await count(t, 0);
@@ -108,7 +108,7 @@ const TESTS = [
             await t.knows();
             const set = await asks(t, '.bot préviens-moi dès que Awa publie un statut');
             if (set !== '✅ Je te préviens ici dès que Awa publie un statut.') return set;
-            await t.wait(1100);
+            t.advance(1.1 / 60);
             await t.receive({ conversation: 'coucou' }, statusOf(GODWIN));
             await t.receive(image('ST'), statusOf(AWA));
             const ok = await count(t, 1);
@@ -121,7 +121,7 @@ const TESTS = [
         lives: [async (t) => {
             await t.knows();
             await asks(t, '.bot préviens-moi si quelqu\'un dit mawulabs');
-            await t.wait(1100);
+            t.advance(1.1 / 60);
             await quiet(t, 'mawulabs un', AWA, 'K1');
             return count(t, 1);
         }, async (t) => {
@@ -136,7 +136,7 @@ const TESTS = [
         lives: [async (t) => {
             await t.knows();
             await asks(t, '.bot préviens-moi si quelqu\'un dit mawulabs');
-            await t.wait(1100);
+            t.advance(1.1 / 60);
             const socket = t.fakeSocket();
             const send = socket.sendMessage;
             let tries = 0;
@@ -174,7 +174,7 @@ const TESTS = [
             await t.knows();
             await asks(t, '.bot préviens-moi si quelqu\'un dit mawulabs');
             await asks(u, '.bot préviens-moi si quelqu\'un dit tomate', other, other);
-            await t.wait(1100);
+            t.advance(1.1 / 60);
             for (const one of [t, u]) { await quiet(one, 'mawulabs ici', AWA); await quiet(one, 'une tomate', AWA); }
             const a = await count(t, 1), b = await count(u, 1);
             if (a !== true || b !== true) return `A : ${a} ; B : ${b}`;

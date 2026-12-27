@@ -421,6 +421,7 @@ const TESTS = [
         }]
     },
     {
+        alone: true,
         name: 'recherche : 40 000 messages, réponse en moins de 3 secondes, sans bloquer le bot',
         lives: [async (t) => {
             await t.knows();
@@ -432,6 +433,7 @@ const TESTS = [
             for (let i = 0; i < 40000; i++) add.run(`B${i}`, AWA, AWA, Date.now() - i * 60000, `bonjour message${i} pour parler du temps${i % 977} et de la famille`);
             db.exec('COMMIT');
             db.close();
+            require(path.join(process.cwd(), 'lib/langageProche')).understand('tu es là'); // le vrai bot l'a déjà fait en démarrant
             let worst = 0, last = performance.now();
             const beat = setInterval(() => { worst = Math.max(worst, performance.now() - last); last = performance.now(); }, 10);
             const from = performance.now();
@@ -454,9 +456,9 @@ const TESTS = [
             await t.wait(200);
             await t.revoke('Q2', { chat: AWA });
             await t.gets(SELF, 'Q2');
-            await t.wait(1100);
+            t.advance(1.1 / 60);
             await t.revoke('Q1', { chat: AWA });
-            await t.wait(1100);
+            t.advance(1.1 / 60);
             await edits(t, 'Q3', 'prix 200', AWA);
             await t.revoke('Q5', { chat: GODWIN });
             await t.wait(200);
@@ -560,7 +562,7 @@ async function main() {
         }
         passed++;
         console.log(`OK     ${test.name}`);
-    }))));
+    }, { alone: test.alone }))));
     console.log(`\ntotal : ${passed} réussis, ${failed} échecs`);
     process.exit(failed ? 1 : 0);
 }

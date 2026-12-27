@@ -57,11 +57,11 @@ const TESTS = {
     }
 };
 
-(async () => {
+require('./places').place(async () => {
     const verdicts = await Promise.all(Object.entries(TESTS).slice(0, 2).map(async ([name, test]) => [name, await test().catch((error) => error.stack)]));
     for (const [name, test] of Object.entries(TESTS).slice(2)) verdicts.push([name, await test().catch((error) => error.stack)]); // changent un réglage
     for (const [name, verdict] of verdicts) console.log(verdict === true ? `OK     ${name}` : `ÉCHEC  ${name} : ${String(verdict).slice(0, 500)}`);
     const failed = verdicts.filter(([, verdict]) => verdict !== true).length;
     console.log(`\ntotal : ${verdicts.length - failed} réussis, ${failed} échecs`);
     process.exit(failed ? 1 : 0);
-})();
+}, { cost: 4 }); // ffmpeg

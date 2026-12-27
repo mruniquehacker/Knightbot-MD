@@ -55,6 +55,7 @@ async function live({ step, later = 0, prepare }, task) {
         sock.ev.emit('connection.update', { connection: 'open' });
         sock.ev.emit('connection.update', { receivedPendingNotifications: true });
         await wait(100);
+        if (main) fs.writeSync(1, 'PRÊT\n'); // le chargement est fini : le reste est surtout de l'attente
         return tools(sock, number);
     }
 
@@ -163,9 +164,10 @@ async function live({ step, later = 0, prepare }, task) {
     process.kill(process.pid, 'SIGKILL');
 }
 
-// Dans le processus principal : copie du code, et au plus 5 bots à la fois
+// Dans le processus principal : copie du code, et un bot par place (places.js)
 function bench(file) {
     const { spawn } = require('child_process');
+    const { place, compiled } = require('./places');
     const project = path.join(__dirname, '..');
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'mawulabs-test-'));
     const code = path.join(temp, 'code');
@@ -174,37 +176,41 @@ function bench(file) {
     }
     fs.mkdirSync(path.join(code, 'tmp'), { recursive: true }); // sinon .cleartmp dépend de l'essai qui le crée le premier
     fs.symlinkSync(path.join(project, 'node_modules'), path.join(code, 'node_modules'));
-    process.on('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
+    const alive = new Set();
+    process.on('exit', () => {
+        for (const child of alive) child.kill('SIGKILL');
+        fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
+    });
     process.on('SIGINT', () => process.exit(130));
 
+    const cache = compiled(temp);
+    const readies = new Map(); // dossier d'un essai -> rendre la moitié de sa place
     let dirs = 0;
-    let free = 5;
-    const queue = [];
-    const slot = async (task) => {
-        if (!free) await new Promise((resolve) => queue.push(resolve));
-        else free--;
+    const slot = (task, options) => place(async (ready) => {
         const accounts = path.join(temp, `comptes-${++dirs}`);
+        readies.set(accounts, ready);
         try {
             return await task(accounts);
         } finally {
             fs.rmSync(accounts, { recursive: true, force: true });
-            if (queue.length) queue.shift()();
-            else free++;
+            readies.delete(accounts);
         }
-    };
+    }, options);
 
     const life = (accounts, order) => new Promise((resolve) => {
         const child = spawn(process.execPath, [file, '--phase', JSON.stringify(order)], {
             cwd: code, timeout: 60000, killSignal: 'SIGKILL',
             env: {
-                PATH: process.env.PATH, HOME: temp, ACCOUNTS_DIR: accounts, NODE_ENV: 'test',
+                PATH: process.env.PATH, HOME: temp, ACCOUNTS_DIR: accounts, NODE_ENV: 'test', NODE_COMPILE_CACHE: cache, SANS_PRECHAUFFE: '1',
                 SYNC_OPEN_DELAY_MS: '600000', SYNC_SETTLE_MS: '10', REPOST_PAUSE_MS: '10', HORLOGE_MS: '150'
             }
         });
+        alive.add(child);
         let out = '', err = '';
-        child.stdout.on('data', (data) => { out += data; });
+        child.stdout.on('data', (data) => { out += data; if (out.startsWith('PRÊT')) readies.get(accounts)?.(); });
         child.stderr.on('data', (data) => { err += data; });
         child.on('close', () => {
+            alive.delete(child);
             const line = out.split('\n').find((l) => l.startsWith('RESULTAT '));
             resolve(line ? JSON.parse(line.slice(9)) : { crash: `Le bot du test s'est arrêté : ${err.slice(-400) || out.slice(-400)}` });
         });

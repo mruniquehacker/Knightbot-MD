@@ -43,7 +43,8 @@ const { buildContext, withCommand } = require('../lib/context');
 const { findMember } = require('../lib/identity');
 const { reasonOf } = require('../lib/groupMembers');
 
-understand('tu es là'); // lit les exemples dès le démarrage : la première phrase ne fait pas attendre le bot
+// lit les exemples dès le démarrage : la première phrase ne fait pas attendre le bot (les tests s'en passent : 0,6 s à chaque faux bot)
+if (!process.env.SANS_PRECHAUFFE) understand('tu es là');
 
 const MAX_SENT = 30; // statuts envoyés d'un coup, au plus
 const BOT = /^\.\s*bot(?![\p{L}\p{N}_-])/iu;

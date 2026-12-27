@@ -125,8 +125,19 @@ function makeSocket(config) {
     return sock;
 }
 
+// Lourds et rarement utiles à un essai : lus au premier usage (lib/aBlanc.js, lui, charge toujours les vrais)
+const LATER = new Set(['cheerio', 'gtts', 'sharp']);
+const kept = new Map();
+const later = (get) => new Proxy(function () { }, {
+    get: (_, name) => get()[name], has: (_, name) => name in get(), apply: (_, self, args) => get().apply(self, args), construct: (_, args) => new (get())(...args)
+});
+
 const load = Module._load;
 Module._load = function (request, ...rest) {
+    if (LATER.has(request)) {
+        if (!kept.has(request)) kept.set(request, later(() => load.call(this, request, ...rest)));
+        return kept.get(request);
+    }
     const loaded = load.call(this, request, ...rest);
     if (request !== '@whiskeysockets/baileys') return loaded;
     return {

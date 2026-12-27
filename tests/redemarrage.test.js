@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn, execFileSync } = require('child_process');
+const { place, compiled } = require('./places');
 
 const OWNER = require('../settings').ownerNumber;
 const OTHERS = ['22890000011', '22890000012', '22890000013'];
@@ -18,6 +19,7 @@ const isAlive = (pid) => { try { process.kill(pid, 0); return true; } catch (_) 
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'mawulabs-redemarrage-'));
 const model = path.join(base, 'modele');
+const cache = compiled(base);
 const children = new Set();
 process.on('exit', () => {
     for (const child of children) try { process.kill(-child.pid, 'SIGKILL'); } catch (_) { /* déjà arrêté */ }
@@ -77,7 +79,7 @@ function life(name) {
             keeper = spawn(process.execPath, ['gardien.js'], {
                 cwd: code, detached: true, stdio: ['ignore', 'pipe', 'pipe'],
                 env: {
-                    PATH: process.env.PATH, HOME: base, NODE_ENV: 'test', ESSAI_MS: '9000', ENTRE_MS: '9000', FIN_MS: '15000', RELANCE_MS: '20', SYNC_OPEN_DELAY_MS: '600000',
+                    PATH: process.env.PATH, HOME: base, NODE_ENV: 'test', NODE_COMPILE_CACHE: cache, SANS_PRECHAUFFE: '1', ESSAI_MS: '9000', ENTRE_MS: '9000', FIN_MS: '15000', RELANCE_MS: '20', SYNC_OPEN_DELAY_MS: '600000',
                     NODE_OPTIONS: `--require ${path.join(__dirname, 'faux-worker.js')}`, FAUX_DIR: faux, FAUX_RACINE: code, ...env
                 }
             });
@@ -312,19 +314,16 @@ const TESTS = {
     await prepareModel();
     const wanted = process.argv.slice(2).map((word) => word.toLowerCase());
     const names = Object.keys(TESTS).filter((name) => !wanted.length || wanted.some((word) => name.toLowerCase().includes(word)));
-    const queue = names.map((name, i) => ({ name, i }));
     let failed = 0;
-    await Promise.all(Array.from({ length: 4 }, async () => {
-        for (let next; (next = queue.shift());) {
-            const t = life(`vie-${next.i}`);
-            let verdict;
-            try { verdict = await TESTS[next.name](t); } catch (error) { verdict = error.stack; }
-            if (verdict !== true) failed++;
-            console.log(verdict === true ? `OK     ${next.name}` : `ÉCHEC  ${next.name} : ${verdict}`);
-            if (process.env.DETAIL || verdict !== true) console.log(t.logs().split('\n').slice(-40).map((line) => `         ${line.slice(0, 220)}`).join('\n'));
-            try { process.kill(-t.keeper().pid, 'SIGKILL'); } catch (_) { /* déjà arrêté */ }
-        }
-    }));
+    await Promise.all(names.map((name, i) => place(async () => {
+        const t = life(`vie-${i}`);
+        let verdict;
+        try { verdict = await TESTS[name](t); } catch (error) { verdict = error.stack; }
+        if (verdict !== true) failed++;
+        console.log(verdict === true ? `OK     ${name}` : `ÉCHEC  ${name} : ${verdict}`);
+        if (process.env.DETAIL || verdict !== true) console.log(t.logs().split('\n').slice(-40).map((line) => `         ${line.slice(0, 220)}`).join('\n'));
+        try { process.kill(-t.keeper().pid, 'SIGKILL'); } catch (_) { /* déjà arrêté */ }
+    }, { cost: 4 }))); // le gardien vérifie tous les fichiers, 4 à la fois
     console.log(`\ntotal : ${names.length - failed} réussis, ${failed} échecs`);
     process.exit(failed ? 1 : 0);
 })();

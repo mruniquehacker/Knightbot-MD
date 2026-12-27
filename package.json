@@ -12,7 +12,8 @@
     "start:fresh": "npm run reset-session && npm start",
     "install:panel": "npm install --legacy-peer-deps",
     "install:force": "npm install --force",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node tests/lancer.js",
+    "test:vite": "node tests/lancer.js --vite"
   },
   "keywords": [
     "whatsapp-bot"

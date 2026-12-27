@@ -58,7 +58,9 @@ const TESTS = [
                 mine.push(id);
                 await t.mine(`.${name}${rest}`, SELF, id);
             }
-            await t.wait(3000);
+            const marks = (text) => new Set(t.sent.filter((s) => s.react?.text === text).map((s) => s.react.key.id));
+            await t.until(() => marks('⏳').size && [...marks('⏳')].every((id) => marks('').has(id)), 8000);
+            await t.wait(300);
             if (!t.sent.some((s) => s.react)) return 'plus aucune réaction « je m\'en occupe »';
             const waiting = t.sent.filter((s) => s.react?.text === '⏳').map((s) => s.react.key.id), done = t.sent.filter((s) => s.react?.text === '').map((s) => s.react.key.id);
             if (!waiting.length || waiting.some((id) => !done.includes(id))) return `⏳ resté : ${waiting.length} posés, ${done.length} enlevés`;

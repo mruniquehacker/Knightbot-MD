@@ -32,6 +32,10 @@ process.env.ACCOUNTS_DIR = path.join(temp, 'comptes');
 fs.mkdirSync(process.env.ACCOUNTS_DIR);
 process.env.YOUTUBE_GAP_MS = '0';
 
+// les pauses entre deux essais durent 20 fois moins
+const realTimeout = global.setTimeout;
+global.setTimeout = (task, ms, ...args) => realTimeout(task, ms >= 300 && ms <= 20000 ? ms / 20 : ms, ...args);
+
 const terminal = [];
 console.error = (...args) => terminal.push(args.map((a) => a?.stack || String(a)).join(' '));
 

@@ -15,7 +15,11 @@ if (/\/worker\.js$/.test(process.argv[1] || '')) {
         const number = sock.user.id.split(/[:@]/)[0];
         const { sendMessage, end } = sock;
         sock.sendMessage = async (to, content, options) => {
-            if (to.startsWith('LENT')) await new Promise((resolve) => later(resolve, 6000));
+            // un envoi lent : il finit un peu après l'annonce de l'arrêt (30 s au plus)
+            if (to.startsWith('LENT')) {
+                for (let i = 0; i < 300 && !fs.readFileSync(path.join(dir, 'journal'), 'utf8').includes('🔄 Je redémarre.'); i++) await new Promise((resolve) => later(resolve, 100));
+                await new Promise((resolve) => later(resolve, 400));
+            }
             const sent = await sendMessage(to, content, options);
             note('sent', number, { to, text: content.text || content.caption || Object.keys(content)[0] });
             return sent;

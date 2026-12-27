@@ -8,10 +8,11 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const { place } = require('./places');
 const { parse } = require('../lib/langage');
 const { understand, load, sameDeed, isCareful, keyOf, wordsOf } = require('../lib/langageProche');
 
-const PARTS = 4;
+const PARTS = 12;
 const VALUES = {
     nom: ['Mireille', 'Kodjo', 'tonton Yves'], titre: ['Himra', 'Didi B', 'calme toi'], texte: ['Bonne arrivée', 'un éléphant rose', 'Rendez-vous demain'],
     ville: ['Cotonou', 'Abidjan'], langue: ['anglais', 'ewe'], n: ['3', '5'], lien: ['https://www.instagram.com/reel/abc'], numero: ['22890000000'], sujet: ['le mariage', 'argent'], periode: ['hier', 'cette semaine']
@@ -41,13 +42,15 @@ function tryExamples(part, step, hide) {
     });
     return out;
 }
-const inParts = (step, hide) => Promise.all(Array.from({ length: PARTS }, (_, part) => new Promise((resolve) => {
-    const child = spawn(process.execPath, [__filename, '--part', part, step, hide ? 1 : 0]);
+// Dans un processus à part, sur un autre cœur
+const apart = (...args) => place(() => new Promise((resolve) => {
+    const child = spawn(process.execPath, [__filename, ...args]);
     let out = '';
     child.stdout.on('data', (data) => { out += data; });
     child.stderr.pipe(process.stderr);
     child.on('close', () => resolve(JSON.parse(out)));
-}))).then((parts) => parts.flat());
+}));
+const inParts = (step, hide) => Promise.all(Array.from({ length: PARTS }, (_, part) => apart('--part', part, step, hide ? 1 : 0))).then((parts) => parts.flat());
 const count = (list, verdict) => list.filter((x) => x.verdict === verdict).length;
 
 // --- Les 100 phrases nouvelles -----------------------------------------------
@@ -108,13 +111,15 @@ async function main() {
     check('chaque commande ouverte a son fichier', [...byName].filter(([name, command]) => name === command.name && !command.soon && name !== 'bot' && !byFile.has(name)).map(([name]) => name));
     check('chaque phrase modèle est comprise par lib/langage.js', senses.flatMap((sense) => sense.models.map(filler(0)).filter((model) => parse(model, REPLY).action === 'unknown').map((model) => `${sense.file} : ${model}`)));
 
-    const all = await inParts(1, false);
+    const tried = ['phrases-reglage.txt', 'phrases-nouvelles.txt'].map((file) => apart('--phrases', file));
+    // npm run test:vite : une phrase sur 10, prise partout ; npm test : toutes
+    const all = await inParts(process.env.VITE ? 10 : 1, false);
     check(`les ${all.length} exemples sont compris ou proposés (98 % au moins)`, all.filter((x) => ['raté', 'à tort'].includes(x.verdict)).map((x) => `${x.verdict} ${x.file} « ${x.text} » => ${x.got}`), all.length * 0.02);
     check('publier, supprimer, bloquer : jamais lancé par ressemblance', all.filter((x) => x.guessed).map((x) => `« ${x.text} » => ${x.got}`));
     check('ce qui ne demande rien ne lance rien', NOTHING.flatMap((text) => [{}, REPLY].map((options) => [text, understand(text, options).intent])).filter(([, intent]) => intent && intent.action !== 'unknown').map(([text, intent]) => `« ${text} » => ${show(intent)}`));
 
-    for (const [title, file, fresh] of [['phrases de réglage', 'phrases-reglage.txt'], ['phrases nouvelles', 'phrases-nouvelles.txt', true]]) {
-        const list = tryPhrases(file);
+    for (const [title, found, fresh] of [['phrases de réglage', tried[0]], ['phrases nouvelles', tried[1], true]]) {
+        const list = await found;
         const known = fresh ? alreadyKnown(list.map((x) => x.text)) : [];
         check(`${title} : ${fresh ? '100, toutes absentes des exemples' : 200}`, [...(list.length === (fresh ? 100 : 200) ? [] : [`${list.length} phrases`]), ...known, ...list.filter((x) => !x.modelOk).map((x) => `modèle : ${x.model}`)]);
         check(`${title} : publier, supprimer, bloquer toujours proposé`, list.filter((x) => x.guessed).map((x) => `« ${x.text} » => ${x.got}`));
@@ -130,4 +135,5 @@ async function main() {
 if (process.argv[2] === '--part') {
     const [part, step, hide] = process.argv.slice(3).map(Number);
     fs.writeSync(1, JSON.stringify(tryExamples(part, step, !!hide)));
-} else main();
+} else if (process.argv[2] === '--phrases') fs.writeSync(1, JSON.stringify(tryPhrases(process.argv[3])));
+else main();
