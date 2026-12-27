@@ -41,7 +41,7 @@ const world = {
 };
 
 function bytesOf(content) {
-    const media = content.image || content.video || content.audio || content.sticker;
+    const media = content.image || content.video || content.audio || content.sticker || content.document;
     if (!media) return '';
     return String(Buffer.isBuffer(media) ? media : media.url && fs.existsSync(media.url) ? fs.readFileSync(media.url) : '');
 }

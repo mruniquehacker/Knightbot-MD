@@ -1,4 +1,4 @@
-// Recherche YouTube (.play, .video, « .bot joue … ») : la note des résultats, les nouveaux essais, la liste « Pas le bon ? ».
+// .play, .video, « .bot joue … » : un seul message, la bonne chanson ; « pas le bon » ; blocage de YouTube ; sons gardés.
 //
 //   node tests/youtube.test.js [mot du nom d'un test...]
 //
@@ -14,16 +14,19 @@ const video = (id, title, channel, duration, views, more) => ({ id: id.padEnd(11
 // YouTube cache ses résultats : yt-dlp ne dit rien, il renvoie zéro résultat et « réussi »
 const HIDDEN = { page: { contents: { backgroundPromoRenderer: { title: { runs: [{ text: 'Confirm your age' }] }, bodyText: { runs: [{ text: 'These results may be inappropriate for some users.' }] } } } } };
 const musicRow = ([id, title, ...rest]) => ({ musicResponsiveListItemRenderer: { playlistItemData: { videoId: id.padEnd(11, '_') }, flexColumns: [title, ...rest].map((text) => ({ musicResponsiveListItemFlexColumnRenderer: { text: { runs: [{ text }] } } })) } });
-const music = (rows) => ({ list: rows.map(([id, title]) => ({ id: id.padEnd(11, '_'), ie_key: 'Youtube', url: 'x', title })), page: { contents: rows.map(musicRow) } });
+const music = (rows) => ({ list: rows.map(([id, title, ...rest]) => ({ id: id.padEnd(11, '_'), ie_key: 'Youtube', url: 'x', title, vraie: ((/(\d+):(\d\d)/.exec(rest.join(' ')) || []).slice(1).reduce((a, b) => a * 60 + Number(b), 0)) })), page: { contents: rows.map(musicRow) } });
 const DOWN = { error: 'ERROR: Unable to download API page: <urlopen error [Errno -3] Temporary failure in name resolution>' };
 const E403 = { error: 'ERROR: unable to download video data: HTTP Error 403: Forbidden' };
 
 const BOT = { error: 'ERROR: [youtube] clip: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication.' };
 const cloud = (id, title, uploader, duration, views, more) => ({ id: String(id), title, uploader, duration, view_count: views, webpage_url: `https://soundcloud.com/${id}`, ...more });
-// Deezer : la vraie chanson. songs : [[titre, artiste, durée]]
+// Les catalogues : Deezer connaît ces chansons, iTunes aucune. songs : [[titre, artiste, durée, écoutes]]. La pochette est une vraie image.
+const COVER = fs.readFileSync(path.join(__dirname, '../assets/bot_image.jpg'));
 const fakeDeezer = (songs) => {
     const real = global.fetch;
-    global.fetch = async (url, ...rest) => (/api\.deezer\.com/.test(url) ? new Response(JSON.stringify({ data: songs.map(([title, name, duration]) => ({ title, artist: { name }, duration })) })) : real(url, ...rest));
+    const data = songs.map(([title, name, duration, rank = 500000]) => ({ title, artist: { name }, album: { cover_big: 'https://cdn.deezer/pochette.jpg' }, duration, rank }));
+    global.fetch = async (url, ...rest) => (/api\.deezer\.com/.test(url) ? new Response(JSON.stringify({ data })) : /itunes\.apple/.test(url) ? new Response('{"results":[]}')
+        : /pochette\.jpg|i\.ytimg/.test(url) ? new Response(COVER) : real(url, ...rest));
 };
 
 // answer(quoi, mots) -> { list, page } ou { error }. quoi : 'youtube', 'page' (sans filtre), 'music', 'soundcloud', 'telecharge'
@@ -33,7 +36,9 @@ function fakeYtdlp(answer) {
     const asked = global.asked = [];
     global.together = 0;
     let now = 0;
-    const run = async (_binary, args, options = {}) => {
+    const lengths = new Map(); // la vraie durée de chaque fichier : celle annoncée, sauf si la réponse au téléchargement en donne une autre
+    const run = async (binary, args, options = {}) => {
+        if (binary === 'ffprobe') return { stdout: `${/ (\d+)$/.exec(fs.readFileSync(args.at(-1), 'utf8'))?.[1] || ''}\n`, stderr: '' };
         if (args[0] === '--version') return { stdout: '2026.12.12\n', stderr: '' };
         const query = args.find((arg) => /^(?:yt|sc)search|^https?:/.test(arg));
         const words = /^..search/.test(query) ? query.replace(/^..search\d*:/, '') : new URL(query).searchParams.get('q') || new URL(query).searchParams.get('search_query') || query;
@@ -49,10 +54,11 @@ function fakeYtdlp(answer) {
         if (found.error) throw Object.assign(new Error('échec'), { stderr: found.error, stdout: '' });
         if (what === 'telecharge') {
             const file = args[args.indexOf('-o') + 1].replace('%(id)s', 'son').replace('%(ext)s', 'mp3');
-            fs.writeFileSync(file, 'MEDIA');
+            fs.writeFileSync(file, `MEDIA ${found.duration || lengths.get(query) || lengths.get(words) || 200}`);
             return { stdout: `${file}\n`, stderr: '' };
         }
         if (found.page && args.includes('--write-pages')) fs.writeFileSync(path.join(options.cwd, `${what}_v1_search.dump`), JSON.stringify(found.page));
+        for (const item of found.list || []) lengths.set(item.webpage_url || `https://www.youtube.com/watch?v=${item.id}`, item.duration || item.vraie);
         return { stdout: (found.list || []).map((item) => JSON.stringify(item)).join('\n'), stderr: '' };
     };
     const execFile = () => { throw new Error('appel direct'); };
@@ -73,15 +79,24 @@ const REMA = [
     video('reac', 'Rema Calm Down REACTION', 'Moi', 600, 5000)
 ];
 
-const audios = (t) => t.sent.filter((s) => s.audio);
-const texts = (t, from = 0) => t.sent.slice(from).map((s) => s.text || s.caption || '').join('\n---\n');
-const LIST = /Pas le bon \?/;
+const audios = (t) => t.sent.filter((s) => s.document);
+const videos = (t) => t.sent.filter((s) => s.video);
+const texts = (t, from = 0) => t.sent.slice(from).map((s) => s.text || s.caption || s.fileName || '').filter(Boolean).join('\n---\n');
+// Envoie la demande et attend la fin : la réaction ⏳ enlevée
 const plays = async (t, words, chat = SELF) => {
     const from = t.sent.length;
     await t.mine(words, chat);
-    await t.until(() => t.sent.slice(from).some((s) => LIST.test(s.text || '') || /❌/.test(s.text || '')), 6000);
+    await t.until(() => t.sent.slice(from).some((s) => s.react?.text === ''), 8000);
     return texts(t, from);
 };
+// Répond à ce média. L'identifiant est celui que le faux WhatsApp lui a donné.
+const answers = async (t, words, media, chat = SELF, wait = true) => {
+    const from = t.sent.length;
+    await t.mine({ extendedTextMessage: { text: words, contextInfo: { stanzaId: `S${t.sent.indexOf(media) + 1}`, quotedMessage: { documentMessage: { fileName: 'x' } } } } }, chat);
+    if (wait) await t.until(() => t.sent.slice(from).some((s) => s.react?.text === ''), 8000);
+    return texts(t, from);
+};
+const notFound = (words) => `Je n'ai pas trouvé « ${words} ».`;
 const downloads = () => global.asked.filter(({ what }) => what === 'telecharge').map(({ words }) => (new URL(words).searchParams.get('v') || words.split('/').pop()).replace(/_+$/, ''));
 const onYoutube = () => global.asked.filter(({ youtube }) => youtube).length;
 const CLOUD = [
@@ -89,18 +104,191 @@ const CLOUD = [
     cloud(1, 'Rema - Calm Down (Haïden Remix)', 'TAUA', 219, 1554125), cloud(2, 'calm down - rema (sped up)', 'sonic', 190, 65707),
     cloud(3, 'Rema - Calm Down', 'extrait', 30, 9e6), cloud(4, 'Rema - Calm Down', 'radio', 258, 9e6), cloud(6, 'Francis Mercier & Rema - Calm Down', 'Francis Mercier', 220, 9e6), cloud(5, 'Rema - Calm Down', 'fan228', 221, 1200)
 ];
-const REAL = [['Calm Down (Phonk)', 'Rema', 100], ['Calm Down', 'Rema', 219], ['Calm Down', 'Rema', 220]];
+const REAL = [['Calm Down (Phonk)', 'Rema', 100], ['Calm Down', 'Rema', 219, 900000], ['Calm Down', 'Rema', 220], ['Charm', 'Rema', 180], ['Calm Down', 'Autre Artiste', 300]];
 const blockedYoutube = (what, words) => (what === 'soundcloud' ? { list: /calm/i.test(words) ? CLOUD : [] } : what === 'telecharge' && /soundcloud/.test(words) ? {} : what === 'youtube' ? { list: REMA } : what === 'telecharge' ? BOT : {});
 
 const TESTS = [
+    // --- Un seul message -----------------------------------------------------
     {
-        name: 'bug vécu : « king nasir dance », résultats cachés par YouTube, trouvés autrement',
-        prepare: () => fakeYtdlp((what) => (what === 'youtube' ? HIDDEN : what === 'page' ? { list: NASIR } : {})),
+        name: 'un seul message, la chanson : ⏳ sur ma demande puis enlevé, titre et artiste dans le nom du fichier, pochette dedans',
+        prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
         lives: [async (t) => {
-            const said = await plays(t, '.play king nasir dance');
-            return audios(t).length === 1 && downloads()[0] === 'bon' && LIST.test(said) || said;
+            for (const [words, chat] of [['.play remma calme down', AWA], ['.bot joue Rema calm down', SELF], ['.bot joue remma calme down', GROUP]]) {
+                const from = t.sent.length, id = t.id();
+                await t.mine(words, chat, id);
+                await t.until(() => t.sent.slice(from).some((s) => s.react?.text === ''), 8000);
+                await t.wait(200);
+                const sent = t.sent.slice(from);
+                const shape = sent.map((s) => (s.react ? `react ${s.react.text}` : s.document ? 'son' : Object.keys(s).join())).join();
+                if (shape !== 'react ⏳,son,react ') return `${words} : ${shape}`;
+                if (sent.some((s) => s.to !== chat || (s.react && s.react.key.id !== id))) return 'pas au bon endroit';
+                const { document, fileName, mimetype } = sent[1];
+                const tag = require('node-id3').read(document);
+                if (fileName !== 'Rema - Calm Down.mp3' || mimetype !== 'audio/mpeg') return fileName;
+                if (tag.title !== 'Calm Down' || tag.artist !== 'Rema' || !COVER.equals(tag.image?.imageBuffer)) return `étiquette : ${tag.title} ${tag.artist} ${tag.image?.imageBuffer?.length}`;
+            }
+            return true;
         }]
     },
+    {
+        name: 'plus aucune liste : un numéro est un message ordinaire, en audio, en vidéo, et pour TikTok',
+        prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
+        lives: [async (t) => {
+            const said = await plays(t, '.play rema calm down') + await plays(t, '.video rema calm down');
+            if (/\d\. |numéro|Pas le bon/i.test(said) || audios(t).length !== 1 || videos(t).length !== 1) return said;
+            const from = t.sent.length;
+            for (const words of ['2', 'le 3']) await t.mine(words);
+            await t.wait(300);
+            return t.sent.length === from || texts(t, from);
+        }]
+    },
+    // --- La bonne version ----------------------------------------------------
+    {
+        name: 'l’ordre : audio officiel, chaîne de l’artiste, clip officiel, paroles ; le reste ensuite',
+        prepare: () => {
+            const songs = [video('fan', 'Rema - Calm Down', 'Kofi', 219, 9e8), video('paro', 'Rema - Calm Down (Lyrics)', '7clouds', 219, 9e8), video('clip', 'Rema - Calm Down (Official Video)', 'Mavin', 221, 9e8),
+                video('chai', 'Calm Down', 'Rema', 218, 100), video('audi', 'Calm Down', 'Rema - Topic', 219, 10)];
+            fakeYtdlp((what, words) => (what === 'youtube' ? { list: songs } : what === 'telecharge' && !words.includes(global.only) ? E403 : {}));
+            fakeDeezer(REAL);
+        },
+        lives: [async (t) => {
+            global.only = 'xxx';
+            await plays(t, '.play rema calm down');
+            return [...new Set(downloads())].join() === 'audi,chai,clip,paro' || downloads().join();
+        }]
+    },
+    {
+        name: 'refusés : live, remix, cover, sped up, slowed, meme, extrait ; envoyés si je les demande',
+        prepare: () => {
+            const other = (id, title, duration = 219, channel = 'x') => video(id, title, channel, duration, 9e8);
+            const songs = [other('live', 'Rema - Calm Down (Live in Paris)'), other('remi', 'Rema - Calm Down (Remix)'), other('cove', 'Rema - Calm Down cover'), other('chan', 'Rema - Calm Down', 219, 'Cover Nation'), other('sped', 'Rema - Calm Down sped up'),
+                other('slow', 'Rema - Calm Down (slowed + reverb)'), other('meme', 'Rema Calm Down meme'), other('extr', 'Rema - Calm Down', 45), other('long', 'Rema - Calm Down', 232), other('autr', 'Shakira - Calm Down', 219), other('bon', 'Rema - Calm Down', 229)];
+            fakeYtdlp((what) => (what === 'youtube' ? { list: global.without ? songs.slice(0, -1) : songs } : {}));
+            fakeDeezer(REAL);
+        },
+        lives: [async (t) => {
+            for (const [words, id] of [['rema calm down', 'bon'], ['rema calm down remix', 'remi'], ['rema calm down live', 'live'], ['rema calm down slowed', 'slow'], ['rema calm down sped up', 'sped']]) {
+                await plays(t, `.play ${words}`);
+                if (downloads().at(-1) !== id) return `${words} : ${downloads()}`;
+            }
+            return true;
+        }, async (t) => { // rien que des mauvais : rien ne part
+            fs.rmSync(path.join(process.env.ACCOUNTS_DIR, '.sons'), { recursive: true });
+            global.without = true;
+            const said = await plays(t, '.play rema calm down', AWA);
+            return !downloads().length && said === notFound('rema calm down') && t.sent.find((s) => s.text).to === SELF || `${downloads()} ${said}`;
+        }]
+    },
+    {
+        name: 'durée du fichier vérifiée avant l’envoi : mauvaise, le suivant ; et le mauvais n’est pas gardé',
+        prepare: () => {
+            const songs = [video('faux', 'Rema - Calm Down (Official Audio)', 'Rema', 219, 9e8), video('bon', 'Rema - Calm Down (Lyrics)', '7clouds', 221, 100)];
+            fakeYtdlp((what, words) => (what === 'youtube' ? { list: songs } : what === 'telecharge' && /faux/.test(words) ? { duration: 31 } : {}));
+            fakeDeezer(REAL);
+        },
+        lives: [async (t) => {
+            const said = await plays(t, '.play rema calm down');
+            if (audios(t).length !== 1 || !/ 221$/.test(audios(t)[0].file) || downloads().join() !== 'faux,bon') return `${downloads()} ${said}`;
+            return !fs.readdirSync(path.join(process.env.ACCOUNTS_DIR, '.sons')).some((name) => /faux/.test(name)) || 'le mauvais fichier est gardé';
+        }]
+    },
+    {
+        name: 'inconnue des catalogues (« king nasir dance », résultats cachés par YouTube) : la vidéo vérifiée, sinon rien',
+        prepare: () => { fakeYtdlp((what, words) => (what === 'youtube' ? HIDDEN : what === 'page' ? { list: /king/.test(words) ? NASIR : [video('inco', 'zorglub du quartier', 'inconnu', 200, 10)] } : {})); fakeDeezer(REAL); },
+        lives: [async (t) => {
+            const said = await plays(t, '.play king nasir dance');
+            if (audios(t).length !== 1 || downloads()[0] !== 'bon') return `${downloads()} ${said}`;
+            const none = await plays(t, '.play zorglub du quartier');
+            return downloads().length === 1 && none === notFound('zorglub du quartier') || none;
+        }]
+    },
+    // --- « pas le bon » ------------------------------------------------------
+    {
+        name: '« pas le bon », « non », « autre » en réponse : la suivante part, la mauvaise est supprimée, rien n’est écrit ; après un redémarrage aussi',
+        later: 60,
+        prepare: () => {
+            fakeYtdlp((what, words) => {
+                if (what === 'soundcloud') return { list: [] };
+                if (what === 'telecharge') return {};
+                if (what !== 'youtube') return {};
+                return { list: [video('un', 'Rema - Calm Down (Lyrics)', '7clouds', 219, 9e8), video('deux', 'Rema - Calm Down', 'Kofi', 220, 10), video('troi', 'Autre Artiste - Calm Down (Official Audio)', 'Autre Artiste', 300, 10)] };
+            });
+            fakeDeezer(REAL);
+        },
+        lives: [async (t) => {
+            await plays(t, '.play calm down rema', AWA);
+            const [first] = audios(t);
+            if (downloads().join() !== 'un') return `${downloads()}`;
+            // ce qui n'est pas une réponse à la chanson reste un message ordinaire
+            const from = t.sent.length;
+            await t.mine('non', AWA);
+            await t.mine('pas le bon', AWA);
+            await answers(t, 'elle est belle', first, AWA, false);
+            await t.receive({ extendedTextMessage: { text: 'non', contextInfo: { stanzaId: `S${t.sent.indexOf(first) + 1}`, quotedMessage: { conversation: 'x' } } } }, { chat: AWA });
+            await t.wait(300);
+            if (t.sent.length !== from) return `message ordinaire pris pour une réponse : ${texts(t, from)}`;
+            const said = await answers(t, 'Pas le bon', first, AWA);
+            const shape = t.sent.slice(from).map((s) => (s.react ? `react ${s.react.text}` : s.document ? 'son' : s.delete ? 'supprime' : s.text)).join();
+            if (shape !== 'react ⏳,son,react ,supprime' && !await t.until(() => t.sent.at(-1).delete)) return `${shape} ${said}`;
+            const gone = t.sent.at(-1);
+            if (gone.to !== AWA || gone.delete.id !== `S${t.sent.indexOf(first) + 1}` || downloads().join() !== 'un,deux') return JSON.stringify([gone, downloads()]);
+            await answers(t, 'non', first, AWA, false); // déjà remplacée
+            await t.wait(300);
+            return audios(t).length === 2 || 'le second « non » renvoie une chanson';
+        }, async (t) => {
+            // la demande retient ce que j'ai refusé
+            await plays(t, '.play calm down rema');
+            if (!/ 220$/.test(audios(t)[0].file)) return `la mauvaise revient : ${audios(t)[0].file}`;
+            await t.mine('autre'); // dans ma discussion, sans citer
+            if (!await t.until(() => audios(t).length === 2)) return `« autre » seul : ${texts(t)}`;
+            if (audios(t)[1].fileName !== 'Autre Artiste - Calm Down.mp3') return audios(t)[1].fileName;
+            await t.wait(300);
+            const said = await answers(t, 'non', audios(t)[1]);
+            await t.wait(300);
+            const gone = t.sent.filter((s) => s.delete).length;
+            return said === notFound('calm down rema') && gone === 2 && audios(t).length === 2 || `${gone} supprimées : ${said}`;
+        }]
+    },
+    {
+        name: '« non » après l’audio officiel : c’est une autre chanson qu’il faut ; une panne ne supprime rien et je peux redire « non »',
+        prepare: () => {
+            fakeYtdlp((what, words) => {
+                if (global.down) return DOWN;
+                if (what !== 'youtube') return {};
+                return { list: /autre/i.test(words) ? [video('autr', 'Autre Artiste - Calm Down', 'Autre Artiste', 301, 10)] : [video('offi', 'Rema - Calm Down (Official Audio)', 'Rema', 219, 9e8), video('paro', 'Rema - Calm Down (Lyrics)', 'x', 219, 9e8)] };
+            });
+            fakeDeezer([['Calm Down', 'Rema', 219, 900000], ['Calm Down', 'Autre Artiste', 300, 1000]]);
+        },
+        lives: [async (t) => {
+            await plays(t, '.play calm down');
+            const [first] = audios(t);
+            global.down = true;
+            const cut = await answers(t, 'non', first);
+            await t.wait(200);
+            if (!/^Je n'ai pas trouvé « calm down » : .*joindre le site/.test(cut) || t.sent.some((s) => s.delete)) return `panne : ${cut}`;
+            global.down = false;
+            await answers(t, 'non', first);
+            return await t.until(() => t.sent.some((s) => s.delete)) && downloads().at(-1) === 'autr' || `${downloads()} ${texts(t)}`;
+        }]
+    },
+    {
+        name: '« pas le bon » : une question en attente passe avant ; mes données effacées, les envois aussi',
+        prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
+        lives: [async (t) => {
+            await plays(t, '.play rema calm down');
+            await t.ask('.bot efface toutes mes données');
+            const from = t.sent.length;
+            await t.ask('non');
+            if (!/je ne fais rien/.test(texts(t, from)) || t.sent.some((s) => s.delete)) return texts(t, from);
+            await t.ask('.bot efface toutes mes données');
+            await t.ask('oui');
+            const start = t.sent.length;
+            await answers(t, 'non', audios(t)[0], SELF, false);
+            await t.wait(300);
+            return t.sent.length === start && !Object.keys(t.json('envois.json')).length || texts(t, start);
+        }]
+    },
+    // --- La recherche --------------------------------------------------------
     {
         name: 'la note : l’officiel d’abord ; karaoké, 1 heure et réaction derrière, sauf si je les demande',
         lives: [async () => {
@@ -122,46 +310,19 @@ const TESTS = [
         }]
     },
     {
-        name: '« Pas le bon ? » : 3 autres titres, le numéro envoie, la liste reste 10 minutes et survit à un redémarrage',
-        later: 7,
-        prepare: () => fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})),
+        name: 'téléchargement refusé : le résultat suivant part, sans rien dire',
+        prepare: () => { fakeYtdlp((what, words) => (what === 'youtube' ? { list: REMA } : what === 'telecharge' && /clip/.test(words) ? E403 : {})); fakeDeezer(REAL); },
         lives: [async (t) => {
-            const said = await plays(t, '.bot joue remma calme down', AWA);
-            if (downloads()[0] !== 'clip' || !/Pas le bon \?\n2\. .+\n3\. .+\n4\. .+/.test(said)) return said;
-            await t.mine('8', AWA); // un message ordinaire chez Awa
-            await t.mine('non', AWA);
-            await t.receive({ conversation: '2' }, { chat: AWA }); // Awa n'a pas à choisir
-            await t.wait(300);
-            if (audios(t).length !== 1 || /liste\.|ne fais rien/.test(texts(t))) return `message ordinaire pris pour une réponse : ${texts(t)}`;
-            await t.mine('.ping', AWA); // une autre commande n'efface pas la liste
-            await t.mine('2', AWA);
-            if (!await t.until(() => audios(t).length === 2)) return `« 2 » : ${texts(t)}`;
-            return downloads()[1] === 'paro' || downloads().join();
-        }, async (t) => { // 7 minutes et un redémarrage plus tard
-            await t.mine('.bot le 3', AWA);
-            if (!await t.until(() => audios(t).length === 1)) return `après redémarrage : ${texts(t)}`;
-            await t.wait(200);
-            t.advance(4); // 11 minutes en tout
-            await t.mine('2', AWA);
-            await t.wait(300);
-            return audios(t).length === 1 || 'la liste ne finit jamais';
+            const said = await plays(t, '.play rema calm down');
+            return audios(t).length === 1 && said === 'Rema - Calm Down.mp3' && downloads().at(-1) === 'paro' || said;
         }]
     },
     {
-        name: 'téléchargement refusé : le résultat suivant part, sans déranger',
-        prepare: () => fakeYtdlp((what, words) => (what === 'youtube' ? { list: REMA } : what === 'telecharge' && /clip/.test(words) ? E403 : {})),
+        name: 'tout est refusé, ou panne : la vraie raison, une seule ligne, dans ma discussion seulement',
+        prepare: () => { fakeYtdlp((what, words) => (what === 'youtube' ? { list: REMA } : what === 'telecharge' ? (global.down ? DOWN : E403) : {})); fakeDeezer(REAL); },
         lives: [async (t) => {
-            const said = await plays(t, '.play rema calm down');
-            if (!await t.until(() => audios(t).length === 1) || /❌/.test(said)) return said;
-            return /Envoyé : \*Rema - Calm Down \(Lyrics\)/.test(said) && !/\d\. .*Official Music Video/.test(said) || said;
-        }]
-    },
-    {
-        name: 'tout est refusé, ou panne pendant le téléchargement : la vraie raison, une seule fois',
-        prepare: () => fakeYtdlp((what, words) => (what === 'youtube' ? { list: REMA } : what === 'telecharge' ? (global.down ? DOWN : E403) : {})),
-        lives: [async (t) => {
-            const said = await plays(t, '.play rema calm down');
-            if (audios(t).length || (said.match(/❌/g) || []).length !== 1 || !/YouTube refuse cette chanson, je cherche ailleurs/.test(said) || !/refuse de donner[^]*pas trouvé cette chanson ailleurs/.test(said)) return said;
+            const said = await plays(t, '.play rema calm down', AWA);
+            if (audios(t).length || !/^Je n'ai pas trouvé « rema calm down » : .*refuse de donner[^\n]*$/.test(said) || t.sent.some((s) => s.text && s.to !== SELF)) return said;
             global.down = true;
             const before = downloads().length;
             const cut = await plays(t, '.video rema calm down');
@@ -169,81 +330,65 @@ const TESTS = [
         }]
     },
     {
-        name: 'rien trouvé : 3 essais, sans le mot douteux puis corrigé ; « aucun résultat » seulement après',
-        prepare: () => fakeYtdlp((what, words) => {
-            if (words === 'tiakola nocturne' && what === 'youtube') return { list: [video('noct', 'Tiakola - La Nocturne', 'Tiakola', 200, 1e6)] };
-            return {};
-        }),
+        name: 'trop mal écrite pour le catalogue : YouTube corrige, puis le catalogue confirme titre et durée',
+        prepare: () => {
+            fakeYtdlp((what, words) => {
+                if (what !== 'music') return {};
+                if (/c(?:oe|œ)ur de pirate/i.test(words)) return music([['pir', 'Cœur De Pirate', 'Tiakola • WpointM • 3:01', '17M plays']]);
+                return { list: [], page: { contents: { didYouMeanRenderer: { correctedQuery: { runs: [{ text: 'tiakola ' }, { text: 'coeur de pirate' }] } } } } };
+            });
+            fakeDeezer([['Cœur De Pirate', 'Tiakola', 180]]);
+        },
         lives: [async (t) => {
-            const said = await plays(t, '.play tiakola nocturne zzzkk');
-            await t.until(() => audios(t).length === 1);
-            if (downloads()[0] !== 'noct') return said;
-            global.asked.length = 0;
-            const none = await plays(t, '.play blorg');
-            const tried = new Set(global.asked.filter(({ what }) => what === 'youtube').map(({ words }) => words)).size;
-            return /Aucun résultat/.test(none) && tried >= 2 || `${tried} essais : ${none}`;
+            const said = await plays(t, '.play tiakla keur 2 pirat');
+            return audios(t).length === 1 && downloads()[0] === 'pir' && said === 'Tiakola - Cœur De Pirate.mp3' || said;
         }]
     },
     {
-        name: 'orthographe corrigée par YouTube Music : retrouvée et utilisée',
-        prepare: () => fakeYtdlp((what, words) => {
-            if (what !== 'music') return {};
-            if (/coeur de pirate/.test(words)) return music([['pir', 'Cœur De Pirate', 'Tiakola • WpointM • 3:01', '17M plays']]);
-            return { list: [], page: { contents: { didYouMeanRenderer: { correctedQuery: { runs: [{ text: 'tiakola ' }, { text: 'coeur de pirate' }] } } } } };
-        }),
+        name: 'une erreur n’est jamais « pas trouvé » sans raison, et une source en panne n’arrête pas l’autre',
+        prepare: () => {
+            fakeYtdlp((what, words) => {
+                if (/panne/.test(words)) return DOWN;
+                if (what === 'youtube') return DOWN;
+                return what === 'music' ? music([['cd', 'Calm Down', 'Song • Rema • 3:39', '3.2B plays']]) : {};
+            });
+            fakeDeezer(REAL);
+        },
         lives: [async (t) => {
-            const said = await plays(t, '.play tiakola keur 2 pirat');
-            await t.until(() => audios(t).length === 1);
-            return downloads()[0] === 'pir' || said;
-        }]
-    },
-    {
-        name: 'une erreur n’est jamais « aucun résultat », et une source en panne n’arrête pas l’autre',
-        prepare: () => fakeYtdlp((what, words) => {
-            if (/age|bidule/.test(words)) return what === 'telecharge' ? {} : HIDDEN;
-            if (/panne/.test(words)) return DOWN;
-            if (what === 'youtube') return DOWN;
-            return what === 'music' ? music([['cd', 'Calm Down', 'Song • Rema', '3.2B plays']]) : {};
-        }),
-        lives: [async (t) => {
-            const hidden = await plays(t, '.play bidule age');
-            if (/Aucun/.test(hidden) || !/confirmer son âge/.test(hidden)) return hidden;
             const down = await plays(t, '.play panne totale');
-            if (/Aucun/.test(down) || !/joindre le site/.test(down)) return down;
-            await t.mine('.play rema calm down');
-            return await t.until(() => audios(t).length === 1) && downloads()[0] === 'cd' || texts(t);
-        }]
-    },
-    {
-        name: 'recherches récentes : la même phrase ne redemande rien à YouTube ; un échec n’est pas retenu',
-        prepare: () => fakeYtdlp((what) => (what === 'telecharge' ? {} : global.down ? DOWN : what === 'youtube' ? { list: REMA } : {})),
-        lives: [async (t) => {
-            const searches = () => global.asked.filter(({ what }) => what !== 'telecharge').length;
+            if (!/^Je n'ai pas trouvé « panne totale » : .*joindre le site/.test(down)) return down;
             await plays(t, '.play rema calm down');
-            const before = searches();
-            await plays(t, '.play  Rema CALM down');
-            if (searches() !== before || !await t.until(() => audios(t).length === 2)) return `${searches() - before} nouvelle recherche`;
-            global.down = true;
-            const cut = await plays(t, '.play himra');
-            global.down = false;
-            const back = await plays(t, '.play himra');
-            return /joindre/.test(cut) && !/joindre/.test(back) || back;
+            return audios(t).length === 1 && downloads()[0] === 'cd' || texts(t);
         }]
     },
     {
-        name: 'plus de 20 minutes : dit, rien n’est téléchargé ; un lien envoie cette vidéo, sans liste',
+        name: 'l’audio officiel de YouTube Music suffit : une seule recherche, une seule demande de plus pour le fichier',
+        prepare: () => { fakeYtdlp((what) => (what === 'music' ? music([['cd', 'Calm Down', 'Song • Rema • 3:39', '3.2B plays']]) : {})); fakeDeezer(REAL); },
+        lives: [async (t) => { await plays(t, '.play rema calm down'); return onYoutube() === 2 && audios(t).length === 1 || `${onYoutube()} demandes`; }]
+    },
+    {
+        name: 'vidéo : le clip officiel d’abord, même un peu plus long que la chanson ; et une vidéo qui n’est pas une chanson marche',
+        prepare: () => {
+            fakeYtdlp((what, words) => (what !== 'youtube' ? {} : { list: /sauce/.test(words) ? [video('sauc', 'Recette sauce gombo facile', 'Cuisine 228', 700, 50000)] : [video('audi', 'Rema - Calm Down (Audio)', 'x', 219, 9e8), video('clip', 'Rema - Calm Down (Official Music Video)', 'Rema', 252, 10)] }));
+            fakeDeezer(REAL);
+        },
+        lives: [async (t) => {
+            await plays(t, '.video rema calm down');
+            const said = await plays(t, '.video recette sauce gombo');
+            return videos(t).length === 2 && downloads().join() === 'clip,sauc' && videos(t)[0].caption === 'Rema - Calm Down' || `${downloads()} ${said}`;
+        }]
+    },
+    {
+        name: 'plus de 20 minutes : dit, rien n’est téléchargé ; un lien envoie cette vidéo, et seulement elle',
         prepare: () => fakeYtdlp((what, words) => {
-            if (what === 'info') return { list: [{ id: 'x', title: 'Mon lien', duration: 100, webpage_url: words }] };
+            if (what === 'info') return { list: [{ id: 'x', title: 'Mon lien', duration: 200, webpage_url: words }] };
             return what === 'telecharge' ? {} : { list: [video('conc', 'Tiakola concert complet', 'Tiakola', 6044, 1e6)] };
         }),
         lives: [async (t) => {
             const said = await plays(t, '.video tiakola concert');
-            if (!/dure 101 min/.test(said) || downloads().length) return said;
-            const from = t.sent.length;
-            await t.mine('.video https://www.youtube.com/watch?v=lien');
-            if (!await t.until(() => t.sent.slice(from).some((s) => s.video))) return texts(t, from);
-            await t.wait(200);
-            return downloads()[0] === 'lien' && !LIST.test(texts(t, from)) || texts(t, from);
+            if (!/20 minutes|pas trouvé/.test(said) || downloads().length) return said;
+            const one = await plays(t, '.bot télécharge https://www.youtube.com/watch?v=lien', AWA);
+            return videos(t).length === 1 && one === 'Mon lien' && downloads()[0] === 'lien' || one;
         }]
     },
     // --- Quand YouTube bloque ------------------------------------------------
@@ -253,28 +398,25 @@ const TESTS = [
         prepare: () => { fakeYtdlp(blockedYoutube); fakeDeezer(REAL); },
         lives: [async (t) => {
             const said = await plays(t, '.play remma calme down');
-            if (!await t.until(() => audios(t).length === 1)) return said;
-            if (downloads().at(-1) !== '5') return `envoyé : ${downloads()}`;
-            if (!said.includes('YouTube est indisponible pour le moment, je cherche ailleurs.') || !/SoundCloud : \*Rema - Calm Down — fan228\*/.test(said) || !/Pas le bon \?\n2\. /.test(said)) return said;
+            if (downloads().at(-1) !== '5' || said !== 'Rema - Calm Down.mp3') return `envoyé : ${downloads()} ${said}`;
             const before = onYoutube();
-            if (before !== 2) return `${before} demandes YouTube au lieu de 2 (recherche, puis téléchargement refusé)`;
+            if (before !== 3) return `${before} demandes YouTube au lieu de 3 (deux recherches, puis téléchargement refusé)`;
             await plays(t, '.play autre chose');
-            const film = await plays(t, '.video calm down');
-            if (!/indisponible pour le moment\. Réessaie dans (?:59|60) minutes/.test(film)) return film;
+            const film = await plays(t, '.video calm down', AWA);
+            if (!/^Je n'ai pas trouvé « calm down » : YouTube est indisponible pour le moment\. Réessaie dans (?:59|60) minutes\.$/.test(film) || t.sent.some((s) => s.text && s.to !== SELF)) return film;
             return onYoutube() === before || `${onYoutube() - before} demandes pendant le blocage`;
         }, async (t) => {
             const said = await plays(t, '.play calm down rema');
-            if (!await t.until(() => audios(t).length === 1)) return said;
-            return onYoutube() === 0 && /cherche ailleurs/.test(said) || `${onYoutube()} demandes après redémarrage`;
+            return onYoutube() === 0 && audios(t).length === 1 || `${onYoutube()} demandes après redémarrage : ${said}`;
         }]
     },
     {
         name: 'une heure après : un seul essai, même si plusieurs demandent ; raté, encore une heure ; réussi, YouTube est rouvert',
         later: [61, 125],
         prepare: () => { fakeYtdlp((what, words) => (global.back && what === 'telecharge' ? {} : blockedYoutube(what, words))); fakeDeezer(REAL); },
-        lives: [async (t) => { await plays(t, '.play rema calm down'); return onYoutube() === 2 || onYoutube(); }, async (t) => {
+        lives: [async (t) => { await plays(t, '.play rema calm down'); return onYoutube() === 3 || onYoutube(); }, async (t) => {
             await Promise.all(['.video rema calm down', '.video rema calm', '.video calm down'].map((words) => t.mine(words)));
-            await t.until(() => (texts(t).match(/❌/g) || []).length === 3, 8000);
+            await t.until(() => (texts(t).match(/pas trouvé/g) || []).length === 3, 8000);
             const tries = global.asked.filter(({ what, youtube }) => youtube && what === 'telecharge').length;
             if (tries !== 1 || onYoutube() > 2) return `${tries} essais : ${texts(t)}`;
             const before = onYoutube();
@@ -282,23 +424,17 @@ const TESTS = [
             return onYoutube() === before || 'encore une demande après l’essai raté';
         }, async (t) => {
             global.back = true;
-            await t.mine('.video rema calm down');
-            if (!await t.until(() => t.sent.filter((s) => s.video).length === 1)) return texts(t);
-            await t.mine('.video rema calm down');
-            return await t.until(() => t.sent.filter((s) => s.video).length === 2) || `pas rouvert : ${texts(t)}`;
+            await plays(t, '.video rema calm down');
+            await plays(t, '.video rema calm down');
+            return videos(t).length === 2 || `pas rouvert : ${texts(t)}`;
         }]
     },
     {
-        name: 'pas de version sûre : proposée par numéro, jamais envoyée seule ; et le n° 1 marche',
+        name: 'blocage, et seulement des remix ailleurs : rien n’est envoyé ni proposé, une ligne avec la raison',
         prepare: () => { fakeYtdlp((what, words) => (what === 'soundcloud' ? { list: CLOUD.slice(0, 4) } : blockedYoutube(what, words))); fakeDeezer(REAL); },
         lives: [async (t) => {
-            const from = t.sent.length;
-            await t.mine('.play rema calm down', AWA);
-            await t.until(() => /version originale/.test(texts(t, from)));
-            const said = texts(t, from);
-            if (audios(t).length || !/1\. .+\(\d:\d\d\)\n2\. /.test(said) || /extrait/.test(said)) return said;
-            await t.mine('1', AWA);
-            return await t.until(() => audios(t).length === 1) || texts(t, from);
+            const said = await plays(t, '.play rema calm down', AWA);
+            return !audios(t).length && /^Je n'ai pas trouvé « rema calm down » : YouTube est indisponible[^\n]*$/.test(said) && t.sent.find((s) => s.text).to === SELF || said;
         }]
     },
     {
@@ -313,43 +449,37 @@ const TESTS = [
         }]
     },
     {
-        name: 'sans durée connue (Deezer et YouTube muets), rien n’est envoyé d’office ; sans secours, la vraie raison',
-        prepare: () => fakeYtdlp((what, words) => (what === 'youtube' ? BOT : what === 'soundcloud' && /panne/.test(words) ? DOWN : blockedYoutube(what, words))),
-        lives: [async (t) => {
-            await t.mine('.play rema calm down');
-            if (!await t.until(() => /version originale/.test(texts(t)))) return texts(t);
-            if (audios(t).length) return 'envoyé sans vérifier la durée';
-            const down = await plays(t, '.play panne');
-            const none = await plays(t, '.play introuvable');
-            return /indisponible[^]*SoundCloud ne répond pas/.test(down) && /Réessaie dans \d+ minutes[^]*pas trouvé cette chanson ailleurs/.test(none) || down + none;
-        }]
-    },
-    {
-        name: 'le n° 3 de la liste pendant un blocage : la même chanson ailleurs',
-        prepare: () => { fakeYtdlp((what, words) => (what === 'telecharge' && /clip/.test(words) ? {} : blockedYoutube(what, words))); fakeDeezer(REAL); },
+        name: 'catalogues et YouTube muets : rien n’est envoyé sans vérifier',
+        prepare: () => fakeYtdlp((what, words) => (what === 'youtube' || what === 'music' ? BOT : blockedYoutube(what, words))),
         lives: [async (t) => {
             const said = await plays(t, '.play rema calm down');
-            if (!LIST.test(said)) return said;
-            await t.mine('2');
-            return await t.until(() => audios(t).length === 2) && downloads().at(-1) === '5' || texts(t);
+            return !audios(t).length && /indisponible/.test(said) || said;
         }]
     },
     {
         name: 'son déjà téléchargé : jamais deux fois, pour tous les comptes, après un redémarrage, et même pendant un blocage',
         both: true,
         later: 600,
-        prepare: () => fakeYtdlp((what) => (global.closed ? BOT : what === 'youtube' ? { list: REMA } : {})),
+        prepare: () => { fakeYtdlp((what) => (global.closed ? BOT : what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
         lives: [async (t, u) => {
             await Promise.all([t.mine('.play rema calm down'), u.mine('.play Rema calm-down', pn(B)), t.mine('.play remma calm down', AWA)]);
             if (!await t.until(() => audios(t).length === 2 && audios(u).length === 1, 8000)) return texts(t) + texts(u);
             return downloads().length === 1 || `${downloads().length} téléchargements`;
         }, async (t, u) => {
             global.closed = true;
-            const said = await plays(u, '.play calm down rema', pn(B));
-            await t.mine('.play rema calm down');
-            if (!await t.until(() => audios(t).length === 1)) return texts(t);
-            if (!LIST.test(texts(t)) || downloads().length) return 'liste perdue, ou retéléchargé';
-            return !/Awa|22890/.test(require('fs').readdirSync(path.join(process.env.ACCOUNTS_DIR, '.sons')).join()) || said;
+            await plays(u, '.play rema CALM down', pn(B));
+            const said = await plays(t, '.play rema calm down');
+            if (audios(t).length !== 1 || audios(u).length !== 1 || global.asked.length || said !== 'Rema - Calm Down.mp3') return `${said} ${JSON.stringify(global.asked)}`;
+            return !/Awa|22890/.test(fs.readdirSync(path.join(process.env.ACCOUNTS_DIR, '.sons')).join()) || 'on voit qui a demandé';
+        }]
+    },
+    {
+        name: 'son gardé par l’ancienne version (ni étiquette, ni durée vérifiée) : retéléchargé, pas renvoyé tel quel',
+        prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
+        lives: [async (t) => {
+            require(path.join(process.cwd(), 'lib/audioStore')).keep('youtube-clip_______', Buffer.from('VIEUX 31'));
+            await plays(t, '.play rema calm down');
+            return downloads().join() === 'clip' && !!require('node-id3').read(audios(t)[0].document).image || `${downloads()} ${audios(t)[0]?.file.slice(0, 40)}`;
         }]
     },
     {
@@ -371,9 +501,9 @@ const TESTS = [
     {
         name: 'une seule demande YouTube à la fois, espacées, entre plusieurs comptes ; TikTok n’attend pas',
         both: true,
-        prepare: () => fakeYtdlp((what, words) => (what === 'youtube' ? { list: [video(`v${words.length}`, words, 'x', 200, 1e6)] } : {})),
+        prepare: () => { fakeYtdlp((what, words) => (what === 'youtube' ? { list: [video(`v${words.length}`, words, 'x', 200, 1e6)] } : {})); fakeDeezer([['Unique', 'Gaou', 200], ['Seconde', 'Himra', 200], ['Troisième', 'Didi', 200]]); },
         lives: [async (t, u) => {
-            await Promise.all([t.mine('.play un'), t.mine('.play deux'), u.mine('.play trois', pn(B))]);
+            await Promise.all([t.mine('.play unique'), t.mine('.play seconde'), u.mine('.play troisieme', pn(B))]);
             if (!await t.until(() => audios(t).length + audios(u).length === 3, 15000)) return texts(t) + texts(u);
             if (global.together !== 1) return `${global.together} en même temps`;
             const times = global.asked.filter(({ youtube }) => youtube).map(({ at }) => at);

@@ -24,7 +24,7 @@ const memoire = require('./memoire');
 const modifies = require('./modifies');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
-const { sendChoice } = require('../lib/youtubeSend');
+const choix = require('../lib/choix');
 const { buildContext, withCommand } = require('../lib/context');
 const { findMember } = require('../lib/identity');
 const { reasonOf } = require('../lib/groupMembers');
@@ -183,13 +183,11 @@ async function download(ctx, url) {
     } catch (_) { /* lien mal écrit : traité comme un site inconnu */ }
     const from = (...domains) => domains.some((domain) => host === domain || host.endsWith(`.${domain}`));
 
-    let sent;
-    if (from('tiktok.com')) sent = await tiktok(sock, chatId, message);
-    else if (from('instagram.com', 'instagr.am')) sent = await instagram(sock, chatId, message);
-    else if (from('facebook.com', 'fb.watch')) sent = await facebook(sock, chatId, message, url);
-    else if (from('youtube.com', 'youtu.be')) sent = await video(sock, chatId, message, url);
-    else return say(ctx, 'Je sais télécharger les liens TikTok, Instagram, Facebook et YouTube.');
-    if (sent === true) await say(ctx, '✅ Téléchargement envoyé.');
+    if (from('tiktok.com')) return tiktok(sock, chatId, message);
+    if (from('instagram.com', 'instagr.am')) return instagram(sock, chatId, message);
+    if (from('facebook.com', 'fb.watch')) return facebook(sock, chatId, message, url);
+    if (from('youtube.com', 'youtu.be')) return video(sock, chatId, message, url);
+    return say(ctx, 'Je sais télécharger les liens TikTok, Instagram, Facebook et YouTube.');
 }
 
 function republish(ctx, intent) {
@@ -473,17 +471,6 @@ async function takeAnswer(sock, message, text) {
     if (!text) return false;
     const ctx = { sock, message: unpack(waiting.message), intent: waiting.intent };
 
-    // « Pas le bon ? 2… 3… 4… » : le média est déjà parti, je n'attends rien. Seul un numéro de la liste est une réponse.
-    if (waiting.kind === 'youtube') {
-        const number = /^(?:le |la |n[°o] ?|numéro )?(\d{1,2})$/i.exec(text);
-        if (!number) return false;
-        const picked = Number(number[1]) > (waiting.offered ? 0 : 1) && waiting.choices[Number(number[1]) - 1];
-        if (picked) await sendChoice(sock, message.key.remoteJid, chat, waiting, ctx.message, picked);
-        else if (inSelfChat(sock, message)) await say(ctx, Number(number[1]) === 1 && !waiting.offered ? 'Le n° 1 est celui que je viens d\'envoyer.' : '❌ Ce numéro n\'est pas dans la liste.');
-        else return false; // chez quelqu'un d'autre, « 8 » est sans doute un message ordinaire
-        return true;
-    }
-
     if (/^(non|annule[rz]?|stop|rien|laisse( tomber)?)$/i.test(text)) {
         pending.delete(chat);
         await say(ctx, 'D\'accord, je ne fais rien.');
@@ -524,19 +511,6 @@ async function takeAnswer(sock, message, text) {
         }
         const intent = parse(picked.sentence, optionsOf(ctx.message));
         await proceed({ ...ctx, intent }, intent, `.bot ${picked.sentence}`);
-        return true;
-    }
-
-    // les vidéos proposées par .tiktok ; la liste reste si celle-ci ne part pas, pour en choisir une autre
-    if (waiting.kind === 'tiktok') {
-        if (!/^\d{1,2}$/.test(text)) return false;
-        const picked = waiting.choices[Number(text) - 1];
-        if (!picked) {
-            await say(ctx, '❌ Ce numéro n\'est pas dans la liste.');
-            return true;
-        }
-        pending.delete(chat); // pendant l'envoi, un second « 2 » ne la renvoie pas
-        if (await tiktok.send(sock, message.key.remoteJid, ctx.message, picked) !== true) pending.set(chat, waiting);
         return true;
     }
 
@@ -588,11 +562,6 @@ async function takeAnswer(sock, message, text) {
     return true;
 }
 
-// La liste « Pas le bon ? » n'est pas une question : elle reste ses 10 minutes, sauf si la commande peut poser sa propre liste
-function dropQuestion(chat, ownList = false) {
-    if (ownList || pending.get(chat)?.kind !== 'youtube') pending.delete(chat);
-}
-
 // Renvoie true si le message était pour ".bot". Ne lève jamais d'erreur.
 async function handleSentence(sock, message) {
     if (!message.key.fromMe) return false;
@@ -601,15 +570,18 @@ async function handleSentence(sock, message) {
     try {
         if (!BOT.test(text)) {
             if (text.startsWith('.')) { // une autre commande annule la question en cours
-                dropQuestion(chatOf(sock, message), /^\.\s*(?:repost|vv|sup|antidelete|statut)/i.test(text));
+                pending.delete(chatOf(sock, message));
                 return false;
             }
+            // « pas le bon », en réponse à une chanson ou une vidéo
+            if (await choix.takeRefusal(sock, message, text, contextOf(message)?.stanzaId)) return true;
             return await takeAnswer(sock, message, text);
         }
         // « .bot suite », « .bot le 3 », « .bot 2 » : la réponse à une liste, même écrite comme une phrase
         const rest = text.replace(BOT, '').trim();
-        if (['list', 'proposal', 'youtube'].includes(pending.get(chatOf(sock, message))?.kind) && await takeAnswer(sock, message, rest)) return true;
-        dropQuestion(chatOf(sock, message));
+        if (['list', 'proposal'].includes(pending.get(chatOf(sock, message))?.kind) && await takeAnswer(sock, message, rest)) return true;
+        if (await choix.takeRefusal(sock, message, rest, contextOf(message)?.stanzaId)) return true;
+        pending.delete(chatOf(sock, message));
         if (!rest) return false; // ".bot" seul : le menu habituel
         const { intent, choices } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
         if (choices) return await propose({ sock, message }, choices, text).then(() => true);

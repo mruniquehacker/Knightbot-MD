@@ -8,4 +8,6 @@ Objectif : qu'une fonction n'en casse plus jamais une autre sans prévenir.
 - Rien d'important seulement en mémoire : tout survit à un redémarrage.
 - Chaque bug signalé par l'utilisateur devient d'abord un test qui échoue, puis on corrige.
 - Avant de finir une tâche, dire à l'utilisateur quelles autres fonctions elle touche.
+- Choix (`lib/choix.js`) : pour ce qui est sans risque (chanson, vidéo, TikTok), le bot envoie le meilleur résultat et se tait. Il ne pose une question sur le résultat qu'avant de publier, supprimer ou bloquer. « Pas le bon » en réponse envoie le suivant.
+- Musique et vidéo : un seul message, le fichier. Rien trouvé ou en panne : une ligne, dans ma discussion avec moi-même seulement.
 - Aucune action automatique visible par les autres sans que l'utilisateur l'ait demandée.

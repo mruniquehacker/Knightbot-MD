@@ -16,6 +16,7 @@ const PICTURE = fs.readFileSync(path.join(__dirname, '../assets/bot_image.jpg'))
 const fakeYoutube = (answers = {}) => {
     const file = path.join(process.cwd(), 'temp-faux-media');
     fs.writeFileSync(file, 'MEDIA');
+    require(path.join(process.cwd(), 'lib/audioFile')).durationOf = async () => 100;
     Object.assign(require(path.join(process.cwd(), 'lib/ytdlp')), {
         fetchInfo: async () => ({ title: 'Titre', webpage_url: 'https://www.youtube.com/watch?v=1', duration: 100 }),
         searchPage: async () => ({ list: [{ id: 'aaaaaaaaaaa', title: 'Cœur de pirate, la nocturne', channel: 'Tiakola', duration: 100 }] }),
@@ -75,16 +76,17 @@ const TESTS = [
         prepare: () => {
             fakeYoutube();
             const real = global.fetch;
-            global.fetch = async (url, ...rest) => (/pollinations/.test(url) ? new Response(PICTURE, { headers: { 'content-type': 'image/jpeg' } }) : real(url, ...rest));
+            global.fetch = async (url, ...rest) => (/pollinations/.test(url) ? new Response(PICTURE, { headers: { 'content-type': 'image/jpeg' } })
+                : /api\.deezer/.test(url) ? new Response(JSON.stringify({ data: [{ title: 'Cœur de pirate, la nocturne', artist: { name: 'Tiakola' }, duration: 100, rank: 900000 }] })) : real(url, ...rest));
         },
         lives: [async (t) => {
             await t.mine('.bot génère une image de coucher de soleil');
             if (!await t.until(() => t.sent.some((s) => s.image && /coucher de soleil/.test(s.caption || '')))) return 'pas d\'image';
             await t.mine('.bot joue moi la vidéo coeur de pirate de tiakola');
             if (!await t.until(() => t.sent.some((s) => s.video))) return `pas de vidéo : ${t.sent.at(-1).text}`;
-            if (t.sent.some((s) => s.audio)) return 'un audio est parti';
+            if (t.sent.some((s) => s.document)) return 'un audio est parti';
             await t.mine('.bot joue Cœur de pirate');
-            if (!await t.until(() => t.sent.some((s) => s.audio))) return 'plus d\'audio pour une chanson';
+            if (!await t.until(() => t.sent.some((s) => s.document))) return `plus d'audio pour une chanson : ${t.sent.at(-1).text}`;
             // la question posée attend la réponse
             await t.ask('.bot joue la vidéo');
             const from = t.sent.length;
@@ -115,48 +117,48 @@ const TESTS = [
     },
     // --- 5. TikTok -----------------------------------------------------------
     {
-        name: 'tiktok : compte introuvable, vide ou sans rapport : 3 résultats numérotés, et le numéro envoie la vidéo',
+        name: 'tiktok : compte introuvable, vide ou sans rapport : la meilleure vidéo part, sans question ; « pas le bon » envoie la suivante',
         prepare: () => fakeTiktok(),
         lives: [async (t) => {
             const videos = () => t.sent.filter((s) => s.video);
+            let n = 0;
             for (const [words, chat] of [['.tiktok inconnu speed', SELF], ['.bot cherche inconnu speed sur tiktok', SELF], ['.tiktok @vide speed', GROUP], ['.tiktok chaîne connu zzz', AWA]]) {
-                await t.ask(words, chat);
-                const { text: said } = t.sent.at(-1);
-                if (!/1\. Un[\s\S]*@a[\s\S]*2\. Deux[\s\S]*3\. Trois/.test(said) || /Quatre/.test(said)) return `${words} : ${said}`;
+                const from = t.sent.length;
+                await t.mine(words, chat);
+                if (!await t.until(() => t.sent.slice(from).some((s) => s.react?.text === '')) || videos().length !== ++n) return `${words} : ${t.sent.at(-1).text}`;
+                // « Un » ne se télécharge pas : « Deux » part, sans un mot
+                const shape = t.sent.slice(from).map((s) => (s.react ? `react ${s.react.text}` : s.video ? s.caption : s.text)).join();
+                if (shape !== 'react ⏳,🎵 https://www.tiktok.com/url-2,react ') return `${words} : ${shape}`;
             }
-            if (videos().length) return 'une vidéo est partie sans choix';
-            await t.mine('2', AWA);
-            if (!await t.until(() => videos().length)) return `« 2 » : ${t.sent.at(-1).text}`;
-            if (!/url-2/.test(videos()[0].caption)) return `mauvaise vidéo : ${videos()[0].caption}`;
-            await t.mine('2', AWA); // un message ordinaire, maintenant
+            const from = t.sent.length;
+            for (const words of ['2', 'non']) await t.mine(words, AWA); // des messages ordinaires
+            await t.receive(text('non'), inGroup(GODWIN));
             await t.wait(300);
-            if (videos().length !== 1) return 'le second « 2 » a renvoyé la vidéo';
-            await t.receive(text('1'), inGroup(GODWIN)); // quelqu'un d'autre répond à ma liste
-            await t.wait(300);
-            return videos().length === 1 || 'un autre membre a choisi à ma place';
-        }, async (t) => { // la liste survit à un redémarrage
-            await t.mine('9', GROUP);
-            if (!await t.until(() => t.said(GROUP, /pas dans la liste/))) return '« 9 » sans réponse';
-            await t.mine('3', GROUP);
-            return await t.until(() => t.sent.some((s) => s.video && s.to === GROUP && /url-3/.test(s.caption))) || 'le choix est perdu après un redémarrage';
+            if (t.sent.length !== from) return 'message ordinaire pris pour une réponse';
+            t.keep({ id: `S${t.sent.indexOf(videos().at(-1)) + 1}` });
+            return true;
+        }, async (t) => { // après un redémarrage
+            const no = (id) => t.mine({ extendedTextMessage: { text: 'pas la bonne', contextInfo: { stanzaId: id, quotedMessage: { videoMessage: {} } } } }, AWA);
+            await no(t.kept().id);
+            if (!await t.until(() => t.sent.some((s) => s.video && s.to === AWA && /url-3/.test(s.caption)))) return `la suivante n'arrive pas : ${t.sent.at(-1).text}`;
+            return await t.until(() => t.sent.some((s) => s.delete?.id === t.kept().id && s.to === AWA)) || 'la mauvaise reste';
         }]
     },
     {
-        name: 'tiktok : un compte trouvé envoie sa vidéo comme avant ; rien trouvé ou panne : c\'est dit',
+        name: 'tiktok : un compte trouvé envoie sa vidéo comme avant ; rien trouvé ou panne : dit une fois, dans ma discussion',
         prepare: () => fakeTiktok(),
         lives: [async (t) => {
             await t.mine('.tiktok @connu danse');
             if (!await t.until(() => t.sent.some((s) => s.video && /url-danse/.test(s.caption)))) return t.sent.at(-1).text;
-            await t.ask('.tiktok @vide rien');
-            if (!/Je n’ai rien trouvé/.test(t.sent.at(-1).text)) return t.sent.at(-1).text;
-            await t.ask('.tiktok @vide panne');
-            if (!/recherche ne répond pas/.test(t.sent.at(-1).text)) return t.sent.at(-1).text;
-            // une vidéo qui ne part pas : la liste reste, pour en choisir une autre
-            await t.ask('.tiktok @vide speed');
-            await t.ask('1');
-            if (!/❌/.test(t.sent.at(-1).text)) return `vidéo impossible : ${t.sent.at(-1).text}`;
-            await t.mine('2');
-            return await t.until(() => t.sent.some((s) => s.video && /url-2/.test(s.caption))) || 'la liste est perdue après un échec';
+            const says = async (words) => {
+                const from = t.sent.length;
+                await t.mine(words, AWA);
+                await t.until(() => t.sent.slice(from).some((s) => s.react?.text === ''));
+                const said = t.sent.slice(from).filter((s) => s.text);
+                return said.length === 1 && said[0].to === SELF ? said[0].text : JSON.stringify(said);
+            };
+            const none = await says('.tiktok @vide rien'), down = await says('.tiktok @vide panne');
+            return none === 'Je n\'ai pas trouvé « vide rien ».' && /^Je n'ai pas trouvé « vide panne » : .*ne répond pas/.test(down) || none + down;
         }]
     },
     // --- 7. Mention .credit --------------------------------------------------

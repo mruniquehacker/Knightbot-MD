@@ -1,0 +1,22 @@
+# Deuxième liste, écrite une fois la recherche réglée sur la première : son premier passage est le vrai chiffre.
+# demande mal écrite | artiste | titre | durée en secondes (vraie, lue dans le catalogue)
+shatta wale my lvel | Shatta Wale | My Level | 164
+rema dumeby | Rema | Dumebi | 179
+tems fre mind | Tems | Free Mind | 247
+ayra star rush | Ayra Starr | Rush | 185
+joe boy alcool | Joeboy | Sip (Alcohol) | 158
+maitre guims bela | GIMS | Bella | 226
+dj arafat kpangor | DJ Arafat | Kpangor | 240
+serge beno kabablek | Serge Beynaud | Kabableke | 244
+youssou ndour 7 second | Youssou N'Dour | 7 Seconds | 306
+sidiki diabate dakan tigi | Sidiki Diabaté | Dakan tigui | 322
+angelique kijo agolo | Angélique Kidjo | Agolo | 288
+mr eazi leg ova | Mr Eazi | Leg Over | 197
+p squar personaly | P-Square | Personally | 194
+yemi alade jony | Yemi Alade | Johnny | 236
+indila derniere dance | Indila | Dernière danse | 212
+vegedream ramene la coup a la maison | Vegedream | Ramenez la coupe à la maison | 235
+naza loin de moi benef | Naza | Loin de moi | 143
+black m sur ma root | Black M | Sur ma route | 252
+adele helo | Adele | Hello | 295
+the weekend blinding light | The Weeknd | Blinding Lights | 200

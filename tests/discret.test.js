@@ -18,7 +18,7 @@ const OLD_FILES = {
 // Ce que les autres ont pu voir : actions interdites, et réactions ailleurs que sur ma commande
 function seen(t, mine = []) {
     const actions = t.calls.filter(([name, , message]) => VISIBLE.includes(name) || (name === 'relayMessage' && message.reactionMessage));
-    const reacted = t.sent.filter((s) => s.react).map((s) => s.react.key.id);
+    const reacted = t.sent.filter((s) => s.react?.text).map((s) => s.react.key.id); // texte vide : la réaction est enlevée
     const wrong = reacted.filter((id, i) => !mine.includes(id) || reacted.indexOf(id) !== i);
     return [...actions.map(([name, what]) => `${name} ${typeof what === 'string' ? what : ''}`.trim()), ...wrong.map((id) => `réaction ${id}`)];
 }
@@ -48,7 +48,7 @@ const TESTS = [
         }]
     },
     {
-        name: 'toutes les commandes : au plus une réaction, sur la commande tapée',
+        name: 'toutes les commandes : au plus une réaction, sur la commande tapée ; ⏳ est toujours enlevé',
         lives: [async (t) => {
             const mine = [];
             const names = t.commandNames().filter((name) => !['pair', 'unpair'].includes(name));
@@ -60,6 +60,8 @@ const TESTS = [
             }
             await t.wait(3000);
             if (!t.sent.some((s) => s.react)) return 'plus aucune réaction « je m\'en occupe »';
+            const waiting = t.sent.filter((s) => s.react?.text === '⏳').map((s) => s.react.key.id), done = t.sent.filter((s) => s.react?.text === '').map((s) => s.react.key.id);
+            if (!waiting.length || waiting.some((id) => !done.includes(id))) return `⏳ resté : ${waiting.length} posés, ${done.length} enlevés`;
             return nothing(t, mine);
         }]
     },

@@ -1,15 +1,17 @@
 // .tiktok / .tt <lien> : télécharge une vidéo TikTok, avec yt-dlp.
 // .tiktok <compte> <mots-clés> (ou chaîne <compte>, ou @<compte>) : la vidéo récente de ce compte qui correspond le mieux.
-// Compte introuvable, vide ou sans rapport : recherche large (lib/tiktokSearch.js), 3 résultats numérotés ; je réponds
-// avec le numéro (commands/langage.js, takeAnswer).
+// Compte introuvable, vide ou sans rapport : recherche large (lib/tiktokSearch.js). La meilleure vidéo part, sans question ;
+// « pas le bon » en réponse envoie la suivante (lib/choix.js).
 const fs = require('fs');
-const { fetchInfo, downloadMedia, listChannelVideos, bestKeywordMatch, NOT_INSTALLED_MESSAGE } = require('../lib/ytdlp');
+const { fetchInfo, downloadMedia, listChannelVideos, bestKeywordMatch, DownloadError, NOT_INSTALLED_MESSAGE } = require('../lib/ytdlp');
 const tiktokSearch = require('../lib/tiktokSearch');
-const { pending, pack, chatOf } = require('../lib/questions');
-const repost = require('./repost');
+const { unpack } = require('../lib/questions');
+const choix = require('../lib/choix');
+const { hourglass } = require('../lib/attente');
 
 const MAX_DURATION_SEC = 10 * 60;
-const PROPOSED = 3;
+const TRIES = 3; // vidéos essayées, au plus
+const KIND = 'tiktok';
 const CHANNEL_WORD = /^(cha[iî]ne|compte|profil|channel)$/i;
 
 const TIKTOK_PATTERN = /https?:\/\/(?:www\.|vm\.|vt\.|m\.)?tiktok\.com\/\S+/i;
@@ -58,39 +60,22 @@ function parseChannelSearch(text) {
     return { handle: cleanHandle, keywords };
 }
 
+const say = (sock, chatId, message, text) => sock.sendMessage(chatId, { text }, { quoted: message });
+
+// Renvoie la clé du message envoyé. Lève une DownloadError, avec la vraie raison.
 async function downloadAndSend(sock, chatId, message, url, fallbackTitle) {
-    let info;
+    const info = await fetchInfo(url);
+    if (info.duration > MAX_DURATION_SEC) throw new DownloadError(`Cette vidéo dure ${Math.round(info.duration / 60)} min, trop long pour être envoyé.`);
+    const result = await downloadMedia(info.webpage_url || url, { kind: 'video', maxHeight: 1080 });
     try {
-        info = await fetchInfo(url);
-    } catch (error) {
-        await sock.sendMessage(chatId, { text: `❌ ${error.message}` }, { quoted: message });
-        return;
-    }
-
-    if (info.duration && info.duration > MAX_DURATION_SEC) {
-        await sock.sendMessage(chatId, { text: `❌ Cette vidéo dure ${Math.round(info.duration / 60)} min, trop long pour être envoyé.` }, { quoted: message });
-        return;
-    }
-
-    let result;
-    try {
-        result = await downloadMedia(info.webpage_url || url, { kind: 'video', maxHeight: 1080 });
-    } catch (error) {
-        await sock.sendMessage(chatId, { text: `❌ ${error.message}` }, { quoted: message });
-        return;
-    }
-
-    try {
-        const buffer = fs.readFileSync(result.filePath);
-        await sock.sendMessage(chatId, {
-            video: buffer,
-            mimetype: 'video/mp4',
-            caption: info.title || fallbackTitle ? `🎵 ${info.title || fallbackTitle}` : undefined
+        const title = info.title || fallbackTitle;
+        const sent = await sock.sendMessage(chatId, {
+            video: fs.readFileSync(result.filePath), mimetype: 'video/mp4', caption: title ? `🎵 ${title}` : undefined
         }, { quoted: message });
-        return true;
+        return sent?.key;
     } catch (error) {
         console.error('Envoi vidéo .tiktok échoué :', error);
-        await sock.sendMessage(chatId, { text: "❌ Le fichier n'a pas pu être envoyé." }, { quoted: message });
+        throw new DownloadError('Le fichier n\'a pas pu être envoyé.', { general: true });
     } finally {
         result.cleanup();
     }
@@ -109,52 +94,80 @@ async function tiktokCommand(sock, chatId, message) {
         return;
     }
 
-    try {
-        await sock.sendMessage(chatId, { react: { text: '🔄', key: message.key } });
-    } catch (_error) { /* non bloquant */ }
+    return hourglass(sock, message, async () => {
+        if (url) {
+            try {
+                await downloadAndSend(sock, chatId, message, url);
+                return true;
+            } catch (error) {
+                await say(sock, chatId, message, `❌ ${reasonFor(error)}`);
+                return false;
+            }
+        }
+        return await sendBest(sock, chatId, message, [search.handle, ...search.keywords].join(' '), search) === 'sent';
+    });
+}
 
-    if (url) {
-        return downloadAndSend(sock, chatId, message, url);
-    }
+const reasonFor = (error) => {
+    if (error instanceof DownloadError) return error.message;
+    console.error('TikTok, erreur imprévue :', error);
+    return 'ça n’a pas marché, le détail est dans le terminal du bot.';
+};
 
+// Dans le compte nommé
+async function inAccount({ handle, keywords }, skip) {
     let videos = [];
     try {
-        videos = await listChannelVideos(`https://www.tiktok.com/@${search.handle}`);
+        videos = await listChannelVideos(`https://www.tiktok.com/@${handle}`);
     } catch (error) {
-        if (error.message === NOT_INSTALLED_MESSAGE) {
-            await sock.sendMessage(chatId, { text: `❌ ${error.message}` }, { quoted: message });
-            return;
-        }
+        if (error.message === NOT_INSTALLED_MESSAGE) throw error;
         // compte introuvable ou vide : la recherche large prend la suite
     }
-
-    const match = bestKeywordMatch(videos, search.keywords);
-    if (!match) return propose(sock, chatId, message, [search.handle, ...search.keywords].join(' '));
-
-    const videoUrl = match.url || match.webpage_url || `https://www.tiktok.com/@${search.handle}/video/${match.id}`;
-    return downloadAndSend(sock, chatId, message, videoUrl, match.title);
+    const urlOf = (video) => video.url || video.webpage_url || `https://www.tiktok.com/@${handle}/video/${video.id}`;
+    const match = bestKeywordMatch(videos.filter((video) => !skip.includes(urlOf(video))), keywords);
+    return match ? [{ url: urlOf(match), title: match.title }] : [];
 }
 
-// Recherche large : 3 résultats numérotés, puis j'attends mon numéro. Rien n'est envoyé avant.
-async function propose(sock, chatId, message, words) {
-    const say = (text) => sock.sendMessage(chatId, { text }, { quoted: message });
-    let found;
+// La meilleure vidéo, sinon la suivante, sans rien demander (lib/choix.js). 'sent', 'none' ou 'failed'
+async function sendBest(sock, chatId, message, words, search) {
+    const asked = words.toLowerCase();
+    const skip = choix.refused(KIND, asked).items;
+    let trouble = null;
     try {
-        found = (await tiktokSearch.searchTiktok(words)).slice(0, PROPOSED);
+        const wide = async () => {
+            try {
+                return await tiktokSearch.searchTiktok(words);
+            } catch (error) {
+                console.error('Recherche TikTok échouée :', error.message);
+                throw new DownloadError('la recherche TikTok ne répond pas pour le moment. Réessaie dans quelques minutes, ou donne le lien de la vidéo.', { general: true });
+            }
+        };
+        for (const list of [() => inAccount(search, skip), wide]) {
+            for (const { url, title } of (await list()).filter((video) => !skip.includes(video.url)).slice(0, TRIES)) {
+                try {
+                    const key = await downloadAndSend(sock, chatId, message, url, title);
+                    choix.sent(KIND, message, key, { query: words, asked, item: url, search });
+                    return 'sent';
+                } catch (error) {
+                    if (error.general) throw error;
+                    trouble = error;
+                    console.error('Vidéo TikTok écartée, le bot passe à la suivante :', error.message);
+                }
+            }
+        }
     } catch (error) {
-        console.error('Recherche TikTok échouée :', error.message);
-        return say(`❌ Je n'ai pas trouvé de compte TikTok avec une vidéo pour « ${words} », et la recherche ne répond pas pour le moment. Réessaie dans quelques minutes, ou donne le lien de la vidéo.`);
+        await choix.notFound(sock, words, reasonFor(error));
+        return 'failed';
     }
-    if (!found.length) return say(`❌ Je n’ai rien trouvé sur TikTok pour « ${words} ». Essaie avec d'autres mots, ou donne le lien de la vidéo.`);
-
-    repost.clearChoice(); // le prochain numéro répond à cette liste-ci
-    pending.set(chatOf(sock, message), { kind: 'tiktok', message: pack(message), choices: found });
-    return say(`Je n'ai pas trouvé exactement « ${words} ». Voici ce qui s'en rapproche sur TikTok :\n\n` +
-        `${found.map(({ title, account }, i) => `${i + 1}. ${title}\n    @${account}`).join('\n')}\n\nRéponds juste avec le numéro (5 minutes).`);
+    await choix.notFound(sock, words, trouble ? reasonFor(trouble) : '');
+    return 'none';
 }
+
+// « pas le bon »
+choix.register(KIND, (sock, message, wrong) => hourglass(sock, message, () =>
+    sendBest(sock, wrong.key.remoteJid, unpack(wrong.message), wrong.query, wrong.search)));
 
 module.exports = tiktokCommand;
-module.exports.send = (sock, chatId, message, { url, title }) => downloadAndSend(sock, chatId, message, url, title);
 
 module.exports.commands = [
     { name: 'tiktok', aliases: ['tt'], run: (c) => tiktokCommand(c.sock, c.chatId, c.message) }
@@ -168,7 +181,7 @@ module.exports.help = [
             "tiktok"
         ],
         "phrases": ["cherche tiakola speed sur tiktok", "télécharge https://vm.tiktok.com/…"],
-        "text": "Télécharge une vidéo TikTok. Si le compte n’est pas trouvé, le bot propose 3 vidéos : réponds avec le numéro.",
+        "text": "Télécharge une vidéo TikTok, par lien ou par mots. Pas la bonne ? Réponds-lui « pas le bon » : la suivante la remplace.",
         "example": ".tiktok https://vm.tiktok.com/xxxx",
         "options": [
             ".tiktok <mots> : cherche une vidéo",

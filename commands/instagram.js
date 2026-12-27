@@ -4,6 +4,7 @@
 // en général que le premier élément.
 const fs = require('fs');
 const { fetchInfo, downloadMedia } = require('../lib/ytdlp');
+const { hourglass } = require('../lib/attente');
 
 const MAX_DURATION_SEC = 15 * 60;
 
@@ -22,10 +23,10 @@ async function instagramCommand(sock, chatId, message) {
         return;
     }
 
-    try {
-        await sock.sendMessage(chatId, { react: { text: '🔄', key: message.key } });
-    } catch (_error) { /* non bloquant */ }
+    return hourglass(sock, message, () => fetchMedia(sock, chatId, message, url));
+}
 
+async function fetchMedia(sock, chatId, message, url) {
     let info;
     try {
         info = await fetchInfo(url);

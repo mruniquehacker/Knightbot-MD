@@ -1,5 +1,5 @@
 // .video / .ytmp4 : cherche une vidéo YouTube par titre, ou prend un lien, et l'envoie.
-// La recherche est dans lib/youtubeSearch.js, l'envoi dans lib/youtubeSend.js.
+// Tout est dans lib/youtubeSend.js.
 const { commandArgs } = require('../lib/commandArgs');
 const { send } = require('../lib/youtubeSend');
 
@@ -24,7 +24,7 @@ module.exports.help = [
             "video"
         ],
         "phrases": ["joue la vidéo La nocturne de Tiakola", "envoie-moi le clip de Cœur de pirate"],
-        "text": "Cherche une vidéo YouTube, même mal écrite, et l’envoie. Pas la bonne ? Réponds avec un numéro.",
+        "text": "Cherche une vidéo YouTube, même mal écrite, et l’envoie. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace.",
         "example": ".video Tiakola, Cœur de pirate",
         "options": [
             "Un titre ou un lien YouTube."

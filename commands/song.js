@@ -1,5 +1,5 @@
 // .play / .song / .mp3 / .ytmp3 / .music : cherche une chanson par titre (YouTube et YouTube Music), ou prend un lien
-// YouTube, et envoie l'audio. La recherche est dans lib/youtubeSearch.js, l'envoi dans lib/youtubeSend.js.
+// YouTube, et envoie le fichier audio, seul. Tout est dans lib/youtubeSend.js.
 const { commandArgs } = require('../lib/commandArgs');
 const { send } = require('../lib/youtubeSend');
 
@@ -25,7 +25,7 @@ module.exports.help = [
             "play"
         ],
         "phrases": ["joue Cœur de pirate", "télécharge la chanson Calm Down"],
-        "text": "Cherche une chanson, même mal écrite, et l’envoie en audio. Pas la bonne ? Réponds avec un numéro.",
+        "text": "Cherche une chanson, même mal écrite, et l’envoie en audio. Un remix, un live ou une version lente seulement si tu le demandes. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace.",
         "example": ".play Tiakola, Cœur de pirate",
         "options": [
             "Un titre ou un lien YouTube."

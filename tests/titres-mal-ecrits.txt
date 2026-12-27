@@ -1,0 +1,21 @@
+# demande mal écrite | artiste | titre | durée en secondes (vraie, lue dans le catalogue)
+burna boi last last | Burna Boy | Last Last | 172
+tayc le tant | Tayc | Le temps | 197
+dadju rène | Dadju | Reine | 199
+aya nakamoura djaja | Aya Nakamura | Djadja | 171
+ameno amapiano rimix | Goya Menor | Ameno Amapiano Remix | 229
+fali ipoupa eloko oyoo | Fally Ipupa | Eloko Oyo | 286
+cekay love nwantinti | CKay | love nwantiti | 145
+davido fal | Davido | Fall | 240
+gims sapé come jamais | GIMS | Sapés comme jamais | 207
+ninho lettre a une fame | Ninho | Lettre à une femme | 157
+tiakola mewda | Tiakola | Meuda | 153
+kerosen la victoir | DJ Kerozen | Victoire | 218
+josé diplom | Josey | Diplôme | 252
+tofan gueta | Toofan | Gweta | 225
+soprano a nos héro du cotidien | Soprano | À nos héros du quotidien | 233
+alor on danse stromai | Stromae | Alors on danse | 208
+ed shiran shap of you | Ed Sheeran | Shape of You | 233
+wizkid esense | Wizkid | Essence | 249
+kofi olomide loi | Koffi Olomide | Loi | 294
+asake lonli at the top | Asake | Lonely At The Top | 157

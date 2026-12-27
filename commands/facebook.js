@@ -1,6 +1,7 @@
 // .facebook / .fb <lien> : télécharge une vidéo Facebook avec yt-dlp.
 const fs = require('fs');
 const { fetchInfo, downloadMedia, DownloadError } = require('../lib/ytdlp');
+const { hourglass } = require('../lib/attente');
 
 const LINK = /https?:\/\/(?:[\w-]+\.)?(?:facebook\.com|fb\.watch|fb\.com)\/\S+/i;
 const MAX_MINUTES = 15;
@@ -10,8 +11,10 @@ async function facebookCommand(sock, chatId, message, link) {
     const say = (text) => sock.sendMessage(chatId, { text }, { quoted: message });
     const url = link.match(LINK)?.[0];
     if (!url) return say('Donne un lien de vidéo Facebook. Exemple : .fb https://www.facebook.com/watch/?v=…');
-    await sock.sendMessage(chatId, { react: { text: '🔄', key: message.key } });
+    return hourglass(sock, message, () => fetchVideo(sock, chatId, message, url, say));
+}
 
+async function fetchVideo(sock, chatId, message, url, say) {
     let media;
     try {
         const info = await fetchInfo(url);

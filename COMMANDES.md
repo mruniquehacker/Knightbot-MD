@@ -1,6 +1,6 @@
 # Commandes du bot
 
-État au 26/12/2026, avec le secours pour la musique. **63 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
+État au 27/12/2026, avec la musique et la vidéo en un seul message. **63 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
 
 Seul le propriétaire du numéro relié lance des commandes. Chaque commande a au moins une phrase « .bot … ».
 
@@ -14,7 +14,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 
 | Commande | Phrase | Résultat |
 |---|---|---|
-| `.play` 🌐 | .bot joue Cœur de pirate<br>.bot télécharge la chanson Calm Down | Cherche une chanson, même mal écrite, et l’envoie en audio. Pas la bonne ? Réponds avec un numéro. |
+| `.play` 🌐 | .bot joue Cœur de pirate<br>.bot télécharge la chanson Calm Down | Cherche une chanson, même mal écrite, et l’envoie en audio. Un remix, un live ou une version lente seulement si tu le demandes. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace. |
 
 ### Vidéos
 
@@ -22,8 +22,8 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 |---|---|---|
 | `.facebook` 🌐 | .bot télécharge https://www.facebook.com/… | Télécharge une vidéo Facebook. |
 | `.instagram` 🌐 | .bot télécharge https://www.instagram.com/reel/… | Télécharge une photo, une vidéo ou un reel Instagram. |
-| `.tiktok` 🌐 | .bot cherche tiakola speed sur tiktok<br>.bot télécharge https://vm.tiktok.com/… | Télécharge une vidéo TikTok. Si le compte n’est pas trouvé, le bot propose 3 vidéos : réponds avec le numéro. |
-| `.video` 🌐 | .bot joue la vidéo La nocturne de Tiakola<br>.bot envoie-moi le clip de Cœur de pirate | Cherche une vidéo YouTube, même mal écrite, et l’envoie. Pas la bonne ? Réponds avec un numéro. |
+| `.tiktok` 🌐 | .bot cherche tiakola speed sur tiktok<br>.bot télécharge https://vm.tiktok.com/… | Télécharge une vidéo TikTok, par lien ou par mots. Pas la bonne ? Réponds-lui « pas le bon » : la suivante la remplace. |
+| `.video` 🌐 | .bot joue la vidéo La nocturne de Tiakola<br>.bot envoie-moi le clip de Cœur de pirate | Cherche une vidéo YouTube, même mal écrite, et l’envoie. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace. |
 
 ### Stickers
 
