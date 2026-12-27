@@ -31,6 +31,8 @@ const numberOf = (jid) => String(jid || '').split(/[:@]/)[0];
 
 const world = {
     sockets: new Map(), // numéro -> connexion
+    made: [],           // toutes les connexions, dans l'ordre
+    codeAnswer: async () => 'ABCD1234', // réponse de WhatsApp à une demande de code de liaison
     cut: false,         // connexion coupée : plus rien ne part
     group: { subject: 'Groupe', participants: [] },
     refused: {},        // jid -> code d'erreur de WhatsApp pour une exclusion, une promotion...
@@ -107,12 +109,19 @@ function makeSocket(config) {
                 content: (node.content?.[0]?.content || []).map((c) => ({ tag: 'collection', attrs: { name: c.attrs?.name } }))
             }]
         }),
+        // comme Baileys : l'identité est posée dès la demande
+        requestPairingCode: async (number) => {
+            calls.push(['requestPairingCode', number]);
+            config.auth.creds.me = { id: `${number}@s.whatsapp.net`, name: '~' };
+            return config.auth.creds.pairingCode = await world.codeAnswer();
+        },
         resyncAppState: async () => { },
         upsertMessage: async (message, type) => { sock.ev.emit('messages.upsert', { messages: [message], type }); },
         end: () => { }
     };
     for (const name of ['readMessages', 'sendReceipt', 'sendReceipts', 'chatModify', 'rejectCall', 'updateBlockStatus', 'sendPresenceUpdate', 'presenceSubscribe']) sock[name] = act(name);
     world.sockets.set(numberOf(me?.id), sock);
+    world.made.push(sock);
     return sock;
 }
 

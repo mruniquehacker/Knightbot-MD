@@ -11,7 +11,9 @@ const tutorial = (number) => [
     '1. Ouvre WhatsApp › Appareils connectés',
     '2. Touche « Associer un appareil »',
     '3. Choisis « Associer avec un numéro de téléphone »',
-    '4. Tape le code du message suivant (valable environ 2 minutes)'
+    '4. Tape le code du message suivant',
+    '',
+    '⏳ Valable environ 2 minutes.'
 ].join('\n');
 
 // Envoie dans la discussion, même après une reconnexion ; les réponses partent dans l'ordre
@@ -45,7 +47,7 @@ async function pairCommand(c) {
         if (event === 'code') return reply(tutorial(number), code);
         if (event === 'open') return reply(coded ? `✅ Le +${number} est relié.` : `✅ Le +${number} est reconnecté, sans code.`);
         if (event === 'already') return reply(`✅ Le +${number} est déjà connecté.`);
-        if (event === 'expired') return reply(`⌛ Le code du +${number} n'a pas été saisi à temps. Retape .pair ${number}`);
+        if (event === 'expired') return reply(`⌛ Le code a expiré, personne ne l'a entré à temps. Refais .pair ${number} quand la personne est prête.`);
         if (event === 'failed') return reply(`❌ Liaison du +${number} impossible : ${reason || 'erreur inconnue'}.`);
     });
 }

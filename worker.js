@@ -2,6 +2,7 @@
 const settings = require('./settings');
 const account = require('./lib/account');
 const { startAccount } = require('./lib/connection');
+const neverLinked = require('./lib/neverLinked');
 
 const START_DELAY_MS = Number(process.env.START_DELAY_MS ?? 3000); // entre deux comptes
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -61,13 +62,18 @@ function open(number, { onStopped, ...options }) {
             ...options,
             onStopped: (why, reason, closing) => {
                 stoppedEarly = true;
-                closings.set(number, closing);
+                // jamais liée : le dossier s'en va dès que la base est refermée
+                busy++;
+                closings.set(number, Promise.resolve(closing)
+                    .then(() => (why === 'stopped' ? null : neverLinked.clean(number)))
+                    .finally(() => { busy--; checkIdle(); }));
                 if (running.get(number) === connection) running.delete(number);
                 onStopped?.(why, reason);
                 checkIdle();
             }
         });
         if (connection && !stoppedEarly) running.set(number, connection);
+        if (!connection && !stoppedEarly) await neverLinked.clean(number);
     }).finally(() => { busy--; checkIdle(); });
     queues.set(number, task.catch(() => { }));
     return task;
@@ -84,21 +90,36 @@ async function pair(number, report, fresh = false) {
         await closings.get(number);
         account.setAside(number);
     }
+    await closings.get(number); // un dossier en train d'être effacé
+    neverLinked.log(number, '.pair demandé.');
     account.prepare(number, { disabled: null });
 
     let coded = false;
     let done = false;
     let timer = null;
+    let stage = null; // null : déjà liée, simple reconnexion
+    let late = null;  // pourquoi on a abandonné
     const finish = (event) => {
         clearTimeout(timer);
         if (done) return;
         done = true;
         report(event);
     };
-    timer = setTimeout(() => finish({ event: 'failed', reason: 'WhatsApp ne répond pas pour l\'instant, réessaie plus tard' }), PAIR_ANSWER_MS);
+    const seconds = Math.round(PAIR_ANSWER_MS / 1000);
+    timer = setTimeout(() => {
+        if (!stage || stage === 'linked') {
+            return finish({ event: 'failed', reason: `ce compte est bien lié, mais sa connexion ne s'est pas rouverte en ${seconds} secondes. Je continue d'essayer` });
+        }
+        late = stage === 'connecting'
+            ? `la connexion à WhatsApp ne s'est pas ouverte en ${seconds} secondes. Vérifie Internet sur le serveur, puis refais .pair`
+            : `WhatsApp n'a pas donné de code en ${seconds} secondes. Refais .pair dans quelques minutes`;
+        finish({ event: 'failed', reason: late });
+        running.get(number)?.abandon(late, 'unfinished');
+    }, PAIR_ANSWER_MS);
 
     await open(number, {
-        link: true, pairingCode: true, singleCode: true,
+        link: true, pairingCode: true,
+        onStep: (name) => { stage = name; },
         onCode: (code) => {
             clearTimeout(timer);
             coded = true;
@@ -117,11 +138,10 @@ async function pair(number, report, fresh = false) {
                     .catch((error) => report({ event: 'failed', reason: error.message }))
                     .finally(() => { busy--; checkIdle(); });
             }
-            // jamais relié : ne pas réessayer au prochain démarrage
-            if (why === 'expired' || why === 'codeRefused' || why === 'notLinked') account.saveInfo(number, { disabled: 'notLinked' });
             finish(why === 'expired' ? { event: 'expired' } : { event: 'failed', reason });
         }
     });
+    if (late) running.get(number)?.abandon(late, 'unfinished'); // la connexion n'était pas encore prête à être arrêtée
     if (!coded && !running.has(number)) finish({ event: 'failed', reason: 'connexion impossible' });
 }
 
@@ -160,7 +180,8 @@ async function main() {
         if (position) await sleep(START_DELAY_MS + Math.random() * 1000); // démarrage progressif
         try {
             // coupé (.unpair) ou déjà pris en charge par une demande
-            if (account.info(number)?.disabled || running.has(number) || queues.has(number)) continue;
+            const sheet = account.info(number);
+            if (!sheet || sheet.disabled || running.has(number) || queues.has(number)) continue;
             const link = linkNumber ? number === linkNumber : account.get(number).main;
             await open(number, { link, pairingCode });
         } catch (error) {

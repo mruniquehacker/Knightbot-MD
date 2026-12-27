@@ -19,6 +19,7 @@ const readline = require('readline');
 const { fork } = require('child_process');
 const settings = require('./settings');
 const account = require('./lib/account');
+const neverLinked = require('./lib/neverLinked');
 
 const PER_PROCESS = Number(process.env.ACCOUNTS_PER_PROCESS) || 25;
 const START_DELAY_MS = Number(process.env.START_DELAY_MS ?? 3000);
@@ -83,6 +84,9 @@ async function main() {
     lock();
     const { linkNumber, pairingCode } = await prepareAccounts();
 
+    // avant tout processus : personne d'autre n'a ouvert ces sessions
+    for (const number of account.list()) if (number !== linkNumber) await neverLinked.clean(number);
+
     const numbers = account.list().filter((number) => {
         const { disabled } = account.info(number);
         if (disabled) console.log(`[${number}] désactivé (${disabled}) : ignoré.`);
@@ -105,8 +109,8 @@ async function main() {
     };
 
     function launch(shard, delayMs, failures = 0) {
-        // un compte coupé entre-temps (.unpair) ne redémarre pas
-        shard.numbers = shard.numbers.filter((number) => !account.info(number)?.disabled);
+        // un compte coupé (.unpair) ou effacé (jamais lié) entre-temps ne redémarre pas
+        shard.numbers = shard.numbers.filter((number) => { const sheet = account.info(number); return sheet && !sheet.disabled; });
         const options = JSON.stringify({ numbers: shard.numbers, linkNumber, pairingCode, delayMs });
         const child = fork(path.join(__dirname, 'worker.js'), [options], { cwd: __dirname });
         const startedAt = Date.now();
