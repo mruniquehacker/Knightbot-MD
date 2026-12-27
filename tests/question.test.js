@@ -60,6 +60,19 @@ const TESTS = [
         }]
     },
     {
+        name: 'une autre question du bot, puis un redémarrage : les réponses à mon statut sont toujours là',
+        lives: [async (t) => {
+            await people(t);
+            const { id } = await pose(t, `.bot demande en statut : ${DEFAULT}`);
+            await answer(t, id, AWA, 'trop gentil');
+            await replies(t, '.bot joue'); // il demande le titre, et note sa question sur le disque
+            return true;
+        }, async (t) => {
+            const list = await show(t);
+            return /• Awa : trop gentil/.test(list) || list;
+        }]
+    },
+    {
         name: 'image : aucun nom, rien n\'est publié ; publiée ensuite, sans mon explication en légende',
         lives: [async (t) => {
             await people(t);
@@ -160,7 +173,7 @@ const TESTS = [
             if (!/📬 1 réponse à tes questions en statut/.test(about)) return about;
             await asks(t, '.bot efface toutes mes données');
             await asks(t, 'oui');
-            if (/réponse pour A/.test(fs.readFileSync(t.file('questions.json'), 'utf8'))) return 'réponse encore sur le disque';
+            if (/réponse pour A/.test(fs.readFileSync(t.file('questions-statut.json'), 'utf8'))) return 'réponse encore sur le disque';
             await answer(t, id, PAUL, 'après');
             const list = await show(t);
             return /1 réponse, .+\n\n• Paul : après/.test(list) || list;

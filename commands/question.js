@@ -1,7 +1,7 @@
 // « .bot demande en statut : c'est quoi mon meilleur défaut ? » : les réponses à CE statut sont rassemblées en un seul
 // message, dans ma discussion avec moi-même. « fais-en une image » les écrit sans les noms ; rien n'est publié.
 // Phrases : lib/langageQuestion.js ; publication, destinataires et suppression : commands/publier.js et commands/repost.js.
-//   questions.json : { list: [{ id (du statut), question, at, told, answers: [{ ids, name, items: [{ msg, type, text, at }] }] }] }
+//   questions-statut.json (questions.json est aux questions en attente, lib/questions.js) : { list: [{ id (du statut), question, at, told, answers: [{ ids, name, items: [{ msg, type, text, at }] }] }] }
 const sharp = require('sharp');
 const account = require('../lib/account');
 const archive = require('../lib/archive');
@@ -24,7 +24,7 @@ const CATCH_UP_MS = 2 * 60 * 1000; // après une connexion, WhatsApp livre d'abo
 const ANSWER_MAX = 300;
 const TEXT_MAX = 50000;            // un message WhatsApp ne peut pas être plus long que 65 000 caractères
 
-const file = () => account.dataPath('questions.json');
+const file = () => account.dataPath('questions-statut.json');
 const memory = account.local(() => ({ list: null, queue: Promise.resolve() }));
 // lu une fois : chaque message reçu passe ici
 const questions = () => (memory().list ||= jsonFile.read(file(), {}).list || []);
