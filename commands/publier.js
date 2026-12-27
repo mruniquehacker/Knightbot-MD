@@ -127,9 +127,11 @@ const lockLine = (what, { code, limit }) => `🔒 Le statut montrera ${what === 
     `J'enverrai le vrai contenu en privé, une seule fois, ${!limit ? 'à chaque personne qui répond' : limit === 1 ? 'à la première personne qui répond' : `aux ${limit} premières personnes qui répondent`} ${code} à ce statut.`;
 
 // Ce qui sera publié, et pour qui : { text } de la question, ou { refused }. Rien n'est encore publié.
-async function question(sock, message, intent, audience) {
+// when : « demain 28/12 à 7 h », pour un statut programmé (commands/programme.js) ; none : le début d'un refus.
+async function question(sock, message, intent, audience, { when, none = 'publié' } = {}) {
     const status = await prepare(sock, message, { ...intent, check: true });
-    if (status.refused) return status;
+    if (status.refused) return { refused: status.refused.replace('Rien publié', `Rien ${none}`) };
+    if (status.other && when) return { refused: '❌ Rien programmé : c\'est le statut de quelqu\'un d\'autre. Il peut être supprimé avant l\'heure : republie-le tout de suite avec « .bot republie ce statut ».' };
     if (status.other && intent.lock) return { refused: '❌ Rien publié : c\'est le statut de quelqu\'un d\'autre. Je verrouille seulement tes photos, tes vidéos et tes textes.' };
     if (status.other) {
         const { error } = repost.quotedStatus(message);
@@ -140,7 +142,7 @@ async function question(sock, message, intent, audience) {
     const list = await repost.audience(sock, audience);
     return {
         text: [
-            `Publier ${status.what || 'ce statut'}${status.note || ''}${intent.lock ? ', caché,' : ''} ${forWhom(list, audience)} ?`,
+            `Publier ${status.what || 'ce statut'}${status.note || ''}${intent.lock ? ', caché,' : ''}${when ? ` ${when},` : ''} ${forWhom(list, audience)} ?`,
             ...(intent.lock ? [lockLine(status.what, intent.lock)] : []),
             ...list.absent,
             ...(list.skipped && !audience.only ? [`ℹ️ ${persons(list.skipped)} ne le ${list.skipped > 1 ? 'verront' : 'verra'} pas, par prudence : numéro incomplet chez moi.`] : []),
@@ -161,11 +163,20 @@ async function publish(sock, message, intent) {
         const { status: quoted, error } = repost.quotedStatus(message);
         return error || repost.publishAll(sock, [{ ...quoted, limited: isLimited(audience), said: said(audience) }], recipients);
     }
-    const shown = intent.lock ? await verrouille.disguise(status, intent.lock) : { entry: status.entry, bytes: status.bytes };
-    return repost.publishAll(sock, [{ mine: true, ...shown, limited: isLimited(audience), said: said(audience, `${intent.lock ? ` verrouillé (${intent.lock.code})` : ''}${status.note}`) }], recipients);
+    return send(sock, status, intent);
 }
 
-module.exports = { REFUSALS, runList, spread, audienceOf, question, publish };
+// Mon statut, prêt : { entry, bytes, thumbnail, note }. track : prévenu de l'envoi et d'un refus ; done : une fois confirmé par WhatsApp.
+async function send(sock, status, { audience, lock }, { track, done } = {}) {
+    const shown = lock ? await verrouille.disguise(status, lock) : { entry: status.entry, bytes: status.bytes };
+    const tell = said(audience, `${lock ? ` verrouillé (${lock.code})` : ''}${status.note}`);
+    return repost.publishAll(sock, [{
+        mine: true, ...shown, limited: isLimited(audience), said: (list) => { done?.(); return tell(list); },
+        track: { sending: (key) => { shown.track?.sending(key); track?.sending(key); }, refused: (key) => { shown.track?.refused(key); track?.refused(key); } }
+    }], () => repost.audience(sock, audience));
+}
+
+module.exports = { REFUSALS, runList, spread, audienceOf, question, publish, send };
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [{

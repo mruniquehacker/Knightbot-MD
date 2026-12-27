@@ -33,6 +33,7 @@ const publier = require('./publier');
 const verrouille = require('./verrouille');
 const fans = require('./fans');
 const coffre = require('./coffre');
+const programme = require('./programme');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -67,7 +68,7 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget',
     'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show',
     'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show', 'lock_show', 'lock_stop', 'fans_show',
-    'vault_put', 'vault_list', 'vault_get', 'vault_drop', 'vault_empty'];
+    'vault_put', 'vault_list', 'vault_get', 'vault_drop', 'vault_empty', 'plan_add', 'plan_list', 'plan_cancel', 'plan_now'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -500,6 +501,26 @@ async function answerPost(ctx, intent) {
     });
 }
 
+// « Publie ça en statut demain à 7h » : comme ci-dessus, avec l'heure ; rien n'est gardé sans « oui »
+async function answerPlan(ctx, asked) {
+    const intent = programme.timed(asked);
+    if (intent.refused) return tell(ctx, intent.refused);
+    if (intent.confirmed) return tell(ctx, await programme.add(ctx.sock, ctx.message, intent));
+    const { error, people, queries } = publier.spread(intent);
+    if (error) return tell(ctx, `❌ Rien programmé. ${error}`);
+    return findTargets(ctx, queries, { peopleOnly: true, what: 'Mes statuts', failed: '❌ Rien programmé. ' }, async (found) => {
+        const audience = publier.audienceOf(intent, [...people, ...found.map(asPerson)]);
+        const answer = await programme.ask(ctx.sock, ctx.message, intent, audience);
+        return answer.refused ? tell(ctx, answer.refused) : confirm(ctx, { ...intent, audience }, answer.text);
+    });
+}
+
+// « Mes statuts programmés », « annule le statut programmé », « publie-le maintenant »
+async function answerPlanned(ctx, intent) {
+    const answer = await programme.run(ctx.sock, intent);
+    return answer.question ? confirm(ctx, { ...intent, ids: answer.ids }, answer.question) : tell(ctx, answer.text);
+}
+
 // « Crée la liste famille avec maman, Kofi et Esi »
 async function answerList(ctx, intent) {
     const answer = (found) => {
@@ -569,7 +590,7 @@ Les médias ne changent pas : 3 jours pour les messages, 24 h pour les statuts.`
 // Ce que les commandes existantes ne savent pas faire : on le dit, et on n'exécute rien
 function unsupported(intent) {
     // promesses, rapport et radar ont leurs propres raisons, dites par leur fichier
-    if (intent.refused) return /^(?:promise|report|radar|seen|moves|post|lists|fans|vault)_/.test(intent.action) ? null : REFUSALS[intent.refused];
+    if (intent.refused) return /^(?:promise|report|radar|seen|moves|post|lists|fans|vault|plan)_/.test(intent.action) ? null : REFUSALS[intent.refused];
     const once = intent.mode === 'once' || intent.mode === 'reply';
     if (once && (intent.action === 'message_deleted' || intent.action === 'status_deleted')) {
         return intent.action === 'message_deleted'
@@ -623,6 +644,10 @@ async function execute(ctx, intent) {
         case 'report_set':
         case 'report_state': return answerReport(ctx, intent);
         case 'post_send': return answerPost(ctx, intent);
+        case 'plan_add': return answerPlan(ctx, intent);
+        case 'plan_list':
+        case 'plan_cancel':
+        case 'plan_now': return answerPlanned(ctx, intent);
         case 'vault_put':
         case 'vault_list':
         case 'vault_get':

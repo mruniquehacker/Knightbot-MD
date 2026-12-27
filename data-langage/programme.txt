@@ -1,0 +1,72 @@
+# Statut publié plus tard (commands/programme.js). Le jour et l'heure sont lus par lib/langageProgramme.js, ou demandés.
+
+= programme ce statut
+programme ça en statut
+programme ça en statut pour demain
+programme ça en statut pour plus tard
+programme un statut
+programme cette photo en statut
+programme cette vidéo en statut
+programme ce texte en statut
+planifie ce statut
+planifie un statut
+prévois un statut
+prévois ça en statut
+publie ça plus tard
+publie ça en statut plus tard
+publie ça en statut tout à l'heure
+publie ça en statut à une heure précise
+publie ça en statut automatiquement demain
+mets ça en statut plus tard
+poste ça plus tard
+prépare un statut pour demain
+je veux programmer un statut
+statut programmé pour demain
+schedule this status
+
+= mes statuts programmés
+quels statuts sont programmés
+quels statuts j'ai programmés
+montre mes statuts programmés
+la liste des statuts programmés
+liste mes statuts programmés
+c'est quoi mes statuts programmés
+j'ai quoi de programmé
+qu'est-ce qui est programmé
+combien de statuts programmés
+mes statuts prévus
+mes statuts en attente
+mes statuts à venir
+il y a des statuts programmés
+quand part mon statut programmé
+my scheduled status
+
+=! annule le statut programmé
+annule mon statut programmé
+annule la programmation du statut
+annule la programmation
+supprime le statut programmé
+enlève le statut programmé
+oublie le statut programmé
+arrête le statut programmé
+annule le statut de demain
+annule le statut prévu
+ne publie plus le statut programmé
+je ne veux plus publier le statut programmé
+cancel my scheduled status
+
+=! annule mes statuts programmés
+annule tous mes statuts programmés
+supprime tous les statuts programmés
+enlève tous mes statuts programmés
+efface les statuts programmés
+
+=! publie le statut programmé maintenant
+publie le statut programmé
+publie-le maintenant
+publie-le quand même
+publie le statut programmé tout de suite
+envoie le statut programmé maintenant
+lance le statut programmé
+n'attends pas, publie le statut programmé
+post my scheduled status now
