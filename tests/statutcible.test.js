@@ -80,6 +80,29 @@ const TESTS = [
         }]
     },
     {
+        name: 'nom introuvable : le bot demande qui c\'est, même après un redémarrage ; le bon nom reprend la demande, sans rien publier avant « oui »',
+        lives: [async (t) => {
+            await people(t);
+            const missing = await asks(t, '.bot publie en statut seulement pour Awa et Zorblax : coucou');
+            return /^❌ Rien publié\. Aucun contact trouvé pour « Zorblax »\.\n\nC'est qui \? Réponds avec son nom ou son numéro/.test(missing) || missing;
+        }, async (t) => {
+            await people(t); // le faux WhatsApp repart à vide
+            const lost = await asks(t, 'Zorblix');
+            if (!/^❌ Rien publié\. Aucun contact trouvé pour « Zorblix »/.test(lost)) return lost;
+            const two = await asks(t, 'Esi');
+            if (!/^Plusieurs résultats pour « Esi »/.test(two)) return two;
+            const question = await asks(t, /(\d)\. .*Esi Boutique/.exec(two)[1]);
+            if (!/^Publier ce texte pour 2 personnes : Awa et Esi Boutique \?/.test(question) || posts(t).length) return question;
+            await asks(t, 'non');
+            await asks(t, '.bot publie en statut sauf Zorblax : coucou');
+            const kofi = await asks(t, 'Kofi');
+            if (!/^Publier ce texte pour 5 personnes : .*, sauf Kofi \?/.test(kofi) || posts(t).length) return kofi;
+            await asks(t, 'oui');
+            const [post] = posts(t);
+            return posts(t).length === 1 && post.jids.length === 6 && !post.jids.includes(pn('22890000004')) && onlyMe(t) || JSON.stringify(posts(t));
+        }]
+    },
+    {
         name: 'réglages du téléphone : une personne exclue le reste, même demandée, même exclue entre la question et le « oui »',
         lives: [async (t) => {
             await people(t);

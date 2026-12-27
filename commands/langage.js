@@ -96,7 +96,8 @@ async function findTargets(ctx, queries, options, done, found = []) {
     const id = [query.role, query.kind, query.name].join('|');
     if (ctx.chosen?.[id]) return next(ctx.chosen[id]);
 
-    const result = await viewonce.resolveTarget(ctx.sock, ctx.message, query.name, 'on',
+    const name = ctx.renamed?.[id] || query.name;
+    const result = await viewonce.resolveTarget(ctx.sock, ctx.message, name, 'on',
         { command: '.bot', peopleOnly: query.peopleOnly ?? options.peopleOnly, what: options.what });
 
     if (result.choices) {
@@ -107,18 +108,22 @@ async function findTargets(ctx, queries, options, done, found = []) {
         if (choices.length === 1) return next(choices[0]);
         repost.clearChoice(); // le prochain « 1 » répond à cette liste-ci
         pending.set(waitingIn(ctx, ctx.intent), {
-            kind: 'choice', message: pack(ctx.message), choices, id, intent: ctx.intent, chosen: ctx.chosen || {}
+            kind: 'choice', message: pack(ctx.message), choices, id, intent: ctx.intent, chosen: ctx.chosen || {}, renamed: ctx.renamed
         });
         const lines = choices.map((c, i) => `${i + 1}. ${discreet(ctx, c.label)}${c.detail || ''}`);
         const more = !narrowed.length && result.total > choices.length ? `\n… et ${result.total - choices.length} autres : précise le nom.` : '';
-        return say(ctx, `Plusieurs résultats pour « ${query.name} » :\n${lines.join('\n')}${more}\n\nRéponds juste avec le numéro (5 minutes).`);
+        return say(ctx, `Plusieurs résultats pour « ${name} » :\n${lines.join('\n')}${more}\n\nRéponds juste avec le numéro (5 minutes).`);
     }
     if (result.error) {
         if (query.parts?.length > 1) {
             const parts = query.parts.map((name) => ({ name, role: query.role, kind: query.kind }));
             return findTargets(ctx, [...parts, ...rest], options, done, found);
         }
-        return say(ctx, `${options.failed || ''}${result.error}`); // une seule personne introuvable : rien n'est fait
+        if (!options.failed) return say(ctx, result.error); // une seule personne introuvable : rien n'est fait
+        // un statut : rien ne part, et je demande qui c'est au lieu de faire retaper toute la phrase
+        repost.clearChoice();
+        pending.set(waitingIn(ctx, ctx.intent), { kind: 'who', message: pack(ctx.message), id, intent: ctx.intent, chosen: ctx.chosen || {}, renamed: ctx.renamed || {} });
+        return say(ctx, `${options.failed}${result.error}\n\nC'est qui ? Réponds avec son nom ou son numéro, ou *non* (5 minutes).`);
     }
     return next(result);
 }
@@ -776,8 +781,16 @@ async function takeAnswer(sock, message, text) {
         if (!picked) await say(ctx, '❌ Ce numéro n\'est pas dans la liste.');
         else {
             pending.delete(chat); // un second « 1 » ne fait pas la chose deux fois
-            await execute({ ...ctx, chosen: { ...waiting.chosen, [waiting.id]: picked } }, waiting.intent);
+            await execute({ ...ctx, chosen: { ...waiting.chosen, [waiting.id]: picked }, renamed: waiting.renamed }, waiting.intent);
         }
+        return true;
+    }
+
+    // Le bon nom, à la place de celui qui était introuvable. La publication attend toujours « oui » ensuite.
+    if (waiting.kind === 'who') {
+        if (wordsIn(text) > 5 || /[?!\n]|https?:/.test(text) || /^(?:oui|ok|merci|d'accord)\W*$/i.test(text)) return false;
+        pending.delete(chat);
+        await execute({ ...ctx, chosen: waiting.chosen, renamed: { ...waiting.renamed, [waiting.id]: text } }, waiting.intent);
         return true;
     }
 
