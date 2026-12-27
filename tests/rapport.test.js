@@ -70,7 +70,7 @@ const TESTS = [
         }, async (t) => {
             const text = await asks(t, '.bot qu\'est-ce que j\'ai raté ?', GODWIN);
             const wanted = [/1 message supprimé\*\n1\. Awa : « le code est 4512 »/, /1 message modifié\*\n2\. Godwin : « je viens à 8h » → « je viens à 10h »/, /1 vue unique\*\n3\. \S.* : Photo/,
-                /2 messages pour toi dans des groupes/, /Awa dans Groupe : /, /« bien dit »/, /2 départs de groupe/, /a quitté Groupe/, /Awa a retiré Godwin de Groupe/, /Statuts de tes proches\*\nAwa : 1/];
+                /2 messages pour toi dans des groupes/, /Awa dans Groupe : « @toi tu es où \? »/, /« bien dit »/, /2 départs de groupe/, /a quitté Groupe/, /Awa a retiré Godwin de Groupe/, /Statuts de tes proches\*\nAwa : 1/];
             const missing = wanted.filter((pattern) => !pattern.test(text));
             if (missing.length || /rien pour toi|salut à tous/.test(text)) return `manque ${missing.join(' ')} dans :\n${text}`;
             const one = await asks(t, 'le 1');
@@ -144,6 +144,8 @@ const TESTS = [
         name: '« un rapport à 7h » : rien d\'automatique avant un oui',
         lives: [async (t) => {
             const question = await asks(t, '.bot envoie-moi un rapport à 7h');
+            const other = await asks(t, '.bot envoie le rapport à Awa', AWA);
+            if (!/^Rien envoyé : /.test(other)) return other;
             if (question !== 'Un rapport chaque matin à 7 h ? Réponds *oui* (5 minutes).') return question;
             const state = await asks(t, '.bot le rapport est activé ?');
             if (!/coupé/.test(state)) return state;

@@ -8,7 +8,7 @@ const horloge = require('../lib/horloge');
 const jsonFile = require('../lib/jsonFile');
 const live = require('../lib/live');
 const { pending, pack } = require('../lib/questions');
-const { identitiesOf, ownIds } = require('../lib/identity');
+const { identitiesOf, ownIds, nameMe } = require('../lib/identity');
 const { REFUSALS } = require('../lib/langageRapport');
 const { sayTime, startOfDay } = require('../lib/avenir');
 const { getGroupName } = require('./viewonce');
@@ -59,7 +59,7 @@ async function build(sock, period, { title = '🌙 *Ce que tu as raté*', late =
         return `${quote(before.text)} → ${quote(after.text)}`;
     });
     await part('👁️', 'vue unique', 'vues uniques', archive.viewOnces(period), bodyOf);
-    await part('💬', 'message pour toi dans un groupe', 'messages pour toi dans des groupes', archive.forMe(sock, period), bodyOf);
+    await part('💬', 'message pour toi dans un groupe', 'messages pour toi dans des groupes', archive.forMe(sock, period).map((row) => ({ ...row, text: nameMe(sock, row.text) })), bodyOf);
 
     const left = archive.departures(period).filter((row) => !(row.by ? mine(row.by, row.by_alt) : mine(row.person, row.person_alt)));
     if (left.length) {

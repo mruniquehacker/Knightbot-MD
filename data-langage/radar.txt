@@ -1,0 +1,76 @@
+# Le radar : être prévenu d'un mot ou d'un statut (commands/radar.js)
+
+= préviens-moi si quelqu'un dit mon nom
+préviens moi si on dit mon nom
+préviens moi quand on parle de moi
+préviens moi si quelqu'un parle de moi
+préviens moi si on me cite
+préviens moi quand quelqu'un me mentionne
+préviens moi si mon nom sort
+avertis moi si quelqu'un dit mon nom
+avertis moi quand on parle de moi
+alerte moi si on dit mon nom
+dis moi si quelqu'un parle de moi
+dis moi quand on dit mon nom
+fais moi signe si on parle de moi
+je veux savoir quand on parle de moi
+je veux savoir si quelqu'un dit mon nom
+jveu savoir kan on parle de moi
+je veux être prévenu si on dit mon nom
+je veux être averti quand on parle de moi
+surveille mon nom
+guette mon nom
+mets une alerte sur mon nom
+si on parle de moi préviens moi
+si quelqu'un dit mon nom préviens moi
+tell me if someone says my name
+notify me when someone says my name
+
+= préviens-moi si quelqu'un dit {texte}
+préviens moi quand quelqu'un écrit {texte}
+préviens moi si on parle de {texte}
+avertis moi si quelqu'un dit {texte}
+alerte moi si quelqu'un écrit {texte}
+je veux être prévenu si quelqu'un dit {texte}
+je veux être averti quand on parle de {texte}
+surveille le mot {texte}
+guette le mot {texte}
+mets une alerte sur {texte}
+notify me when someone says {texte}
+
+= préviens-moi dès que {nom} publie un statut
+préviens moi quand {nom} met un statut
+préviens moi quand {nom} poste un statut
+avertis moi quand {nom} publie un statut
+alerte moi quand {nom} met un nouveau statut
+je veux être prévenu quand {nom} publie un statut
+je veux savoir quand {nom} met un statut
+dès que {nom} publie un statut préviens moi
+notify me when {nom} posts a status
+
+= arrête de me prévenir
+arrête les alertes
+arrête le radar
+coupe le radar
+coupe les alertes
+stop les alertes
+stop radar
+désactive le radar
+désactive les alertes
+ne me préviens plus
+je veux plus d'alertes
+je veux plus être prévenu
+plus d'alertes stp
+stop alerts
+
+= qu'est-ce que tu surveilles
+tu surveilles quoi
+c'est quoi mes alertes
+quelles sont mes alertes
+montre mes alertes
+montre le radar
+la liste de mes alertes
+donne moi mes alertes
+tu me préviens pour quoi
+quels mots tu surveilles
+what are you watching
