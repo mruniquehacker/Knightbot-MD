@@ -57,6 +57,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | Ma carte de joueur (phrase seulement) | .bot fais ma carte<br>.bot fais ma carte avec mon nom | Une image dans ma discussion seulement : une note de 60 à 99, six statistiques avec leur vrai chiffre, un titre, bronze, argent, or ou légende. D’après mes 30 derniers jours ; il faut 10 messages au moins. |
 | Mon amitié avec quelqu’un (phrase seulement) | .bot analyse mon amitié avec Awa<br>.bot qui fait le plus d’efforts entre Awa et moi ? | Une image dans ma discussion seulement : messages de chacun, discussions lancées, temps de réponse, vocaux, rires, plus longue suite. Des chiffres, pas de conclusion ; nom caché, sauf « avec les noms ». |
 | Mes flammes (phrase seulement) | .bot mes flammes<br>.bot ma flamme avec Awa<br>.bot active les flammes<br>.bot active les flammes avec Awa<br>.bot coupe les flammes | Les jours de suite où vous vous êtes écrit tous les deux (3 au moins). Rappel vers 20 h GMT si une flamme va s’éteindre : coupé au départ, dans ma discussion seulement. Le bot n’écrit pas à ma place. |
+| Mes proches (phrase seulement) | .bot qui ne m’écrit plus ?<br>.bot mon premier message du matin ?<br>.bot à qui je parle le plus tard ?<br>.bot qui réagit le plus à mes messages ?<br>.bot qui me fait le plus rire ? | Une réponse courte avec de vrais chiffres, dans ma discussion seulement. « Ne m’écrit plus » : écrivait régulièrement, et rien depuis 14 jours. Le bot n’écrit à personne. |
 
 ### Messages supprimés
 

@@ -3,6 +3,7 @@
 =! ignore {nom}
 =! ignore
 ne parle plus à {nom}
+n'écris plus à {nom}
 ne parle plus jamais avec {nom}
 parle plus avec {nom}
 ne réponds plus jamais à {nom}
