@@ -1,0 +1,82 @@
+# Départs et changements d'un groupe (commands/sorties.js)
+# « préviens quand quelqu'un quitte le groupe », sans « moi » : le message d'au revoir (goodbye.txt)
+
+= qui a quitté le groupe
+qui vient de quitter le groupe
+qui est parti du groupe
+qui est sorti du groupe
+ki a kitté le groupe
+qui s'est barré du groupe
+qui a quitté le groupe aujourd'hui
+qui a quitté le groupe cette semaine
+qui a été viré du groupe
+qui a été exclu du groupe
+qui s'est fait virer du groupe
+c'est qui qui est parti du groupe
+dis moi qui a quitté le groupe
+montre moi qui a quitté le groupe
+montre les départs du groupe
+les départs du groupe
+la liste de ceux qui ont quitté le groupe
+ceux qui ont quitté le groupe
+les gens qui ont quitté le groupe
+est-ce que quelqu'un a quitté le groupe
+est-ce que des gens sont partis du groupe
+il y a eu des départs dans le groupe
+who left the group
+
+= qui est devenu admin
+qui est passé admin
+qui a été nommé admin
+qui a nommé un admin
+dis moi qui est devenu admin
+les nouveaux admins
+les nouveaux admins du groupe
+c'est qui le nouvel admin
+qui est le nouvel admin
+
+= qui a changé le nom du groupe
+qui a modifié le nom du groupe
+qui a renommé le groupe
+qui a touché au nom du groupe
+c'est qui qui a changé le nom du groupe
+dis moi qui a changé le nom du groupe
+
+= qui a changé la photo du groupe
+qui a modifié la photo du groupe
+qui a enlevé la photo du groupe
+dis moi qui a changé la photo du groupe
+c'est qui qui a changé la photo du groupe
+
+= qu'est-ce qui a changé dans le groupe
+qu'est-ce qui a bougé dans le groupe
+montre les changements du groupe
+
+= préviens-moi quand quelqu'un quitte le groupe
+préviens moi quand quelqu'un part
+préviens moi quand quelqu'un sort du groupe
+préviens moi si quelqu'un quitte le groupe
+préviens moi si quelqu'un se fait virer
+préviens moi dès que quelqu'un part du groupe
+préviens moi des départs
+avertis moi quand quelqu'un quitte le groupe
+dis moi quand quelqu'un quitte le groupe
+quand quelqu'un part préviens moi
+je veux savoir quand quelqu'un quitte le groupe
+surveille les départs du groupe
+
+= préviens-moi quand quelqu'un devient admin
+préviens moi si on nomme un admin
+préviens moi si il y a un nouvel admin
+
+= préviens-moi de tout ce qui change dans le groupe
+préviens moi si quelque chose change dans le groupe
+surveille le groupe
+préviens moi si le nom du groupe change
+préviens moi si la photo du groupe change
+
+= arrête de me prévenir quand quelqu'un part
+arrête de me prévenir des départs
+ne me préviens plus quand quelqu'un quitte le groupe
+arrête de surveiller le groupe
+stop les alertes de départ du groupe

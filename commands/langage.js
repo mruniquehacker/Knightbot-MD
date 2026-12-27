@@ -28,6 +28,7 @@ const promesses = require('./promesses');
 const rapport = require('./rapport');
 const radar = require('./radar');
 const vu = require('./vu');
+const sorties = require('./sorties');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -60,7 +61,7 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
 // Pareil pour mes statuts envoyés à quelqu'un : personne d'autre ne voit à qui.
 const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget',
-    'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show'];
+    'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -395,8 +396,32 @@ async function answerReport(ctx, intent) {
     return present(ctx, answer);
 }
 
+// « Qui a quitté le groupe ? », « préviens-moi quand quelqu'un part » : le groupe nommé, sinon celui où j'écris, sinon tous
+function answerMoves(ctx, intent) {
+    const chat = ctx.message.key.remoteJid;
+    const answer = async (found) => {
+        let result;
+        try {
+            const of = (role) => { const target = found.find((one) => one.role === role); return target && { ids: target.ids, name: nameOfTarget(target) }; };
+            const near = intent.place?.type !== 'all' && chat.endsWith('@g.us') && { ids: [chat], name: await viewonce.getGroupName(ctx.sock, chat) };
+            result = await sorties.run(ctx.sock, intent, { who: of('who'), place: of('place') || near || null });
+            result ||= radar.run(ctx.sock, intent, { who: of('who'), place: of('place') || near || null, hidden: await sorties.hiddenNote(ctx.sock, of('place') || near) });
+        } catch (error) {
+            console.error('Sorties :', error.message);
+            result = { text: `❌ Ça n'a pas marché : ${archive.reasonOf(error)}.` };
+        }
+        return tell(ctx, result.text);
+    };
+    if (intent.refused) return answer([]);
+    return findTargets(ctx, [
+        ...queryOf(intent.target).map((q) => ({ ...q, role: 'who', peopleOnly: true })),
+        ...(intent.place?.type === 'name' ? queryOf(intent.place).map((q) => ({ ...q, role: 'place' })) : [])
+    ], {}, answer);
+}
+
 // « Préviens-moi si Awa dit argent dans ce groupe » : la personne et le groupe sont trouvés avant de noter l'alerte
 function answerRadar(ctx, intent) {
+    if (intent.moves || intent.refused === 'joined') return answerMoves(ctx, intent);
     const answer = async (found) => {
         let result;
         try {
@@ -473,7 +498,7 @@ Les médias ne changent pas : 3 jours pour les messages, 24 h pour les statuts.`
 // Ce que les commandes existantes ne savent pas faire : on le dit, et on n'exécute rien
 function unsupported(intent) {
     // promesses, rapport et radar ont leurs propres raisons, dites par leur fichier
-    if (intent.refused) return /^(?:promise|report|radar|seen)_/.test(intent.action) ? null : REFUSALS[intent.refused];
+    if (intent.refused) return /^(?:promise|report|radar|seen|moves)_/.test(intent.action) ? null : REFUSALS[intent.refused];
     const once = intent.mode === 'once' || intent.mode === 'reply';
     if (once && (intent.action === 'message_deleted' || intent.action === 'status_deleted')) {
         return intent.action === 'message_deleted'
@@ -526,6 +551,7 @@ async function execute(ctx, intent) {
         case 'report_now':
         case 'report_set':
         case 'report_state': return answerReport(ctx, intent);
+        case 'moves_show': return answerMoves(ctx, intent);
         case 'seen_show': return answerSeen(ctx, intent);
         case 'radar_add':
         case 'radar_off':

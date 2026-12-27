@@ -120,6 +120,16 @@ async function live({ step, later = 0, prepare }, task) {
                 sock.ev.emit('message-receipt.update', [{ key: { remoteJid: chat, id, fromMe: true, participant: person }, receipt: { userJid: person, readTimestamp: Math.floor(at / 1000) } }]);
                 return wait(30);
             },
+            // WhatsApp annonce un changement du groupe comme un message sans contenu. type : 32 parti, 28 retiré, 29 nommé admin, 21 nom, 22 photo
+            moves: (type, params, by, { id = `${step}m${++count}`, at = Date.now(), chat = GROUP } = {}) => {
+                sock.ev.emit('messages.upsert', {
+                    type: 'append', messages: [{
+                        key: { remoteJid: chat, fromMe: false, participant: by, id }, messageStubType: type, messageTimestamp: Math.floor(at / 1000),
+                        messageStubParameters: params.map((one) => (LIDS[one] ? JSON.stringify({ id: LIDS[one], phoneNumber: one, admin: null }) : one))
+                    }]
+                });
+                return wait(60);
+            },
             said: (chat, pattern, from = 0) => sent.slice(from).some((s) => s.to === chat && pattern.test(s.text || s.caption || '')),
             gets: (chat, id) => until(() => sent.some((s) => (!chat || s.to === chat) && s.file.includes(`MEDIA-${id};`))),
             publishes: (words) => until(() => calls.some(([name, to, message]) => {

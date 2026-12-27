@@ -1,5 +1,6 @@
 // Le radar : me prévenir quand un mot est écrit, ou quand quelqu'un publie un statut. Phrases : lib/langageRadar.js.
-// radar.json du compte : { rules: [{ word, words, name, who: { ids, name }, place: { ids, name }, status, at }] }
+// radar.json du compte : { rules: [{ word, words, name, who: { ids, name }, place: { ids, name }, status, moves, at }] }
+//   moves : ce qui change dans un groupe (lib/mouvements.js), parmi left, admin, name, photo
 //   word : ce que j'ai demandé ; words : ce qui est cherché, en mots entiers, sans accents ni majuscules
 // Vide au départ. L'alerte arrive seulement dans ma discussion ; lib/envois.js garantit une seule alerte par message.
 const account = require('../lib/account');
@@ -14,6 +15,8 @@ const { words } = require('../lib/mots');
 const { getGroupName, toNumber } = require('./viewonce');
 const { describeContent, isOtherVersion, albumOf, GROUP_STATUS, LABELS } = require('./antidelete');
 const { personName, when } = require('./memoire');
+const { read: readMove } = require('../lib/mouvements');
+const { ICONS, sentence, describeMoves } = require('./sorties');
 
 const MAX_RULES = 30;
 const STATUS = 'status@broadcast';
@@ -38,17 +41,19 @@ function myNames(sock) {
 
 const quoted = (list) => list.map((word) => `« ${word} »`).join(' ou ');
 const scope = ({ who, place }) => `${who ? `, écrit par ${who.name}` : ''}${place ? `, dans ${place.name}` : ''}`;
-const describe = (rule) => (rule.status ? `les statuts de ${rule.who.name}` : rule.name ? `ton nom (${quoted(rule.words)}) dans ${rule.place ? rule.place.name : 'les groupes'}${rule.who ? `, écrit par ${rule.who.name}` : ''}`
+const describe = (rule) => (rule.moves ? describeMoves(rule) : rule.status ? `les statuts de ${rule.who.name}` : rule.name ? `ton nom (${quoted(rule.words)}) dans ${rule.place ? rule.place.name : 'les groupes'}${rule.who ? `, écrit par ${rule.who.name}` : ''}`
     : `« ${rule.word} »${scope(rule)}`);
-const same = (a, b) => JSON.stringify([a.words, !!a.name, !!a.status, a.who?.ids[0], a.place?.ids[0]]) === JSON.stringify([b.words, !!b.name, !!b.status, b.who?.ids[0], b.place?.ids[0]]);
+const keyOf = (rule) => JSON.stringify([rule.words, !!rule.name, !!rule.status, rule.moves, rule.who?.ids[0], rule.place?.ids[0]]);
+const same = (a, b) => keyOf(a) === keyOf(b);
 
 // who, place : déjà trouvés, { ids, name }. Renvoie { text }, ou { ask } s'il manque le mot.
-function add(sock, intent, { who, place } = {}) {
+function add(sock, intent, { who, place, hidden } = {}) {
     // la réponse à « Quel mot je surveille ? »
     const wish = intent.args ? { ...intent, ...wordOf(words(intent.args)) } : intent;
     if (wish.refused) return { text: REFUSALS[wish.refused] };
     const rule = { at: Date.now(), ...(who && { who }), ...(place && { place }) };
-    if (wish.status) rule.status = true;
+    if (wish.moves) rule.moves = wish.moves;
+    else if (wish.status) rule.status = true;
     else if (wish.name) {
         rule.name = true;
         rule.words = myNames(sock);
@@ -56,26 +61,46 @@ function add(sock, intent, { who, place } = {}) {
     } else Object.assign(rule, { word: wish.word, words: [nameSearch.normalize(wish.word)] });
 
     const list = rules();
-    const how = rule.status ? `dès que ${who.name} publie un statut` : `si quelqu'un écrit ${describe(rule)}`.replace(/quelqu'un écrit (.+), écrit par (.+?)(?=, dans|$)/, '$2 écrit $1');
+    const how = rule.moves ? `pour ${describe(rule)}` : rule.status ? `dès que ${who.name} publie un statut` : `si quelqu'un écrit ${describe(rule)}`.replace(/quelqu'un écrit (.+), écrit par (.+?)(?=, dans|$)/, '$2 écrit $1');
     if (list.some((one) => same(one, rule))) return { text: `C'est déjà fait : je te préviens ${how}.` };
     if (list.length >= MAX_RULES) return { text: `Tu as déjà ${MAX_RULES} alertes. Enlèves-en une : « .bot mes alertes ».` };
     save([...list, rule]);
-    const other = rule.name ? ' Un autre nom ? « .bot préviens-moi si quelqu\'un dit … ».' : '';
+    const other = rule.moves?.includes('left') && hidden ? ` ${hidden}` : rule.name ? ' Un autre nom ? « .bot préviens-moi si quelqu\'un dit … ».' : '';
     return { text: `✅ Je te préviens ici ${how}.${other}` };
 }
 
-function off(intent) {
+// « Arrête de me prévenir des départs » : seulement ceux-là, l'alerte sur les admins reste
+function offMoves({ moves }, { who, place } = {}) {
+    const list = rules();
+    const shares = (a, b) => (a ? !!b && a.ids.some((id) => b.ids.includes(id)) : true);
+    const hit = list.filter((rule) => rule.moves?.some((kind) => moves.includes(kind)) && shares(who, rule.who) && shares(place, rule.place));
+    if (!hit.length) return unknown(list);
+    save(list.flatMap((rule) => {
+        if (!hit.includes(rule)) return [rule];
+        const left = rule.moves.filter((kind) => !moves.includes(kind));
+        return left.length ? [{ ...rule, moves: left }] : [];
+    }));
+    return gone(hit.map((rule) => describe({ ...rule, moves: rule.moves.filter((kind) => moves.includes(kind)) })));
+}
+
+const unknown = (list) => ({ text: list.length ? `Je ne surveillais pas ça. Voici tes alertes :\n${list.map((rule) => `• ${describe(rule)}`).join('\n')}` : 'Tu n\'as aucune alerte.' });
+function gone(names, all) {
+    const left = rules().length;
+    return { text: `✅ Je ne surveille plus ${names.length > 3 ? `ces ${names.length} choses` : names.join(', ni ')}.${left && !all ? ` Il te reste ${left} alerte${left > 1 ? 's' : ''}.` : ''}` };
+}
+
+function off(intent, found) {
     if (intent.refused) return { text: REFUSALS[intent.refused] };
+    if (intent.moves) return offMoves(intent, found);
     const list = rules();
     const wanted = intent.word && nameSearch.normalize(intent.word);
     const about = (rule, name) => rule.who && nameSearch.search(name, [rule.who]).length;
-    const gone = list.filter((rule) => (intent.all ? true : intent.name ? rule.name
+    const hit = list.filter((rule) => (intent.all ? true : intent.name ? rule.name
         : intent.status ? rule.status && about(rule, intent.target.name)
             : (rule.words?.includes(wanted) && (!intent.target || about(rule, intent.target.name))) || about(rule, intent.word)));
-    if (!gone.length) return { text: list.length ? `Je ne surveillais pas ça. Voici tes alertes :\n${list.map((rule) => `• ${describe(rule)}`).join('\n')}` : 'Tu n\'as aucune alerte.' };
-    save(list.filter((rule) => !gone.includes(rule)));
-    const left = rules().length;
-    return { text: `✅ Je ne surveille plus ${gone.length > 3 ? `ces ${gone.length} choses` : gone.map(describe).join(', ni ')}.${left && !intent.all ? ` Il te reste ${left} alerte${left > 1 ? 's' : ''}.` : ''}` };
+    if (!hit.length) return unknown(list);
+    save(list.filter((rule) => !hit.includes(rule)));
+    return gone(hit.map(describe), intent.all);
 }
 
 function show() {
@@ -95,7 +120,7 @@ async function check(sock, { key, described, association, pushName, time }) {
     const text = nameSearch.normalize(described.text);
     const tagged = isGroup && ownIds(sock).some((id) => new RegExp(`@${id.split('@')[0]}(?!\\d)`).test(described.text || ''));
     // le plus rapide d'abord : la plupart des messages ne concernent aucune règle
-    const possible = rules().filter((rule) => time + 1000 > rule.at && (rule.status ? isStatus
+    const possible = rules().filter((rule) => time + 1000 > rule.at && !rule.moves && (rule.status ? isStatus
         : !isStatus && (!rule.name || isGroup) && (rule.words.some((word) => says(text, word)) || (rule.name && tagged))));
     if (!possible.length) return;
 
@@ -113,6 +138,19 @@ async function check(sock, { key, described, association, pushName, time }) {
         : `📡 ${name} a écrit ${rule.name ? 'ton nom' : `« ${rule.word} »`} ${place}, le ${when(time)}${kind} :\n« ${cut(nameMe(sock, described.text))} »`);
 }
 
+// Un départ, un nouvel admin, un nouveau nom ou une nouvelle photo. Ce que j'ai fait moi-même ne m'est pas annoncé.
+async function checkMove(sock, move) {
+    const possible = rules().filter((rule) => rule.moves?.includes(move.kind) && move.time + 1000 > rule.at && (!rule.place || rule.place.ids.includes(move.chat)));
+    if (!possible.length) return;
+    const mine = ownIds(sock);
+    const actor = await identitiesOf(sock, move.actor);
+    if (actor.some((id) => mine.includes(id))) return;
+    const people = [];
+    for (const person of move.people) people.push(await identitiesOf(sock, person));
+    if (!possible.some(({ who }) => !who || people.some((ids) => ids.some((id) => who.ids.includes(id))))) return;
+    envois.add(`radar:${move.id}`, `${ICONS[move.kind]} ${sentence({ ...move, people, actor }, await getGroupName(sock, move.chat))}, le ${when(move.time)}.`);
+}
+
 const guarded = (task) => task.catch((error) => {
     console.error(`[${account.current().number}] Radar :`, error.message);
     alerts.tell('⚠️ Une alerte du radar n\'a pas pu être gardée. Le reste du bot marche.', 'radar');
@@ -123,6 +161,8 @@ function handleUpsert(sock, { messages }) {
     const jobs = [];
     for (const message of messages || []) {
         const key = message?.key;
+        const move = readMove(message);
+        if (move) jobs.push(guarded(checkMove(sock, move)));
         if (!message?.message || !key?.id || key.fromMe || !/@(?:s\.whatsapp\.net|lid|g\.us|broadcast)$/.test(String(key.remoteJid))) continue;
         if (key.remoteJid.endsWith('@broadcast') && key.remoteJid !== STATUS) continue;
         // lu tout de suite : le message est modifié ensuite par Baileys
@@ -149,7 +189,7 @@ function handleUpdate(sock, updates) {
 function run(sock, intent, found) {
     if (intent.refused) return { text: REFUSALS[intent.refused] };
     if (intent.action === 'radar_list') return show();
-    return intent.action === 'radar_off' ? off(intent) : add(sock, intent, found);
+    return intent.action === 'radar_off' ? off(intent, found) : add(sock, intent, found);
 }
 
 module.exports = { run, handleUpsert, handleUpdate };

@@ -20,7 +20,7 @@ const PHRASES = [
     ['arrête de me prévenir pour mawulabs', off({ word: 'mawulabs' })], ['ne me préviens plus si quelqu\'un dit mon nom', off({ name: true })], ['arrête de me prévenir', off({ all: true })], ['arrête le radar', off({ all: true })],
     ['ne me préviens plus quand Awa publie un statut', off({ status: true, target: 'Awa' })],
     ['qu\'est-ce que tu surveilles ?', { action: 'radar_list' }], ['mes alertes', { action: 'radar_list' }],
-    ['préviens-moi quand Awa est en ligne', no('online')], ['préviens-moi dès que Awa me répond', no('later')], ['préviens-moi quand quelqu\'un quitte le groupe', no('later')], ['préviens Awa si quelqu\'un dit son nom', no('write')],
+    ['préviens-moi quand Awa est en ligne', no('online')], ['préviens-moi dès que Awa me répond', no('later')], ['préviens Awa si quelqu\'un dit son nom', no('write')],
     ['préviens-moi si quelqu\'un dit ok', no('short')], ['préviens-moi si quelqu\'un publie un statut', no('everyone')], ['préviens-moi si quelqu\'un dit du mal de moi', no('sense')],
     // --- pièges : ces phrases sont à d'autres fonctions
     ['surveille les statuts de Awa', null], ['arrête de surveiller les statuts de Awa', null], ['préviens moi quand on supprime un message', null], ['préviens moi quand Awa supprime un message', null],

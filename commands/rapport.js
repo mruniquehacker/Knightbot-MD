@@ -67,7 +67,7 @@ async function build(sock, period, { title = '🌙 *Ce que tu as raté*', late =
         for (const row of left.slice(-SHOWN)) {
             const group = await getGroupName(sock, row.chat);
             const who = mine(row.person, row.person_alt) ? null : ofDeparture(row.person, row.person_alt);
-            lines.push(row.by ? `${ofDeparture(row.by, row.by_alt)} ${who ? `a retiré ${who}` : 't\'a retiré'} de ${group}` : `${who} a quitté ${group}`);
+            lines.push(row.by ? `${ofDeparture(row.by, row.by_alt)} ${who ? `a retiré ${who}` : 't\'a retiré'} de ${group}` : `${who} ${row.by === null ? 'a quitté' : 'n\'est plus dans'} ${group}`);
         }
         blocks.push(`🚪 *${left.length} départ${left.length > 1 ? 's' : ''} de groupe*\n${lines.join('\n')}${left.length > SHOWN ? `\n… et ${left.length - SHOWN} de plus` : ''}`);
     }
