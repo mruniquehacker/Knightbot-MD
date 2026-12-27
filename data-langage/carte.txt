@@ -1,0 +1,66 @@
+# Ma carte de joueur (commands/carte.js)
+
+= fais ma carte
+ma carte
+ma carte de joueur
+montre ma carte
+montre-moi ma carte
+montre-moi ma carte de joueur
+donne-moi ma carte
+envoie-moi ma carte
+je veux ma carte
+je veux ma carte de joueur
+fais-moi une carte de joueur
+fais une carte de joueur pour moi
+crée ma carte
+crée ma carte de joueur
+crée-moi une carte de foot
+génère ma carte
+génère ma carte de joueur
+refais ma carte
+ma carte de foot
+ma carte de footballeur
+ma carte fifa
+fais ma carte fifa
+ma carte fut
+une carte fifa de moi
+ma carte whatsapp
+ma carte de la semaine
+ma note de joueur
+c'est quoi ma note de joueur
+donne-moi une note sur 100
+ma note sur 100
+note-moi comme un joueur
+note-moi sur 100
+je vaux combien sur 100
+quel est mon niveau sur whatsapp
+mes stats de joueur
+mes statistiques de joueur
+mets-moi en carte de joueur
+transforme-moi en carte de foot
+fais de moi une carte de joueur
+fais ma carte comme au foot
+fais ma carte comme dans fifa
+je veux une carte fifa avec mes stats
+ma carte est de quelle couleur
+est-ce que j'ai une carte en or
+ma carte est bronze argent ou or
+j'ai droit à la carte légende
+montre ma carte or
+make my player card
+my player card
+my fifa card
+montre ma carte de foot
+donne ma note de joueur
+refais ma carte de joueur
+
+= fais ma carte avec mon nom
+ma carte avec mon nom
+ma carte de joueur avec mon nom
+mets mon nom sur ma carte
+écris mon nom sur ma carte de joueur
+refais ma carte avec mon prénom
+montre mon nom sur ma carte
+je veux mon nom sur ma carte
+fais une carte de joueur avec mon nom
+ma carte fifa avec mon nom dessus
