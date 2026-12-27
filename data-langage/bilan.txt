@@ -50,7 +50,7 @@ mon bilan de la semaine
 le bilan de ma semaine
 ma semaine en chiffres
 mes stats de la semaine
-le récap de ma semaine
+le récap de mes messages de la semaine
 
 = fais mon bilan avec les noms
 mon bilan avec les noms

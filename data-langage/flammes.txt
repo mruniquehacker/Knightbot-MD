@@ -1,0 +1,79 @@
+# Mes flammes (commands/flammes.js)
+
+= mes flammes
+montre mes flammes
+montre-moi mes flammes
+donne-moi mes flammes
+affiche mes flammes
+voir mes flammes
+je veux voir mes flammes
+la liste de mes flammes
+le classement de mes flammes
+c'est quoi mes flammes
+quelles sont mes flammes
+j'ai combien de flammes
+combien de flammes j'ai
+j'ai des flammes avec qui
+avec qui j'ai une flamme
+avec qui j'ai le plus de flammes
+où en sont mes flammes
+mes flammes en cours
+mes flammes whatsapp
+mes streaks
+ma plus longue flamme
+mes flammes en danger
+quelle flamme va s'éteindre
+quelles flammes vont s'éteindre ce soir
+avec qui je parle tous les jours
+avec qui j'écris tous les jours de suite
+my streaks
+show my streaks
+
+= ma flamme avec {nom}
+mes flammes avec {nom}
+montre ma flamme avec {nom}
+la flamme avec {nom}
+notre flamme avec {nom}
+combien de flammes avec {nom}
+on a combien de flammes {nom} et moi
+où en est ma flamme avec {nom}
+combien de jours de flamme avec {nom}
+ma flamme avec {nom} est à combien
+j'ai une flamme avec {nom}
+
+= active les flammes
+active mes flammes
+active le rappel des flammes
+allume les flammes
+surveille mes flammes
+protège mes flammes
+préviens-moi quand une flamme va s'éteindre
+préviens-moi si une flamme va s'éteindre
+préviens-moi avant que mes flammes s'éteignent
+rappelle-moi mes flammes le soir
+ne me laisse pas perdre mes flammes
+remets le rappel des flammes
+
+= active les flammes avec {nom}
+active la flamme avec {nom}
+surveille ma flamme avec {nom}
+protège ma flamme avec {nom}
+préviens-moi si ma flamme avec {nom} va s'éteindre
+allume la flamme avec {nom}
+je ne veux pas perdre ma flamme avec {nom}
+
+= coupe les flammes
+désactive les flammes
+arrête les flammes
+arrête le rappel des flammes
+coupe le rappel des flammes
+désactive le rappel des flammes
+ne me préviens plus pour les flammes
+stop les flammes
+enlève le rappel des flammes
+
+= coupe les flammes avec {nom}
+désactive la flamme avec {nom}
+arrête les flammes avec {nom}
+coupe la flamme avec {nom}
+ne me préviens plus pour la flamme avec {nom}

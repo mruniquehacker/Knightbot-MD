@@ -127,10 +127,10 @@ const TESTS = [
         }]
     },
     {
-        name: '« mes flammes » : bientôt disponible ; phrase sans rapport : une seule ligne ; « 1 » ne publie rien',
+        name: '« lance les oscars » : bientôt disponible ; phrase sans rapport : une seule ligne ; « 1 » ne publie rien',
         lives: [async (t) => {
             await t.knows();
-            for (const [text, wanted] of [['mes flammes', 'Bientôt disponible 🔥'], ['sauf mes parents', 'Je ne sais pas encore faire ça. Écris .menu pour voir la liste.']]) {
+            for (const [text, wanted] of [['lance les oscars', 'Bientôt disponible 🔥'], ['sauf mes parents', 'Je ne sais pas encore faire ça. Écris .menu pour voir la liste.']]) {
                 const said = await asks(t, `.bot ${text}`);
                 if (said !== wanted) return `${text} : ${said}`;
                 await t.mine('1');
