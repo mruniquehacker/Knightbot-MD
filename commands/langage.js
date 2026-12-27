@@ -30,6 +30,7 @@ const radar = require('./radar');
 const vu = require('./vu');
 const sorties = require('./sorties');
 const publier = require('./publier');
+const verrouille = require('./verrouille');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -63,7 +64,7 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 // Pareil pour mes statuts envoyés à quelqu'un : personne d'autre ne voit à qui.
 const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget',
     'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show',
-    'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show'];
+    'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show', 'lock_show', 'lock_stop'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -595,6 +596,8 @@ async function execute(ctx, intent) {
         case 'report_set':
         case 'report_state': return answerReport(ctx, intent);
         case 'post_send': return answerPost(ctx, intent);
+        case 'lock_show':
+        case 'lock_stop': return tell(ctx, verrouille.run(intent));
         case 'lists_create':
         case 'lists_add':
         case 'lists_remove':

@@ -301,6 +301,15 @@ function saveHistory(entries) {
     }
 }
 
+// Ce statut publié par le bot est-il encore en ligne ? Dans le doute (fichier illisible), oui.
+function isPublished(id) {
+    try {
+        return jsonFile.read(historyPath(), []).some((e) => !e.deleteAsked && Date.now() - e.at < DAY_MS && e.keys.some((key) => key.id === id));
+    } catch (_) {
+        return true;
+    }
+}
+
 // « de Godwin », « d'Awa »
 const of = (name) => (!name ? '' : /^[aeiouyàâéèêëîïôûù]/i.test(name) ? ` d'${name}` : ` de ${name}`);
 
@@ -385,8 +394,8 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
                 const mention = own || ['audio', 'voice'].includes(status.entry.type) ? null
                     : credit.creditFor(await identitiesOf(sock, status.entry.senderIds), status.entry.pushName);
                 await publish(sock, status, list.jids, {
-                    sending: (key) => { record.keys.push(key); remember(); },
-                    refused: (key) => { record.keys = record.keys.filter((k) => k.id !== key.id); remember(); }
+                    sending: (key) => { status.track?.sending(key); record.keys.push(key); remember(); },
+                    refused: (key) => { record.keys = record.keys.filter((k) => k.id !== key.id); remember(); status.track?.refused(key); }
                 }, mention);
                 console.log(`[repost] confirmé par WhatsApp en ${seconds()} s`);
                 published++;
@@ -422,7 +431,7 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
 }
 
 // Une publication à moi (commands/signature.js, commands/publier.js) : même file et même suppression qu'un repost.
-// said(destinataires) : la réponse, à la place de « Statut publié ».
+// said(destinataires) : la réponse, à la place de « Statut publié ». track : prévenu avant l'envoi (sending), et d'un refus (refused).
 const publishOwn = (sock, entry, bytes, note = '') => publishAll(sock, [{ mine: true, entry, bytes, note }]);
 
 const ofAuthor = ({ name }) => of(name === 'un contact' ? null : name);
@@ -659,7 +668,7 @@ module.exports = {
     respond,
     publishOwn, // pour commands/signature.js
     // pour commands/publier.js
-    publishAll, audience, quotedStatus, Refusal, ensure: (sock) => appSync.ensure(sock),
+    publishAll, audience, quotedStatus, isPublished, Refusal, ensure: (sock) => appSync.ensure(sock),
     repostFrom,
     repostQuoted: (sock, message) => run(sock, message, { args: '' }),
     cancel,

@@ -8,6 +8,7 @@ const jsonFile = require('../lib/jsonFile');
 const nameSearch = require('../lib/nameSearch');
 const { REFUSALS } = require('../lib/langagePublier');
 const { prepare } = require('./signature');
+const verrouille = require('./verrouille');
 const repost = require('./repost');
 
 const SHOWN = 10; // au-delà, un nombre au lieu des noms
@@ -122,10 +123,14 @@ function audienceOf(intent, people) {
 const forWhom = ({ people }, { only, except }) => `pour ${persons(people.length)}${people.length <= SHOWN ? ` : ${andList(people)}` : ''}${except.length && !only ? `, sauf ${namesOf(except)}` : ''}`;
 const said = (audience, note = '') => (list) => `Statut publié${note} ${forWhom(list, audience)}.`;
 
+const lockLine = (what, { code, limit }) => `🔒 Le statut montrera ${what === 'ce texte' ? 'seulement' : 'une image floue et'} « Réponds ${code} pour voir la suite ». ` +
+    `J'enverrai le vrai contenu en privé, une seule fois, ${!limit ? 'à chaque personne qui répond' : limit === 1 ? 'à la première personne qui répond' : `aux ${limit} premières personnes qui répondent`} ${code} à ce statut.`;
+
 // Ce qui sera publié, et pour qui : { text } de la question, ou { refused }. Rien n'est encore publié.
 async function question(sock, message, intent, audience) {
     const status = await prepare(sock, message, { ...intent, check: true });
     if (status.refused) return status;
+    if (status.other && intent.lock) return { refused: '❌ Rien publié : c\'est le statut de quelqu\'un d\'autre. Je verrouille seulement tes photos, tes vidéos et tes textes.' };
     if (status.other) {
         const { error } = repost.quotedStatus(message);
         if (error) return { refused: error };
@@ -135,7 +140,8 @@ async function question(sock, message, intent, audience) {
     const list = await repost.audience(sock, audience);
     return {
         text: [
-            `Publier ${status.what || 'ce statut'}${status.note || ''} ${forWhom(list, audience)} ?`,
+            `Publier ${status.what || 'ce statut'}${status.note || ''}${intent.lock ? ', caché,' : ''} ${forWhom(list, audience)} ?`,
+            ...(intent.lock ? [lockLine(status.what, intent.lock)] : []),
             ...list.absent,
             ...(list.skipped && !audience.only ? [`ℹ️ ${persons(list.skipped)} ne le ${list.skipped > 1 ? 'verront' : 'verra'} pas, par prudence : numéro incomplet chez moi.`] : []),
             '', 'Réponds *oui* (5 minutes).'
@@ -153,7 +159,8 @@ async function publish(sock, message, intent) {
         const { status: quoted, error } = repost.quotedStatus(message);
         return error || repost.publishAll(sock, [{ ...quoted, said: said(audience) }], recipients);
     }
-    return repost.publishAll(sock, [{ mine: true, entry: status.entry, bytes: status.bytes, said: said(audience, status.note) }], recipients);
+    const shown = intent.lock ? await verrouille.disguise(status, intent.lock) : { entry: status.entry, bytes: status.bytes };
+    return repost.publishAll(sock, [{ mine: true, ...shown, said: said(audience, `${intent.lock ? ` verrouillé (${intent.lock.code})` : ''}${status.note}`) }], recipients);
 }
 
 module.exports = { REFUSALS, runList, spread, audienceOf, question, publish };

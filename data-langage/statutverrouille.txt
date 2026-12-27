@@ -1,0 +1,76 @@
+# Statut verrouillé : image floue, le vrai contenu à qui répond le code (commands/verrouille.js)
+
+=! publie ça en statut verrouillé, code {texte}
+=! publie ça en statut verrouillé, code 🔥
+publie ça en statut verrouillé
+poste ça en statut verrouillé
+mets ça en statut verrouillé
+publie un statut verrouillé
+fais un statut verrouillé
+je veux un statut verrouillé
+je veux publier un statut verrouillé
+crée un statut verrouillé
+statut verrouillé avec un code
+publie ça en statut verrouillé avec le code {texte}
+publie ça en statut avec un code
+mets un code sur mon statut
+mets un cadenas sur mon statut
+publie ça en statut flouté
+poste la photo floue en statut avec un code
+publie ça en statut caché avec un code
+publie ça en statut avec mot de passe
+statut avec mot de passe
+statut à débloquer
+statut à débloquer avec un code
+statut à déverrouiller
+publie ça en statut et il faut un code pour voir
+il faut répondre un emoji pour voir mon statut
+ceux qui répondent le code voient la suite
+envoie la suite du statut à ceux qui répondent
+publie un teaser en statut
+fais un teaser en statut avec un code
+verrouille ce statut avec un code
+lock this status with a code
+post a locked status
+
+=! publie ça en statut verrouillé, code 🔥, seulement pour les {n} premiers
+publie ça en statut verrouillé pour les {n} premiers
+poste ça en statut verrouillé pour les {n} premiers
+statut verrouillé pour les {n} premiers
+les {n} premiers qui répondent au statut voient la photo
+statut verrouillé {n} places
+locked status for the first {n}
+
+= combien de places il reste
+il reste combien de places
+il reste des places
+reste combien de places
+plus que combien de places
+combien de places encore
+combien de places libres sur mon statut
+y a encore des places
+il y a encore des places
+qui a débloqué mon statut
+qui a débloqué le statut
+qui a débloqué en premier
+qui a mis le code
+qui a trouvé le code
+combien ont débloqué
+combien de personnes ont débloqué mon statut
+combien de gens ont débloqué
+où en est mon statut verrouillé
+mon statut verrouillé
+montre mon statut verrouillé
+how many spots left
+
+=! arrête le statut verrouillé
+arrête mon statut verrouillé
+stoppe le statut verrouillé
+coupe le statut verrouillé
+ferme le statut verrouillé
+termine le statut verrouillé
+annule le statut verrouillé
+désactive le statut verrouillé
+arrête d'envoyer la suite du statut
+n'envoie plus la suite du statut
+stop the locked status

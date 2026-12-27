@@ -105,7 +105,7 @@ async function prepare(sock, message, { signed, onImage, words, check }) {
         return refuse('❌ Rien publié : je n\'arrive pas à lire ce fichier. Il n\'est plus disponible, ou il est abîmé.');
     }
     return {
-        note, what, bytes,
+        note, what, bytes, thumbnail: media.jpegThumbnail,
         entry: {
             type: photo ? 'image' : 'video', text: caption,
             extra: photo ? { mimetype: onImage ? 'image/jpeg' : media.mimetype } : { mimetype: media.mimetype, seconds: media.seconds, width: media.width, height: media.height, gif: !!media.gifPlayback }

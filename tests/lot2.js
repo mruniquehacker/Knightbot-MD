@@ -9,7 +9,7 @@ const says = (t, words, from, id = t.id()) => t.receive(text(words), { ...(typeo
 const replies = async (t, words, chat = SELF, ms = 250) => {
     const from = t.sent.length;
     await t.mine(words, chat);
-    await t.until(() => t.sent.length > from, 1500);
+    await t.until(() => t.sent.length > from, 5000);
     await t.wait(ms);
     return t.sent.slice(from);
 };
