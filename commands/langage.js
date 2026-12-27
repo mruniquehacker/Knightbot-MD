@@ -39,6 +39,7 @@ const programme = require('./programme');
 const question = require('./question');
 const bilan = require('./bilan');
 const carte = require('./carte');
+const amitie = require('./amitie');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -71,7 +72,7 @@ const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive
     'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show',
     'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show', 'lock_show', 'lock_stop', 'fans_show',
     'vault_put', 'vault_list', 'vault_get', 'vault_drop', 'vault_empty', 'plan_add', 'plan_list', 'plan_cancel', 'plan_now', 'survey_show', 'survey_image',
-    'recap_make', 'recap_style', 'card_make'];
+    'recap_make', 'recap_style', 'card_make', 'bond_show'];
 const isRestart = (intent) => intent?.action === 'command' && intent.name === 'restart';
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || isRestart(intent) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
@@ -620,7 +621,7 @@ Les médias ne changent pas : 3 jours pour les messages, 24 h pour les statuts.`
 // Ce que les commandes existantes ne savent pas faire : on le dit, et on n'exécute rien
 function unsupported(intent) {
     // promesses, rapport et radar ont leurs propres raisons, dites par leur fichier
-    if (intent.refused) return /^(?:promise|report|radar|seen|moves|post|lists|fans|vault|plan|survey|recap|card)_/.test(intent.action) ? null : REFUSALS[intent.refused];
+    if (intent.refused) return /^(?:promise|report|radar|seen|moves|post|lists|fans|vault|plan|survey|recap|card|bond)_/.test(intent.action) ? null : REFUSALS[intent.refused];
     const once = intent.mode === 'once' || intent.mode === 'reply';
     if (once && (intent.action === 'message_deleted' || intent.action === 'status_deleted')) {
         return intent.action === 'message_deleted'
@@ -689,6 +690,7 @@ async function execute(ctx, intent) {
         case 'recap_make':
         case 'recap_style': return answerMirror(ctx, intent, bilan);
         case 'card_make': return answerMirror(ctx, intent, carte);
+        case 'bond_show': return answerMirror(ctx, intent, amitie);
         case 'lock_show':
         case 'lock_stop': return tell(ctx, verrouille.run(intent));
         case 'lists_create':

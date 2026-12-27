@@ -55,6 +55,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | Question en statut (phrase seulement) | .bot demande en statut : c’est quoi mon meilleur défaut ?<br>.bot les réponses à ma question<br>.bot fais-en une image | Pose la question après ton « oui », puis rassemble les réponses en un seul message, dans ma discussion seulement. L’image ne montre aucun nom et n’est pas publiée. |
 | Mon bilan (phrase seulement) | .bot fais mon bilan 2026<br>.bot fais mon bilan du mois<br>.bot fais mon bilan avec les noms<br>.bot montre-moi les 3 styles de bilan<br>.bot garde le style 2 | Une image 1080 × 1920, dans ma discussion seulement : messages, top 5, vocaux, heure, emoji, groupe le plus vivant. Noms cachés par défaut ; « Depuis le … » si la période n’est pas complète. |
 | Ma carte de joueur (phrase seulement) | .bot fais ma carte<br>.bot fais ma carte avec mon nom | Une image dans ma discussion seulement : une note de 60 à 99, six statistiques avec leur vrai chiffre, un titre, bronze, argent, or ou légende. D’après mes 30 derniers jours ; il faut 10 messages au moins. |
+| Mon amitié avec quelqu’un (phrase seulement) | .bot analyse mon amitié avec Awa<br>.bot qui fait le plus d’efforts entre Awa et moi ? | Une image dans ma discussion seulement : messages de chacun, discussions lancées, temps de réponse, vocaux, rires, plus longue suite. Des chiffres, pas de conclusion ; nom caché, sauf « avec les noms ». |
 
 ### Messages supprimés
 

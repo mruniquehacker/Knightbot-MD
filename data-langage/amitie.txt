@@ -1,0 +1,70 @@
+# Mon amitié avec quelqu'un, en chiffres (commands/amitie.js)
+
+= analyse mon amitié avec {nom}
+analyse notre amitié avec {nom}
+analyse mon amitié entre {nom} et moi
+analyse l'amitié entre {nom} et moi
+analyse ma relation avec {nom}
+mon amitié avec {nom}
+notre amitié avec {nom}
+montre mon amitié avec {nom}
+montre-moi mon amitié avec {nom}
+fais l'analyse de mon amitié avec {nom}
+fais le bilan de mon amitié avec {nom}
+fais une carte d'amitié avec {nom}
+fais-moi une carte d'amitié avec {nom}
+une image de mon amitié avec {nom}
+note mon amitié avec {nom}
+mesure mon amitié avec {nom}
+calcule mon amitié avec {nom}
+étudie mon amitié avec {nom}
+résume mon amitié avec {nom}
+regarde mon amitié avec {nom}
+décris mon amitié avec {nom}
+les chiffres de mon amitié avec {nom}
+mon amitié avec {nom} en chiffres
+mes chiffres avec {nom}
+mes stats avec {nom}
+mes statistiques avec {nom}
+les stats entre {nom} et moi
+donne les stats entre moi et {nom}
+montre les statistiques entre {nom} et moi
+ma complicité avec {nom}
+analyse mon duo avec {nom}
+combien de messages entre {nom} et moi
+combien de messages on s'est envoyés {nom} et moi
+on s'écrit combien avec {nom}
+est-ce qu'on s'écrit beaucoup {nom} et moi
+{nom} et moi on est amis à quel point
+où en est mon amitié avec {nom}
+comment va mon amitié avec {nom}
+c'est quoi mon amitié avec {nom} en chiffres
+je veux voir mon amitié avec {nom}
+je veux l'analyse de mon amitié avec {nom}
+analyze my friendship with {nom}
+my friendship with {nom}
+
+= qui fait le plus d'efforts entre {nom} et moi
+qui fait plus d'efforts entre {nom} et moi
+qui fait le plus d'efforts entre moi et {nom}
+qui fait le plus d'efforts avec {nom}
+qui donne le plus d'énergie entre {nom} et moi
+qui écrit le plus entre {nom} et moi
+qui parle le plus entre {nom} et moi
+qui écrit en premier entre {nom} et moi
+qui répond le plus vite entre {nom} et moi
+qui envoie des messages le plus entre {nom} et moi
+qui lance le plus la discussion entre {nom} et moi
+qui de nous deux fait le plus d'efforts avec {nom}
+entre {nom} et moi qui fait le plus d'efforts
+entre {nom} et moi qui écrit le plus
+entre {nom} et moi qui répond le plus vite
+est-ce que je fais plus d'efforts que {nom}
+c'est moi ou {nom} qui écrit le plus
+c'est moi ou {nom} qui fait le plus d'efforts
+
+= analyse mon amitié avec {nom} avec les noms
+mon amitié avec {nom} avec les noms
+fais la carte d'amitié avec {nom} avec les noms
+montre mon amitié avec {nom} en écrivant les noms
+mets les noms sur mon amitié avec {nom}
