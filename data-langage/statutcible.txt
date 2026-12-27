@@ -1,0 +1,68 @@
+# Statut pour certaines personnes seulement (commands/publier.js). Sans dire pour qui : signature.txt
+
+=! publie ça en statut seulement pour {nom}
+publie ça en statut uniquement pour {nom}
+publie ça en statut juste pour {nom}
+publie ça en statut que pour {nom}
+publie ça seulement pour {nom}
+publie ça en statut pour {nom} seulement
+publie ça en statut pour {nom} et personne d'autre
+poste ça en statut seulement pour {nom}
+poste ça juste pour {nom}
+poste ça que pour {nom}
+mets ça en statut seulement pour {nom}
+mets ça en statut juste pour {nom}
+mets ça en statut visible par {nom} seulement
+met sa en statu slmt pr {nom}
+fais un statut seulement pour {nom}
+fais un statut que {nom} peut voir
+fais un statut visible seulement par {nom}
+je veux un statut que seul {nom} voit
+je veux que seulement {nom} voie ce statut
+je veux que seul {nom} voie ça en statut
+un statut privé pour {nom}
+statut privé pour {nom}
+statut ciblé pour {nom}
+statut réservé à {nom}
+publie la photo en statut seulement pour {nom}
+publie la vidéo en statut seulement pour {nom}
+montre ce statut seulement à {nom}
+montre ça en statut seulement à {nom}
+only {nom} should see this status
+post this status only for {nom}
+mets un statut que {nom} seul peut voir
+partage ça en statut avec {nom} seulement
+
+=! publie ça en statut pour tout le monde sauf {nom}
+publie ça en statut sauf pour {nom}
+publie ça sauf pour {nom}
+publie ça à tout le monde sauf {nom}
+poste ça en statut pour tout le monde sauf {nom}
+poste ça sauf à {nom}
+mets ça en statut sauf pour {nom}
+mets ça en statut mais pas pour {nom}
+mets ça en statut sans que {nom} le voie
+mets ça en statut et cache-le à {nom}
+publie ça en statut mais {nom} ne doit pas voir
+publie ça en statut mais cache-le à {nom}
+cache ce statut à {nom}
+cache mon statut à {nom}
+cache le statut à {nom}
+fais un statut que {nom} ne voit pas
+fais un statut caché à {nom}
+je veux publier un statut sans que {nom} voie
+je veux pas que {nom} voie ce statut
+je ne veux pas que {nom} voie mon statut
+{nom} ne doit pas voir ce statut
+{nom} ne doit pas voir mon statut
+que {nom} ne voie pas mon statut
+tout le monde peut voir le statut sauf {nom}
+statut pour tous sauf {nom}
+exclus {nom} de ce statut
+publie en statut pour tous mes contacts sauf {nom}
+poste sa tlm sauf {nom}
+post this for everyone except {nom}
+hide this status from {nom}
+mets un statut que tout le monde voit sauf {nom}
+publie ça pour les autres mais pas {nom}
+partage ça en statut à tous sauf {nom}

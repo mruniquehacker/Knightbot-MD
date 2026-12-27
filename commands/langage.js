@@ -29,6 +29,7 @@ const rapport = require('./rapport');
 const radar = require('./radar');
 const vu = require('./vu');
 const sorties = require('./sorties');
+const publier = require('./publier');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -61,7 +62,8 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
 // Pareil pour mes statuts envoyés à quelqu'un : personne d'autre ne voit à qui.
 const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget',
-    'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show'];
+    'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show',
+    'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -110,7 +112,7 @@ async function findTargets(ctx, queries, options, done, found = []) {
             const parts = query.parts.map((name) => ({ name, role: query.role, kind: query.kind }));
             return findTargets(ctx, [...parts, ...rest], options, done, found);
         }
-        return say(ctx, result.error); // une seule personne introuvable : rien n'est fait
+        return say(ctx, `${options.failed || ''}${result.error}`); // une seule personne introuvable : rien n'est fait
     }
     return next(result);
 }
@@ -450,6 +452,41 @@ function answerRadar(ctx, intent) {
     ], {}, answer);
 }
 
+const asPerson = (target) => ({ role: target.role, ids: target.ids, name: memoire.nameOf(target.ids) || nameOfTarget(target) });
+
+// « Publie ça seulement pour Awa et Paul » : tout le monde est trouvé, puis je montre qui le verra et j'attends « oui »
+async function answerPost(ctx, intent) {
+    if (intent.refused) return tell(ctx, publier.REFUSALS[intent.refused]);
+    if (intent.confirmed) return repost.respond(ctx.sock, () => publier.publish(ctx.sock, ctx.message, intent));
+    const { error, people, queries } = publier.spread(intent);
+    if (error) return tell(ctx, `❌ Rien publié. ${error}`);
+    return findTargets(ctx, queries, { peopleOnly: true, what: 'Mes statuts', failed: '❌ Rien publié. ' }, async (found) => {
+        const audience = publier.audienceOf(intent, [...people, ...found.map(asPerson)]);
+        let answer;
+        try {
+            answer = await publier.question(ctx.sock, ctx.message, intent, audience);
+        } catch (failure) {
+            return repost.respond(ctx.sock, () => { throw failure; }); // la raison, dans les mots de .repost
+        }
+        return answer.refused ? tell(ctx, answer.refused) : confirm(ctx, { ...intent, audience }, answer.text);
+    });
+}
+
+// « Crée la liste famille avec maman, Kofi et Esi »
+async function answerList(ctx, intent) {
+    const answer = (found) => {
+        try {
+            return tell(ctx, publier.runList(intent, found.map(asPerson)));
+        } catch (error) {
+            console.error('Listes :', error.message);
+            return tell(ctx, `❌ Ça n'a pas marché : ${archive.reasonOf(error)}.`);
+        }
+    };
+    if (intent.refused || !['lists_create', 'lists_add'].includes(intent.action)) return answer([]);
+    const { error, queries } = publier.spread({ people: intent.people, whole: intent.whole });
+    return error ? tell(ctx, error) : findTargets(ctx, queries, { peopleOnly: true, what: 'Les listes' }, answer);
+}
+
 // « Qui a lu mon message sans répondre ? » : le message cité, sinon le dernier que j'ai écrit dans cette discussion
 function answerSeen(ctx, intent) {
     const answer = async ([place]) => {
@@ -504,7 +541,7 @@ Les médias ne changent pas : 3 jours pour les messages, 24 h pour les statuts.`
 // Ce que les commandes existantes ne savent pas faire : on le dit, et on n'exécute rien
 function unsupported(intent) {
     // promesses, rapport et radar ont leurs propres raisons, dites par leur fichier
-    if (intent.refused) return /^(?:promise|report|radar|seen|moves)_/.test(intent.action) ? null : REFUSALS[intent.refused];
+    if (intent.refused) return /^(?:promise|report|radar|seen|moves|post|lists)_/.test(intent.action) ? null : REFUSALS[intent.refused];
     const once = intent.mode === 'once' || intent.mode === 'reply';
     if (once && (intent.action === 'message_deleted' || intent.action === 'status_deleted')) {
         return intent.action === 'message_deleted'
@@ -557,6 +594,12 @@ async function execute(ctx, intent) {
         case 'report_now':
         case 'report_set':
         case 'report_state': return answerReport(ctx, intent);
+        case 'post_send': return answerPost(ctx, intent);
+        case 'lists_create':
+        case 'lists_add':
+        case 'lists_remove':
+        case 'lists_erase':
+        case 'lists_show': return answerList(ctx, intent);
         case 'moves_show': return answerMoves(ctx, intent);
         case 'seen_show': return answerSeen(ctx, intent);
         case 'radar_add':

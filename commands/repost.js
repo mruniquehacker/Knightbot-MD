@@ -56,7 +56,9 @@ const ownLid = (sock) => bare(sock.user?.lid);
 const ownJid = (sock) => ownLid(sock) || getOwnerJid(sock);
 
 // Calcule statusJidList. En cas de doute sur une personne exclue, on écarte.
-async function audience(sock) {
+// only, except : [{ ids, name }], pour un statut réservé à certains (commands/publier.js). Ils ne font que RETIRER du monde :
+// qui est exclu dans les réglages du téléphone le reste, même demandé. absent : ceux de only qui ne le verront pas, et pourquoi.
+async function audience(sock, { only = null, except = [] } = {}) {
     // Un changement fait sur le téléphone doit être pris en compte avant de publier
     if (!await appSync.upToDate(sock)) refuse(NOT_CHECKED);
     const privacy = appSync.loadPrivacy(sock);
@@ -80,7 +82,9 @@ async function audience(sock) {
         refuse(privacy.mode === ALLOW_LIST ? 'ta liste « Partager uniquement avec » est vide.'
             : 'je n\'ai pas encore reçu ton répertoire. Réessaie dans quelques minutes.');
     }
-    const excluded = [...(privacy.mode === DENY_LIST ? privacy.userJid : []), ...blocked].map((jid) => [jid]);
+    const hidden = (privacy.mode === DENY_LIST ? privacy.userJid : []).map((jid) => [jid]);
+    const banned = blocked.map((jid) => [jid]);
+    const excluded = [...hidden, ...banned, ...except.map(({ ids }) => ids)];
     const owner = [getOwnerJid(sock), sock.user?.lid];
 
     // Regroupe les identifiants (numéro et @lid) d'une même personne
@@ -94,7 +98,7 @@ async function audience(sock) {
         const clean = ids.map(bare).filter(Boolean);
         clean.forEach((id) => parent.set(find(id), find(clean[0])));
     };
-    const everyone = [...known.map((c) => c.ids), ...candidates, ...excluded, owner];
+    const everyone = [...known.map((c) => c.ids), ...candidates, ...excluded, ...(only || []).map(({ ids }) => ids), owner];
     everyone.forEach(join);
     const all = [...new Set(everyone.flat().map(bare).filter(Boolean))];
     const mapping = sock.signalRepository?.lidMapping;
@@ -125,19 +129,49 @@ async function audience(sock) {
     const needPhone = unmatched.some((root) => !has(root, isLid));
     const ownerRoot = find(bare(owner[0]));
 
+    const names = new Map(); // comme dans mon carnet
+    for (const { ids, name } of [...(only || []), ...known]) for (const root of rootsOf([ids])) names.set(root, name);
+    const wanted = only && rootsOf(only.map(({ ids }) => ids));
+    const doubtful = new Set(), noAccount = new Set();
+    const people = [];
     const jids = new Set();
     let skipped = 0;
     let unreachable = 0;
     for (const root of candidateRoots) {
-        if (excludedRoots.has(root) || root === ownerRoot) continue;
-        if ((needLid && !has(root, isLid)) || (needPhone && !has(root, isPhoneJid))) { skipped++; continue; }
+        if (excludedRoots.has(root) || root === ownerRoot || (wanted && !wanted.has(root))) continue;
+        if ((needLid && !has(root, isLid)) || (needPhone && !has(root, isPhoneJid))) { skipped++; doubtful.add(root); continue; }
         const jid = members.get(root).find(ownLid(sock) ? isLid : isPhoneJid);
-        if (jid) jids.add(jid); else unreachable++;
+        if (!jid) { unreachable++; noAccount.add(root); continue; }
+        if (jid !== ownJid(sock) && !jids.has(jid)) people.push(names.get(root) || `+${digitsOf(members.get(root).find(isPhoneJid) || jid)}`);
+        jids.add(jid);
     }
     jids.delete(ownJid(sock));
-    if (!jids.size) refuse('aucun destinataire autorisé par ton réglage de confidentialité.');
+    const absent = whyAbsent(only || [], (person) => {
+        const [root] = rootsOf([person.ids]);
+        if (!root || root === ownerRoot) return null;
+        if (rootsOf(except.map(({ ids }) => ids)).has(root)) return 'asked';
+        if (rootsOf(banned).has(root)) return 'blocked';
+        if (rootsOf(hidden).has(root)) return 'hidden';
+        if (!candidateRoots.has(root)) return privacy.mode === ALLOW_LIST ? 'hidden' : 'unknown';
+        return doubtful.has(root) ? 'doubt' : noAccount.has(root) ? 'account' : null;
+    });
+    if (!jids.size) refuse(only ? `personne de ta demande ne peut le voir.${absent.map((line) => `\n${line}`).join('')}` : 'aucun destinataire autorisé par ton réglage de confidentialité.');
     // moi en dernier, pour que le statut apparaisse sur mon téléphone
-    return { jids: [...jids, ownJid(sock)], count: jids.size, skipped, unreachable };
+    return { jids: [...jids, ownJid(sock)], count: jids.size, skipped, unreachable, people, absent };
+}
+
+const WHY_ABSENT = {
+    hidden: 'tes réglages de statut ne le permettent pas', blocked: 'tu as bloqué ce contact', unknown: 'pas dans les contacts de ton téléphone',
+    doubt: 'numéro incomplet chez moi, écarté par prudence', account: 'pas de compte WhatsApp trouvé'
+};
+function whyAbsent(only, reasonOf) {
+    const lines = [];
+    for (const person of only) {
+        const why = WHY_ABSENT[reasonOf(person)];
+        const line = why && `⚠️ ${person.name} ne le verra pas : ${why}.`;
+        if (line && !lines.includes(line)) lines.push(line);
+    }
+    return lines;
 }
 
 // Pour le diagnostic : moi et un seul numéro
@@ -327,6 +361,7 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
         let author = null;
         let credited = 0;
         let creditName = null;
+        let last = null; // les destinataires du dernier statut publié
         const failures = [];
         let stopped = false;
         for (const [position, status] of statuses.entries()) {
@@ -355,6 +390,7 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
                 }, mention);
                 console.log(`[repost] confirmé par WhatsApp en ${seconds()} s`);
                 published++;
+                last = list;
                 if (mention) { credited++; creditName = mention; }
                 author = name === 'un contact' ? null : name;
             } catch (error) {
@@ -373,7 +409,8 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
         }
         const lines = [];
         const mentioned = credited && `avec la mention de ${creditName}`;
-        if (published && statuses[0].mine) lines.push(`✅ Statut publié${statuses[0].note && `,${statuses[0].note}`}`);
+        if (published && statuses[0].said) lines.push(`✅ ${statuses[0].said(last)}${mentioned ? `, ${mentioned}` : ''}`);
+        else if (published && statuses[0].mine) lines.push(`✅ Statut publié${statuses[0].note && `,${statuses[0].note}`}`);
         else if (published === 1) lines.push(mentioned ? `✅ Republié, ${mentioned}` : `✅ Statut${of(author)} republié`);
         else if (published && credited === published) lines.push(`✅ ${published} statuts republiés, ${mentioned}`);
         else if (published) lines.push(`✅ ${published} statuts${of(author)} republiés${mentioned ? `, dont ${credited} ${mentioned}` : ''}`);
@@ -384,7 +421,8 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
     return job;
 }
 
-// Une publication à moi (commands/signature.js) : même file, mêmes destinataires et même suppression qu'un repost
+// Une publication à moi (commands/signature.js, commands/publier.js) : même file et même suppression qu'un repost.
+// said(destinataires) : la réponse, à la place de « Statut publié ».
 const publishOwn = (sock, entry, bytes, note = '') => publishAll(sock, [{ mine: true, entry, bytes, note }]);
 
 const ofAuthor = ({ name }) => of(name === 'un contact' ? null : name);
@@ -515,23 +553,23 @@ async function repostFrom(sock, target, selector) {
         : reply;
 }
 
+// Le statut de quelqu'un, auquel mon message répond : { status }, { error }, ou {} si je réponds à autre chose
+function quotedStatus(message) {
+    const context = message.message?.extendedTextMessage?.contextInfo;
+    const id = context?.stanzaId;
+    const status = id && statusStore.all().find((s) => s.name === statusStore.nameOf(id) || s.entry.copies?.includes(id));
+    if (status && !status.entry.revoked) return REPOSTABLE.includes(status.entry.type) ? { status } : { error: '❌ Ce type de statut ne peut pas être republié.' };
+    if (status || context?.remoteJid === 'status@broadcast') return { error: '❌ Je n\'ai pas ce statut : plus de 24 h, supprimé par son auteur, ou non enregistré par le bot.' };
+    return {};
+}
+
 async function run(sock, message, command) {
     const state = memory();
     state.choice = null; // une nouvelle commande annule la liste précédente
-    const context = message.message?.extendedTextMessage?.contextInfo;
-    const quotedId = context?.stanzaId;
 
     if (command.args === '') {
-        const status = quotedId &&
-            statusStore.all().find((s) => s.name === statusStore.nameOf(quotedId) || s.entry.copies?.includes(quotedId));
-        if (status && !status.entry.revoked) {
-            if (!REPOSTABLE.includes(status.entry.type)) return '❌ Ce type de statut ne peut pas être republié.';
-            return publishAll(sock, [status]);
-        }
-        if (status || context?.remoteJid === 'status@broadcast') {
-            return '❌ Je n\'ai pas ce statut : plus de 24 h, supprimé par son auteur, ou non enregistré par le bot.';
-        }
-        return HELP;
+        const { status, error } = quotedStatus(message);
+        return status ? publishAll(sock, [status]) : error || HELP;
     }
 
     if (/^(confidentialit[eé]|priv[eé]|privacy)$/i.test(command.args)) return describePrivacy(sock);
@@ -620,6 +658,8 @@ module.exports = {
     // pour commands/langage.js
     respond,
     publishOwn, // pour commands/signature.js
+    // pour commands/publier.js
+    publishAll, audience, quotedStatus, Refusal, ensure: (sock) => appSync.ensure(sock),
     repostFrom,
     repostQuoted: (sock, message) => run(sock, message, { args: '' }),
     cancel,

@@ -67,43 +67,56 @@ const isPhoto = ({ type, media }) => type === 'image' || /^image\//.test(media.m
 const isMine = (sock, jid) => [getOwnerJid(sock), sock.user?.lid].filter(Boolean).some((own) => own.replace(/:\d+@/, '@') === String(jid || '').replace(/:\d+@/, '@'));
 
 /**
+ * Le statut à publier : { entry, bytes, note, what }, { other } (celui de quelqu'un d'autre, à republier tel quel) ou { refused }.
  * signed : ajouter la signature même si « signe tous mes statuts » est coupé. onImage : l'écrire aussi sur la photo.
- * words : la légende (ou le texte) à publier à la place de celle d'origine.
+ * words : la légende (ou le texte) à publier à la place de celle d'origine. check : seulement vérifier, sans télécharger.
  */
-async function publish(sock, message, { signed, onImage, words }) {
+async function prepare(sock, message, { signed, onImage, words, check }) {
     const { name, all } = read();
+    const refuse = (refused) => ({ refused });
     const quotedInfo = Object.values(message.message || {}).find((part) => part?.contextInfo?.quotedMessage)?.contextInfo;
     const source = sourceOf(message);
     if (quotedInfo?.remoteJid === 'status@broadcast' && source.place !== message.key && !isMine(sock, quotedInfo.participant)) {
-        if (!signed && !onImage) return repost.repostQuoted(sock, message);
-        return '❌ Rien publié : c\'est le statut de quelqu\'un d\'autre, je n\'y mets pas ta signature. Pour le republier tel quel : « .bot republie ce statut ».';
+        if (!signed && !onImage) return { other: true };
+        return refuse('❌ Rien publié : c\'est le statut de quelqu\'un d\'autre, je n\'y mets pas ta signature. Pour le republier tel quel : « .bot republie ce statut ».');
     }
-    if (source.secret) return '❌ Rien publié : c\'est une vue unique.';
-    if (source.other) return '❌ Rien publié : je sais publier une photo, une vidéo ou un texte.';
+    if (source.secret) return refuse('❌ Rien publié : c\'est une vue unique.');
+    if (source.other) return refuse('❌ Rien publié : je sais publier une photo, une vidéo ou un texte.');
     const text = words || source.words;
-    if (!source.found && !text) return 'Réponds à la photo, à la vidéo ou au texte à publier, ou écris la phrase en légende.';
-    if ((signed || onImage) && !name) return `❌ Rien publié : tu n'as pas encore de signature. ${HOW}`;
-    if (onImage && !(source.found && isPhoto(source.found))) return '❌ Rien publié : je sais écrire la signature seulement sur une photo.';
+    if (!source.found && !text) return refuse('Réponds à la photo, à la vidéo ou au texte à publier, ou écris la phrase en légende.');
+    if ((signed || onImage) && !name) return refuse(`❌ Rien publié : tu n'as pas encore de signature. ${HOW}`);
+    if (onImage && !(source.found && isPhoto(source.found))) return refuse('❌ Rien publié : je sais écrire la signature seulement sur une photo.');
 
     const line = name && (signed || all);
     const caption = line ? sign(text, name) : text;
     const note = line && onImage ? ` avec ta signature « ${lineOf(name)} », aussi sur l'image` : line ? ` avec ta signature « ${lineOf(name)} »` : onImage ? ' avec ta signature sur l\'image' : '';
-    if (!source.found) return repost.publishOwn(sock, { type: 'text', text: caption, extra: {} }, null, note);
+    if (!source.found) return { entry: { type: 'text', text: caption, extra: {} }, bytes: null, note, what: 'ce texte' };
 
     const { media } = source.found;
+    const photo = isPhoto(source.found);
+    const what = photo ? 'cette photo' : 'cette vidéo';
+    if (check) return { note, what };
     let bytes;
     try {
         bytes = await download(sock, message.key.remoteJid, source.found, source.place);
         if (onImage) bytes = await stamp(bytes, name);
     } catch (error) {
         console.error('Statut non préparé :', error);
-        return '❌ Rien publié : je n\'arrive pas à lire ce fichier. Il n\'est plus disponible, ou il est abîmé.';
+        return refuse('❌ Rien publié : je n\'arrive pas à lire ce fichier. Il n\'est plus disponible, ou il est abîmé.');
     }
-    const photo = isPhoto(source.found);
-    return repost.publishOwn(sock, {
-        type: photo ? 'image' : 'video', text: caption,
-        extra: photo ? { mimetype: onImage ? 'image/jpeg' : media.mimetype } : { mimetype: media.mimetype, seconds: media.seconds, width: media.width, height: media.height, gif: !!media.gifPlayback }
-    }, bytes, note);
+    return {
+        note, what, bytes,
+        entry: {
+            type: photo ? 'image' : 'video', text: caption,
+            extra: photo ? { mimetype: onImage ? 'image/jpeg' : media.mimetype } : { mimetype: media.mimetype, seconds: media.seconds, width: media.width, height: media.height, gif: !!media.gifPlayback }
+        }
+    };
+}
+
+async function publish(sock, message, options) {
+    const { refused, other, entry, bytes, note } = await prepare(sock, message, options);
+    if (other) return repost.repostQuoted(sock, message);
+    return refused || repost.publishOwn(sock, entry, bytes, note);
 }
 
 // « mets ma signature sur l'image » : la photo signée m'est envoyée, rien n'est publié
@@ -173,7 +186,7 @@ async function signatureCommand(sock, message, args) {
     if (reply) await sock.sendMessage(getOwnerJid(sock), { text: reply });
 }
 
-module.exports = { sign };
+module.exports = { sign, prepare };
 module.exports.commands = [{ name: 'signature', run: (c) => signatureCommand(c.sock, c.message, c.rawArgs) }];
 
 // Description pour .menu (lib/menu.js)

@@ -1,6 +1,6 @@
 # Commandes du bot
 
-État au 27/12/2026, avec l’envoi de mes statuts à quelqu’un. **64 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
+État au 27/12/2026, avec les statuts pour certaines personnes. **64 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
 
 Seul le propriétaire du numéro relié lance des commandes. Chaque commande a au moins une phrase « .bot … ».
 
@@ -47,6 +47,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | `.repost` | .bot republie ce statut<br>.bot republie le dernier statut de Godwin<br>.bot republie les 2 derniers statuts de Godwin<br>.bot supprime le dernier repost | Republie sur ton statut un statut enregistré par le bot (moins de 24 h). |
 | `.signature` | .bot ma signature est mawulabs<br>.bot publie ça en statut avec ma signature<br>.bot signe tous mes statuts<br>.bot arrête de signer mes statuts<br>.bot mets ma signature sur l’image<br>.bot publie ça en statut avec ma signature sur l’image | Met « 🔁 &lt;ta signature> » tout en bas de tes statuts, pour rester quand quelqu’un les reposte. Coupé au départ. |
 | Envoyer mon statut à quelqu'un (phrase seulement) | .bot envoie mon dernier statut à Josias<br>.bot envoie mes 3 derniers statuts à Josias et Awa<br>.bot envoie tous mes statuts d'aujourd'hui à Kevin<br>.bot envoie ça à Josias | Envoie TES statuts des dernières 24 heures en privé, avec leur légende. « de Josias » : le statut de Josias. « à Josias » : c'est Josias qui le reçoit. |
+| Statut pour certaines personnes (phrase seulement) | .bot publie ça en statut seulement pour Awa et Paul<br>.bot publie ça pour tout le monde sauf ma famille<br>.bot crée la liste famille avec maman, Kofi et Esi<br>.bot ajoute Paul à la liste famille<br>.bot mes listes | Un statut que seules les personnes choisies peuvent voir. Le bot montre qui le verra et attend « oui ». Un nom introuvable : rien ne part. |
 
 ### Messages supprimés
 

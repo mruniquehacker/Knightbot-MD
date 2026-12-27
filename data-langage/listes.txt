@@ -1,0 +1,76 @@
+# Mes listes de personnes, pour les statuts (commands/publier.js)
+
+= crée la liste {texte} avec {nom}
+= crée la liste {texte}
+crée une liste {texte} avec {nom}
+fais une liste {texte} avec {nom}
+fais-moi une liste {texte} avec {nom}
+fais la liste {texte} avec {nom}
+nouvelle liste {texte} avec {nom}
+je veux une liste {texte} avec {nom}
+je veux créer une liste de personnes
+crée une liste de personnes
+crée une liste de contacts
+créer une liste {texte}
+nouvelle liste de personnes
+fais une liste de contacts
+prépare une liste {texte} avec {nom}
+regroupe {nom} dans une liste {texte}
+make a list {texte} with {nom}
+comment créer une liste de personnes
+
+= ajoute {nom} à la liste {texte}
+ajoute {nom} dans la liste {texte}
+ajoute aussi {nom} à la liste {texte}
+rajoute {nom} dans la liste {texte}
+mets {nom} dans la liste {texte}
+mets aussi {nom} dans ma liste {texte}
+inclus {nom} dans la liste {texte}
+je veux ajouter {nom} à la liste {texte}
+faut mettre {nom} dans la liste {texte}
+met {nom} ds la list {texte}
+add {nom} to the list {texte}
+
+= enlève {nom} de la liste {texte}
+retire {nom} de la liste {texte}
+retire {nom} de ma liste {texte}
+supprime {nom} de la liste {texte}
+efface {nom} de la liste {texte}
+sors {nom} de la liste {texte}
+vire {nom} de ma liste {texte}
+{nom} ne doit plus être dans la liste {texte}
+je veux enlever {nom} de la liste {texte}
+remove {nom} from the list {texte}
+
+=! supprime la liste {texte}
+efface la liste {texte}
+supprime ma liste {texte}
+efface ma liste {texte}
+je ne veux plus de la liste {texte}
+j'ai plus besoin de la liste {texte}
+jette la liste {texte}
+delete the list {texte}
+
+= mes listes
+montre mes listes
+montre-moi mes listes
+quelles sont mes listes
+c'est quoi mes listes
+affiche mes listes
+donne mes listes
+mes listes de personnes
+mes listes de contacts
+j'ai quelles listes
+j'ai créé quelles listes
+combien de listes j'ai
+toutes mes listes
+show my lists
+
+= qui est dans la liste {texte}
+qui y a dans la liste {texte}
+montre la liste {texte}
+montre-moi ma liste {texte}
+affiche la liste {texte}
+c'est qui dans ma liste {texte}
+les gens de la liste {texte}
+who is in my list {texte}
