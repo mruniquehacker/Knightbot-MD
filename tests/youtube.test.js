@@ -447,41 +447,33 @@ const TESTS = [
     },
     // --- Quand YouTube bloque ------------------------------------------------
     {
-        name: 'blocage : la même chanson sur SoundCloud, pas un remix ni un extrait ; puis plus rien vers YouTube, même après un redémarrage',
-        later: 5,
+        name: 'blocage : 2 nouveaux essais, le résultat suivant, puis SoundCloud ; une vidéo : la raison en une ligne, dans ma discussion',
         prepare: () => { fakeYtdlp(blockedYoutube); fakeDeezer(REAL); },
         lives: [async (t) => {
-            const said = await plays(t, '.play remma calme down');
-            if (downloads().at(-1) !== '5' || said !== 'Rema - Calm Down.mp3') return `envoyé : ${downloads()} ${said}`;
-            const before = onYoutube();
-            if (before !== 3) return `${before} demandes YouTube au lieu de 3 (deux recherches, puis téléchargement refusé)`;
-            await plays(t, '.play autre chose');
-            const film = await plays(t, '.video calm down', AWA);
-            if (!/^Je n'ai pas trouvé « calm down » : YouTube est indisponible pour le moment\. Réessaie dans (?:9|10) minutes\.$/.test(film) || t.sent.some((s) => s.text && s.to !== SELF)) return film;
-            return onYoutube() === before || `${onYoutube() - before} demandes pendant le blocage`;
-        }, async (t) => {
-            const said = await plays(t, '.play calm down rema');
-            return onYoutube() === 0 && audios(t).length === 1 || `${onYoutube()} demandes après redémarrage : ${said}`;
+            const said = await plays(t, '.play remma calme down', AWA);
+            const [a, b, c, d, e] = downloads();
+            if (downloads().length !== 5 || a !== b || b !== c || d === c || e !== '5' || said !== 'Rema - Calm Down.mp3') return `${downloads()} ${said}`;
+            const film = await plays(t, '.video rema calm down', AWA);
+            return /^Je n'ai pas trouvé « rema calm down » : YouTube est indisponible pour le moment\. Réessaie dans quelques minutes\.$/.test(film) && t.sent.filter((s) => s.text).every((s) => s.to === SELF) || film;
         }]
     },
     {
-        name: '10 minutes après : un seul essai, même si plusieurs demandent ; raté, encore 10 minutes ; réussi, YouTube est rouvert',
-        later: [11, 25],
-        prepare: () => { fakeYtdlp((what, words) => (global.back && what === 'telecharge' ? {} : blockedYoutube(what, words))); fakeDeezer(REAL); },
-        lives: [async (t) => { await plays(t, '.play rema calm down'); return onYoutube() === 3 || onYoutube(); }, async (t) => {
-            await Promise.all(['.video rema calm down', '.video rema calm', '.video calm down'].map((words) => t.mine(words)));
-            await t.until(() => (texts(t).match(/pas trouvé/g) || []).length === 3, 8000);
-            const tries = global.asked.filter(({ what, youtube }) => youtube && what === 'telecharge').length;
-            if (tries !== 1 || onYoutube() > 2) return `${tries} essais : ${texts(t)}`;
-            const before = onYoutube();
-            await plays(t, '.video calm rema');
-            return onYoutube() === before || 'encore une demande après l’essai raté';
-        }, async (t) => {
-            global.back = true;
-            await plays(t, '.video rema calm down');
-            await plays(t, '.video rema calm down');
-            return videos(t).length === 2 || `pas rouvert : ${texts(t)}`;
-        }]
+        name: 'après un blocage : une demande à la fois, aucune refusée, même après un redémarrage ; 5 minutes plus tard, de nouveau 3',
+        later: [1, 7],
+        prepare: () => {
+            fakeYtdlp((what, words) => (what === 'soundcloud' ? { list: [] } : what === 'telecharge' ? (global.closed ? BOT : {}) : what === 'youtube' ? { list: [video(`v${words.length}`, words, 'x', 200, 1e6)] } : {}));
+            fakeDeezer([['Unique', 'Gaou', 200], ['Seconde', 'Himra', 200], ['Troisième', 'Didi', 200], ['Quatre', 'Sidiki', 200]]);
+        },
+        lives: [async (t) => {
+            global.closed = true;
+            const said = await plays(t, '.play unique');
+            return /YouTube est indisponible/.test(said) || said;
+        }, ...[1, 3].map((most) => async (t) => {
+            fs.rmSync(path.join(process.env.ACCOUNTS_DIR, '.sons'), { recursive: true, force: true });
+            await Promise.all(['.play unique', '.play seconde', '.play troisieme', '.video quatre'].map((words) => t.mine(words)));
+            if (!await t.until(() => audios(t).length === 3 && videos(t).length === 1, 20000)) return texts(t);
+            return (most === 1 ? global.together === 1 : global.together >= 3) || `${global.together} en même temps au lieu de ${most}`;
+        })]
     },
     {
         name: 'blocage, et seulement des remix sur SoundCloud : le plus proche part ; rien du tout : une ligne avec la raison',
@@ -558,20 +550,27 @@ const TESTS = [
         }]
     },
     {
-        name: 'une seule demande YouTube à la fois, espacées, entre plusieurs comptes ; TikTok n’attend pas',
+        name: '3 chansons à la fois et 1 vidéo à part ; chacun son tour : 10 demandes d’une personne ne bloquent pas les autres ; aucune refusée ; TikTok n’attend pas',
         both: true,
-        prepare: () => { fakeYtdlp((what, words) => (what === 'youtube' ? { list: [video(`v${words.length}`, words, 'x', 200, 1e6)] } : {})); fakeDeezer([['Unique', 'Gaou', 200], ['Seconde', 'Himra', 200], ['Troisième', 'Didi', 200]]); },
+        prepare: () => {
+            const names = 'alpha bravo charly delta echos foxtrot golfeur hotel india juliette kilo lima'.split(' ');
+            fakeYtdlp((what, words) => (what === 'youtube' ? { list: [video(`v${words.replace(/\W/g, '').slice(-9)}`, words, 'x', 200, 1e6)] } : {}));
+            fakeDeezer(names.map((name, i) => [name, `Artiste${i}`, 200]));
+            global.names = names;
+        },
         lives: [async (t, u) => {
-            await Promise.all([t.mine('.play unique'), t.mine('.play seconde'), u.mine('.play troisieme', pn(B))]);
-            if (!await t.until(() => audios(t).length + audios(u).length === 3, 15000)) return texts(t) + texts(u);
-            if (global.together !== 1) return `${global.together} en même temps`;
-            const times = global.asked.filter(({ youtube }) => youtube).map(({ at }) => at);
-            const gaps = times.slice(1).map((at, i) => at - times[i]);
-            if (Math.min(...gaps) < 200) return `écarts : ${gaps}`; // 4 s, 20 fois plus vite dans ces tests
+            const { names } = global, order = [];
+            for (const [who, tools] of [['A', t], ['B', u]]) { const { push } = tools.sent; tools.sent.push = (...list) => { for (const s of list) if (s.audio || s.video) order.push(`${who}${s.video ? 'v' : ''}`); return push.apply(tools.sent, list); }; }
+            await Promise.all(names.slice(0, 10).map((name) => t.mine(`.play ${name}`)));
+            await t.mine('.video alpha');
+            await Promise.all(names.slice(10).map((name) => u.mine(`.play ${name}`, pn(B))));
+            if (!await t.until(() => audios(t).length === 10 && audios(u).length === 2 && videos(t).length === 1, 40000)) return `${audios(t).length} ${audios(u).length} ${texts(t)}`;
+            if (global.together < 3 || global.together > 4) return `${global.together} en même temps`;
+            if (order.join('').replace('Av', '').lastIndexOf('B') > 7) return `B attend trop : ${order}`;
+            if (t.sent.some((s) => s.text && !/Connected/.test(s.text))) return texts(t);
             const ytdlp = require(path.join(process.cwd(), 'lib/ytdlp'));
-            fs.writeFileSync(path.join(process.env.ACCOUNTS_DIR, '.youtube.json'), JSON.stringify({ until: Date.now() + 5e5 }));
             (await ytdlp.downloadMedia('https://www.tiktok.com/@a/video/1', { kind: 'video' })).cleanup();
-            return ytdlp.downloadMedia('https://youtu.be/abcdefghijk', { kind: 'video' }).then(() => 'youtu.be passe', (error) => error.blocked === true);
+            return !fs.readdirSync(path.join(process.env.ACCOUNTS_DIR, '.file')).length || 'des tickets restent';
         }]
     }
 ];

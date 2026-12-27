@@ -88,14 +88,13 @@ const TESTS = {
         (await ytdlp.downloadMedia(VIDEO, { kind: 'video', tmpRoot: temp })).cleanup();
         return /^bv\*\[vcodec~='\^\(avc1\|h264\)'\]/.test(after(calls()[0], '-f')) || after(calls()[0], '-f');
     },
-    '« challenge solving failed » : un problème d’installation, jamais « YouTube indisponible », et pas de pause': async () => {
+    '« challenge solving failed » : un problème d’installation, jamais « YouTube indisponible »': async () => {
         const gate = require('../lib/youtubeGate');
         const solver = 'WARNING: [youtube] 1: n challenge solving failed: Some formats may be missing. Ensure you have a supported JavaScript runtime and challenge solver script distribution installed.\n';
-        for (const [end, paused] of [['ERROR: [youtube] 1: Requested format is not available', false], [E403, false], ['ERROR: [youtube] 1: Sign in to confirm you’re not a bot.', true]]) {
+        for (const [end, slow] of [['ERROR: [youtube] 1: Requested format is not available', false], [E403, false], ['ERROR: [youtube] 1: Sign in to confirm you’re not a bot.', true]]) {
             const ytdlp = plan([{ error: solver + end }]);
             const all = [await failure(ytdlp.downloadMedia(VIDEO, { kind: 'audio', tmpRoot: temp }))];
-            if (gate.isClosed() !== paused) return `${end} : pause ${gate.isClosed()}`;
-            if (paused) all.push(await failure(ytdlp.fetchInfo(VIDEO))); // pendant la pause : toujours la vraie raison
+            if (gate.isSlow() !== slow) return `${end} : ralenti ${gate.isSlow()}`;
             const bad = all.find((said) => !/installation/i.test(said) || /indisponible/i.test(said) || ENGLISH.test(said));
             if (bad) return `${end} → ${bad}`;
         }
@@ -103,13 +102,18 @@ const TESTS = {
         const said = await failure(plan([{ error: 'WARNING: use --cookies, ffmpeg not found\nERROR: [youtube] 1: Video unavailable' }]).fetchInfo(VIDEO));
         return /plus disponible/.test(said) || said;
     },
-    'pause de 10 minutes après un blocage ; une pause d’1 heure de l’ancienne version ne compte plus': async () => {
+    'blocage : 2 nouveaux essais, puis la raison ; une demande à la fois pendant 5 minutes, sans aucune pause': async () => {
         const gate = require('../lib/youtubeGate');
         const ytdlp = plan([{ error: 'ERROR: [youtube] 1: Sign in to confirm you’re not a bot.' }]);
-        await failure(ytdlp.fetchInfo(VIDEO));
-        if (!gate.isClosed() || gate.minutesLeft() !== 10) return `${gate.minutesLeft()} minutes`;
-        fs.writeFileSync(path.join(process.env.ACCOUNTS_DIR, '.youtube.json'), JSON.stringify({ until: Date.now() + 50 * 60000 }));
-        return !gate.isClosed() || 'toujours fermé';
+        const said = await failure(ytdlp.downloadMedia(VIDEO, { kind: 'audio', tmpRoot: temp }));
+        if (!/YouTube est indisponible/.test(said) || calls().length !== 3 || !gate.isSlow()) return `${said} ${calls().length}`;
+        plan([{ info: { id: '1', title: 'T' } }]);
+        await require('../lib/ytdlp').fetchInfo(VIDEO);
+        const now = Date.now;
+        fs.writeFileSync(path.join(process.env.ACCOUNTS_DIR, '.youtube.json'), JSON.stringify({ slowUntil: now() + 60000 }));
+        if (!gate.isSlow()) return 'pas ralenti';
+        Date.now = () => now() + 61000;
+        try { return !gate.isSlow() || 'toujours ralenti'; } finally { Date.now = now; }
     },
     'au démarrage : ce qui manque est nommé, en une ligne ; rien ne manque : rien': async () => {
         const { missing } = require('../lib/installation');
