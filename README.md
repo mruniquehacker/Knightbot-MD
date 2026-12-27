@@ -7,8 +7,8 @@ Groupe : https://chat.whatsapp.com/IagVLtcUVJCAcFp3Xr4em0?s=cl&p=a&iam=2
 ## Prérequis
 
 - Node.js 22.13 ou plus récent
-- ffmpeg
-- yt-dlp (pour `.play`, `.video`, etc.)
+- ffmpeg (avec ffprobe)
+- yt-dlp 2025.11.12 ou plus récent, pour `.play`, `.video`, etc. Avec pip : `pip install -U "yt-dlp[default]"`
 
 ## Installation
 

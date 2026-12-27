@@ -38,6 +38,7 @@ function fakeYtdlp(answer) {
     let now = 0;
     const lengths = new Map(); // la vraie durée de chaque fichier : celle annoncée, sauf si la réponse au téléchargement en donne une autre
     const run = async (binary, args, options = {}) => {
+        if (args[0] === '-version') return { stdout: 'version 7\n', stderr: '' };
         if (binary === 'ffprobe') return { stdout: `${/ (\d+)$/.exec(fs.readFileSync(args.at(-1), 'utf8'))?.[1] || ''}\n`, stderr: '' };
         if (args[0] === '--version') return { stdout: '2026.12.12\n', stderr: '' };
         const query = args.find((arg) => /^(?:yt|sc)search|^https?:/.test(arg));
@@ -417,7 +418,7 @@ const TESTS = [
     // --- Quand YouTube bloque ------------------------------------------------
     {
         name: 'blocage : la même chanson sur SoundCloud, pas un remix ni un extrait ; puis plus rien vers YouTube, même après un redémarrage',
-        later: 30,
+        later: 5,
         prepare: () => { fakeYtdlp(blockedYoutube); fakeDeezer(REAL); },
         lives: [async (t) => {
             const said = await plays(t, '.play remma calme down');
@@ -426,7 +427,7 @@ const TESTS = [
             if (before !== 3) return `${before} demandes YouTube au lieu de 3 (deux recherches, puis téléchargement refusé)`;
             await plays(t, '.play autre chose');
             const film = await plays(t, '.video calm down', AWA);
-            if (!/^Je n'ai pas trouvé « calm down » : YouTube est indisponible pour le moment\. Réessaie dans (?:59|60) minutes\.$/.test(film) || t.sent.some((s) => s.text && s.to !== SELF)) return film;
+            if (!/^Je n'ai pas trouvé « calm down » : YouTube est indisponible pour le moment\. Réessaie dans (?:9|10) minutes\.$/.test(film) || t.sent.some((s) => s.text && s.to !== SELF)) return film;
             return onYoutube() === before || `${onYoutube() - before} demandes pendant le blocage`;
         }, async (t) => {
             const said = await plays(t, '.play calm down rema');
@@ -434,8 +435,8 @@ const TESTS = [
         }]
     },
     {
-        name: 'une heure après : un seul essai, même si plusieurs demandent ; raté, encore une heure ; réussi, YouTube est rouvert',
-        later: [61, 125],
+        name: '10 minutes après : un seul essai, même si plusieurs demandent ; raté, encore 10 minutes ; réussi, YouTube est rouvert',
+        later: [11, 25],
         prepare: () => { fakeYtdlp((what, words) => (global.back && what === 'telecharge' ? {} : blockedYoutube(what, words))); fakeDeezer(REAL); },
         lives: [async (t) => { await plays(t, '.play rema calm down'); return onYoutube() === 3 || onYoutube(); }, async (t) => {
             await Promise.all(['.video rema calm down', '.video rema calm', '.video calm down'].map((words) => t.mine(words)));
@@ -533,7 +534,7 @@ const TESTS = [
             const gaps = times.slice(1).map((at, i) => at - times[i]);
             if (Math.min(...gaps) < 200) return `écarts : ${gaps}`; // 4 s, 20 fois plus vite dans ces tests
             const ytdlp = require(path.join(process.cwd(), 'lib/ytdlp'));
-            fs.writeFileSync(path.join(process.env.ACCOUNTS_DIR, '.youtube.json'), JSON.stringify({ until: Date.now() + 1e6 }));
+            fs.writeFileSync(path.join(process.env.ACCOUNTS_DIR, '.youtube.json'), JSON.stringify({ until: Date.now() + 5e5 }));
             (await ytdlp.downloadMedia('https://www.tiktok.com/@a/video/1', { kind: 'video' })).cleanup();
             return ytdlp.downloadMedia('https://youtu.be/abcdefghijk', { kind: 'video' }).then(() => 'youtu.be passe', (error) => error.blocked === true);
         }]

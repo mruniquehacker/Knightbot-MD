@@ -47,6 +47,7 @@ function fakes() {
     const rate = (...args) => require(path.join(process.cwd(), 'lib/youtubeSearch')).rate(...args); // chargé après le remplacement de yt-dlp
     global.sent = [];
     const run = async (binary, args) => {
+        if (args[0] === '-version') return { stdout: 'version 7\n', stderr: '' };
         if (args[0] === '--version') return { stdout: '2026.12.12\n' };
         if (binary === 'ffprobe') return { stdout: `${/ (\d+)$/.exec(fs.readFileSync(args.at(-1), 'utf8'))?.[1]}\n` };
         const query = args.find((arg) => /^(?:yt|sc)search|^https?:/.test(arg));

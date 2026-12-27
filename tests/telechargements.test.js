@@ -52,27 +52,30 @@ const VIDEO = 'https://www.youtube.com/watch?v=1';
 const ENGLISH = /error|http|forbidden|unable|failed|command|unexpected|traceback|requested|ytsearch|yt-dlp|video data/i;
 
 const TESTS = {
-    'le moteur JavaScript est donné à chaque appel': async () => {
+    'le moteur JavaScript, le résolveur et le lecteur intégré sont donnés à chaque appel': async () => {
         const ytdlp = plan([{ info: { id: '1', title: 'T' } }]);
         await ytdlp.fetchInfo(VIDEO);
         await ytdlp.fetchPost('https://www.instagram.com/p/1').catch(() => { });
         await ytdlp.listChannelVideos('https://www.tiktok.com/@a');
-        const missing = calls().find((args) => after(args, '--js-runtimes') !== `node:${process.execPath}`);
-        if (missing) return `sans moteur : ${missing.join(' ')}`;
+        await ytdlp.searchPage('youtube', 'a');
+        await ytdlp.searchPage('soundcloud', 'a').catch(() => { });
+        const complete = (args) => after(args, '--js-runtimes') === `node:${process.execPath}` && after(args, '--remote-components') === 'ejs:github' && args.includes('youtube:player_client=default,web_embedded');
+        const missing = calls().find((args) => !complete(args));
+        if (missing || calls().length !== 5) return `${calls().length} appels, incomplet : ${missing?.join(' ')}`;
         const download = plan([{}]);
         (await download.downloadMedia(VIDEO, { kind: 'video', tmpRoot: temp })).cleanup();
-        return after(calls()[0], '--js-runtimes') === `node:${process.execPath}` || 'téléchargement sans moteur';
+        return complete(calls()[0]) || 'téléchargement sans moteur';
     },
     'un vieux yt-dlp, qui ne connaît pas cette option, marche encore': async () => {
         const ytdlp = plan([{ info: { id: '1', title: 'T' } }], '2025.06.09');
         await ytdlp.fetchInfo(VIDEO);
-        return !calls()[0].includes('--js-runtimes') || 'option inconnue de cette version';
+        return !calls()[0].includes('--js-runtimes') && !calls()[0].includes('--remote-components') || 'option inconnue de cette version';
     },
     'refus 403 : un autre format est essayé, pour la vidéo et pour le son': async () => {
         for (const kind of ['video', 'audio']) {
             const ytdlp = plan([{ error: E403 }, { error: E403 }, {}]);
             const media = await ytdlp.downloadMedia(VIDEO, { kind, tmpRoot: temp });
-            const asked = calls().map((args) => [after(args, '-f'), after(args, '--extractor-args')].join(' | '));
+            const asked = calls().map((args) => [after(args, '-f'), args.lastIndexOf('--extractor-args')].join(' | '));
             if (!fs.existsSync(media.filePath)) return `${kind} : pas de fichier`;
             media.cleanup();
             if (asked.length !== 3 || new Set(asked).size !== 3) return `${kind} : ${asked.join('  //  ')}`;
@@ -84,6 +87,44 @@ const TESTS = {
         const ytdlp = plan([{}]);
         (await ytdlp.downloadMedia(VIDEO, { kind: 'video', tmpRoot: temp })).cleanup();
         return /^bv\*\[vcodec~='\^\(avc1\|h264\)'\]/.test(after(calls()[0], '-f')) || after(calls()[0], '-f');
+    },
+    '« challenge solving failed » : un problème d’installation, jamais « YouTube indisponible », et pas de pause': async () => {
+        const gate = require('../lib/youtubeGate');
+        const solver = 'WARNING: [youtube] 1: n challenge solving failed: Some formats may be missing. Ensure you have a supported JavaScript runtime and challenge solver script distribution installed.\n';
+        for (const [end, paused] of [['ERROR: [youtube] 1: Requested format is not available', false], [E403, false], ['ERROR: [youtube] 1: Sign in to confirm you’re not a bot.', true]]) {
+            const ytdlp = plan([{ error: solver + end }]);
+            const all = [await failure(ytdlp.downloadMedia(VIDEO, { kind: 'audio', tmpRoot: temp }))];
+            if (gate.isClosed() !== paused) return `${end} : pause ${gate.isClosed()}`;
+            if (paused) all.push(await failure(ytdlp.fetchInfo(VIDEO))); // pendant la pause : toujours la vraie raison
+            const bad = all.find((said) => !/installation/i.test(said) || /indisponible/i.test(said) || ENGLISH.test(said));
+            if (bad) return `${end} → ${bad}`;
+        }
+        // un avertissement qui n'empêche rien n'est pas une erreur, et il ne change pas la raison d'une autre
+        const said = await failure(plan([{ error: 'WARNING: use --cookies, ffmpeg not found\nERROR: [youtube] 1: Video unavailable' }]).fetchInfo(VIDEO));
+        return /plus disponible/.test(said) || said;
+    },
+    'pause de 10 minutes après un blocage ; une pause d’1 heure de l’ancienne version ne compte plus': async () => {
+        const gate = require('../lib/youtubeGate');
+        const ytdlp = plan([{ error: 'ERROR: [youtube] 1: Sign in to confirm you’re not a bot.' }]);
+        await failure(ytdlp.fetchInfo(VIDEO));
+        if (!gate.isClosed() || gate.minutesLeft() !== 10) return `${gate.minutesLeft()} minutes`;
+        fs.writeFileSync(path.join(process.env.ACCOUNTS_DIR, '.youtube.json'), JSON.stringify({ until: Date.now() + 50 * 60000 }));
+        return !gate.isClosed() || 'toujours fermé';
+    },
+    'au démarrage : ce qui manque est nommé, en une ligne ; rien ne manque : rien': async () => {
+        const { missing } = require('../lib/installation');
+        const tools = (gone, version = '2026.12.12') => async (tool) => {
+            const name = path.basename(tool);
+            if (gone.includes(name)) throw Object.assign(new Error('spawn'), { code: 'ENOENT' });
+            return { stdout: name === 'yt-dlp' ? version : 'ffmpeg version 7' };
+        };
+        const cases = [
+            [await missing({ run: tools([]), node: '26.15.0' }), /^$/], [await missing({ run: tools(['ffmpeg', 'ffprobe']), node: '26.0.0' }), /^⚠️ .*ffmpeg[^\n]*$/],
+            [await missing({ run: tools(['yt-dlp']), node: '20.19.2' }), /^⚠️ .*yt-dlp.*Node 22.*20\.19\.2[^\n]*$/], [await missing({ run: tools([], '2025.06.09'), node: '22.13.0' }), /^⚠️ .*yt-dlp.*ancien[^\n]*$/],
+            [await missing({ run: async () => { throw new Error('interdit'); }, node: '22.13.0' }), /^$/] // impossible à vérifier : ce n'est pas « manquant »
+        ];
+        const bad = cases.find(([said, wanted]) => !wanted.test(said || ''));
+        return !bad || `${bad[0]} / ${bad[1]}`;
     },
     'refus partout : la raison en français, et le détail dans le terminal': async () => {
         terminal.length = 0;
@@ -103,7 +144,7 @@ const TESTS = {
     'la recherche refusée est retentée autrement': async () => {
         const ytdlp = plan([{ error: 'ERROR: [youtube] 1: Unable to download API page: HTTP Error 403: Forbidden' }, { info: { id: '1', title: 'La nocturne' } }]);
         const info = await ytdlp.fetchInfo('ytsearch1:tiakola la nocturne');
-        return (info.title === 'La nocturne' && !!after(calls()[1], '--extractor-args')) || JSON.stringify(calls());
+        return (info.title === 'La nocturne' && calls()[1].filter((arg) => arg === '--extractor-args').length === 2) || JSON.stringify(calls());
     },
     'aucune erreur en anglais, quelle qu’elle soit': async () => {
         const errors = [
