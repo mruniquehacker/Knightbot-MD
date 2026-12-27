@@ -7,8 +7,7 @@ const { send } = require('../lib/youtubeSend');
 // message n'est pas une commande ".play <titre>" à découper. Renvoie true si l'audio est parti.
 async function songCommand(sock, chatId, message, overrideQuery) {
     const query = (overrideQuery || commandArgs(message)).trim();
-    if (query) return send(sock, chatId, message, query);
-    await sock.sendMessage(chatId, { text: 'Écris un titre ou un lien YouTube. Exemple : .play Tiakola, Cœur de pirate' }, { quoted: message });
+    return send(sock, chatId, message, query);
 }
 
 module.exports = songCommand;
@@ -25,7 +24,7 @@ module.exports.help = [
             "play"
         ],
         "phrases": ["joue Cœur de pirate", "télécharge la chanson Calm Down"],
-        "text": "Cherche une chanson, même mal écrite, et l’envoie en audio. Un remix, un live ou une version lente seulement si tu le demandes. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace.",
+        "text": "Cherche une chanson, même mal écrite, et l’envoie en audio, jusqu’à 1 h 30. La vraie version d’abord ; un remix ou un live si tu le demandes, ou s’il n’y a rien d’autre. ⏳ : elle attend son tour. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace.",
         "example": ".play Tiakola, Cœur de pirate",
         "options": [
             "Un titre ou un lien YouTube."

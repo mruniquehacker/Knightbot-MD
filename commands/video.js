@@ -6,8 +6,7 @@ const { send } = require('../lib/youtubeSend');
 // Renvoie true si la vidéo est partie
 async function videoCommand(sock, chatId, message, overrideQuery) {
     const query = (overrideQuery || commandArgs(message)).trim();
-    if (query) return send(sock, chatId, message, query, { video: true });
-    await sock.sendMessage(chatId, { text: 'Écris un titre ou un lien YouTube. Exemple : .video Tiakola, Cœur de pirate' }, { quoted: message });
+    return send(sock, chatId, message, query, { video: true });
 }
 
 module.exports = videoCommand;
@@ -24,7 +23,7 @@ module.exports.help = [
             "video"
         ],
         "phrases": ["joue la vidéo La nocturne de Tiakola", "envoie-moi le clip de Cœur de pirate"],
-        "text": "Cherche une vidéo YouTube, même mal écrite, et l’envoie. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace.",
+        "text": "Cherche une vidéo YouTube, même mal écrite, et l’envoie : 720p au plus, jusqu’à 1 h 30, en qualité plus basse si elle est lourde. ⏳ : elle attend son tour. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace.",
         "example": ".video Tiakola, Cœur de pirate",
         "options": [
             "Un titre ou un lien YouTube."

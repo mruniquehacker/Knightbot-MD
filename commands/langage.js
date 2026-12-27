@@ -436,6 +436,8 @@ async function proceed(ctx, intent, sentence) {
     const refused = unsupported(intent);
     if (refused) return say(ctx, refused);
     if (!intent.missing) return execute(ctx, intent);
+    // une chanson sans titre, chez quelqu'un d'autre : rien ne s'écrit là-bas
+    if (intent.missing === 'query' && !inSelfChat(ctx.sock, ctx.message)) return tell(ctx, 'Écris le titre dans la même phrase. Exemple : .bot joue Cœur de pirate');
     // « reply » et « single » : il faut retaper la demande, aucune réponse n'est attendue
     if (!['reply', 'single'].includes(intent.missing)) {
         pending.set(waitingIn(ctx, intent), { kind: 'question', message: pack(ctx.message), intent, sentence });

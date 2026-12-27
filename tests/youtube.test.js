@@ -451,6 +451,59 @@ const TESTS = [
             return videos(t).length === 1 && one === 'Mon lien' && downloads()[0] === 'lien' || one;
         }]
     },
+    {
+        name: 'audio ou vidéo, selon mes mots ; le son seul est téléchargé ; 720p au plus',
+        prepare: () => {
+            fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL);
+            const real = require('child_process').execFile[require('util').promisify.custom];
+            require('child_process').execFile[require('util').promisify.custom] = (binary, args, options) => { if (args.includes('-o')) global.format = args[args.indexOf('-f') + 1]; return real(binary, args, options); };
+        },
+        lives: [async (t) => {
+            const cases = [['joue rema calm down', 'audio'], ['mets le son rema calm down', 'audio'], ['la chanson rema calm down', 'audio'], ['mets la vidéo rema calm down', 'video'], ['le clip rema calm down', 'video'], ['envoie le clip de rema calm down 😍', 'video']];
+            for (const [words, kind] of cases) {
+                const from = t.sent.length;
+                await plays(t, `.bot ${words}`);
+                const got = t.sent.slice(from).filter((s) => !s.react);
+                if (got.length !== 1 || !got[0][kind]) return `${words} : ${got.map((s) => Object.keys(s))}`;
+                if (kind === 'audio' ? /bv|bestvideo/.test(global.format) : !/height<=720/.test(global.format)) return `${words} : ${global.format}`;
+            }
+            return downloads().length === 2 || `${downloads()}`;
+        }]
+    },
+    {
+        name: 'le bot s’arrête pendant la recherche : la chanson part au redémarrage ; trop tard, ⏳ est enlevé et c’est dit chez moi',
+        later: [2, 40],
+        prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
+        lives: [async (t) => {
+            const run = require('child_process').execFile; // plus rien ne répond
+            run[require('util').promisify.custom] = () => new Promise(() => { });
+            await t.mine('.play rema calm down', AWA);
+            return await t.until(() => t.sent.some((s) => s.react?.text === '⏳')) && !!Object.keys(t.json('demandes.json')).length || 'demande non gardée';
+        }, async (t) => {
+            if (!await t.until(() => audios(t).length === 1, 8000) || audios(t)[0].to !== AWA) return `pas repartie : ${texts(t)}`;
+            await t.wait(200);
+            if (Object.keys(t.json('demandes.json')).length) return 'demande encore en attente';
+            fs.writeFileSync(t.file('demandes.json'), JSON.stringify(Object.fromEntries([['x', { at: Date.now(), value: { chatId: AWA, message: { key: { remoteJid: AWA, fromMe: true, id: 'x' }, raw: '' }, query: 'vieille', video: false, at: Date.now() } }]])));
+            return true;
+        }, async (t) => {
+            const done = await t.until(() => t.sent.some((s) => s.to === AWA && s.react?.text === '') && /« vieille » : le bot a été arrêté/.test(texts(t)));
+            return done && !audios(t).length && t.sent.filter((s) => s.text).every((s) => s.to === SELF) || texts(t);
+        }]
+    },
+    {
+        name: 'sans titre : rien chez les autres, une ligne chez moi',
+        prepare: () => { fakeYtdlp(() => ({})); fakeDeezer([]); },
+        lives: [async (t) => {
+            for (const words of ['.play', '.video 🔥', '.bot joue']) {
+                const from = t.sent.length;
+                await t.mine(words, AWA);
+                await t.until(() => t.sent.length > from);
+                await t.wait(150);
+                if (t.sent.slice(from).some((s) => s.to !== SELF) || t.sent.length !== from + 1) return `${words} : ${JSON.stringify(t.sent.slice(from).map((s) => [s.to, s.text]))}`;
+            }
+            return true;
+        }]
+    },
     // --- Quand YouTube bloque ------------------------------------------------
     {
         name: 'blocage : 2 nouveaux essais, le résultat suivant, puis SoundCloud ; une vidéo : la raison en une ligne, dans ma discussion',

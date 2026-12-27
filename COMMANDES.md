@@ -14,7 +14,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 
 | Commande | Phrase | Résultat |
 |---|---|---|
-| `.play` 🌐 | .bot joue Cœur de pirate<br>.bot télécharge la chanson Calm Down | Cherche une chanson, même mal écrite, et l’envoie en audio. Un remix, un live ou une version lente seulement si tu le demandes. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace. |
+| `.play` 🌐 | .bot joue Cœur de pirate<br>.bot télécharge la chanson Calm Down | Cherche une chanson, même mal écrite, et l’envoie en audio, jusqu’à 1 h 30. La vraie version d’abord ; un remix ou un live si tu le demandes, ou s’il n’y a rien d’autre. ⏳ : elle attend son tour. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace. |
 
 ### Vidéos
 
@@ -23,7 +23,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | `.facebook` 🌐 | .bot télécharge https://www.facebook.com/… | Télécharge une vidéo Facebook. |
 | `.instagram` 🌐 | .bot télécharge https://www.instagram.com/reel/… | Télécharge une photo, une vidéo ou un reel Instagram. |
 | `.tiktok` 🌐 | .bot cherche tiakola speed sur tiktok<br>.bot télécharge https://vm.tiktok.com/… | Télécharge une vidéo TikTok, par lien ou par mots. Pas la bonne ? Réponds-lui « pas le bon » : la suivante la remplace. |
-| `.video` 🌐 | .bot joue la vidéo La nocturne de Tiakola<br>.bot envoie-moi le clip de Cœur de pirate | Cherche une vidéo YouTube, même mal écrite, et l’envoie. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace. |
+| `.video` 🌐 | .bot joue la vidéo La nocturne de Tiakola<br>.bot envoie-moi le clip de Cœur de pirate | Cherche une vidéo YouTube, même mal écrite, et l’envoie : 720p au plus, jusqu’à 1 h 30, en qualité plus basse si elle est lourde. ⏳ : elle attend son tour. Pas la bonne ? Réponds-lui « pas le bon », « non » ou « autre » : la suivante la remplace. |
 
 ### Stickers
 

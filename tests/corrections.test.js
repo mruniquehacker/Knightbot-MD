@@ -14,9 +14,9 @@ const text = (words) => ({ conversation: words });
 const PICTURE = fs.readFileSync(path.join(__dirname, '../assets/bot_image.jpg'));
 // Remplace yt-dlp : answers.fetchInfo, answers.downloadMedia... (à appeler dans prepare, avant le démarrage du bot)
 const fakeYoutube = (answers = {}) => {
-    const file = path.join(process.cwd(), 'temp-faux-media');
+    const file = path.join(process.cwd(), 'temp-faux-media.m4a');
     fs.writeFileSync(file, 'MEDIA');
-    require(path.join(process.cwd(), 'lib/audioFile')).durationOf = async () => 100;
+    Object.assign(require(path.join(process.cwd(), 'lib/audioFile')), { probe: async () => ({ seconds: 100, codec: 'aac' }), song: async (source, _dir, { title, artist }) => ({ file: source, mimetype: 'audio/mp4', seconds: 100, title, artist }) });
     Object.assign(require(path.join(process.cwd(), 'lib/ytdlp')), {
         fetchInfo: async () => ({ title: 'Titre', webpage_url: 'https://www.youtube.com/watch?v=1', duration: 100 }),
         searchPage: async () => ({ list: [{ id: 'aaaaaaaaaaa', title: 'Cœur de pirate, la nocturne', channel: 'Tiakola', duration: 100 }] }),

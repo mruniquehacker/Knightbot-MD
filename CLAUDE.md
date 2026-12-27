@@ -9,5 +9,8 @@ Objectif : qu'une fonction n'en casse plus jamais une autre sans prévenir.
 - Chaque bug signalé par l'utilisateur devient d'abord un test qui échoue, puis on corrige.
 - Avant de finir une tâche, dire à l'utilisateur quelles autres fonctions elle touche.
 - Choix (`lib/choix.js`) : pour ce qui est sans risque (chanson, vidéo, TikTok), le bot envoie le meilleur résultat et se tait. Il ne pose une question sur le résultat qu'avant de publier, supprimer ou bloquer. « Pas le bon » en réponse envoie le suivant.
-- Musique et vidéo : un seul message, la chanson (un audio normal) ou la vidéo. Rien trouvé ou en panne : une ligne, dans ma discussion avec moi-même seulement.
+- Musique et vidéo : un seul message, la chanson (un audio normal) ou la vidéo. Ni liste, ni question. Rien trouvé ou en panne : une ligne, dans ma discussion avec moi-même seulement.
+  - Chaque résultat a une note (`lib/notes.js`). Aucun critère n'élimine : live, remix, longue durée ou absence du catalogue baissent la note. Le meilleur part dès que le titre ou l'artiste ressemble à la demande.
+  - Aucune demande n'est refusée : elle attend son tour avec ⏳ (`lib/file.js`). Un fichier trop lourd perd en qualité, il n'est pas refusé.
+  - YouTube en vrai : jamais dans les tests, jamais sans l'accord de l'utilisateur.
 - Aucune action automatique visible par les autres sans que l'utilisateur l'ait demandée.
