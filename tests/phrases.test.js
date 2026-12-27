@@ -17,12 +17,12 @@ const BATCHES = 6;
 const ACTIONS = {
     play: 'play', video: 'play', facebook: 'download', instagram: 'download', vv: 'view_once', sup: 'message_deleted',
     statutsup: 'status_deleted', statutsave: 'status_save', repost: 'repost|repost_cancel', credit: 'credit', anticall: 'calls',
-    bot: 'menu|status_send|archive_search|archive_deleted|message_edited|data_show|data_erase|data_keep|missed_show|choices_forget|promise_list|promise_add|promise_done|report_now|report_set|report_state|radar_add|radar_off|radar_list|seen_show|moves_show|post_send|lists_create|lists_add|lists_show|lock_show|lock_stop|fans_show'
+    bot: 'menu|status_send|archive_search|archive_deleted|message_edited|data_show|data_erase|data_keep|missed_show|choices_forget|promise_list|promise_add|promise_done|report_now|report_set|report_state|radar_add|radar_off|radar_list|seen_show|moves_show|post_send|lists_create|lists_add|lists_show|lock_show|lock_stop|fans_show|vault_put|vault_list|vault_get|vault_drop'
 };
 
 const quote = { image: image('Q1'), sticker: { stickerMessage: { mimetype: 'image/webp', directPath: 'Q2', mediaKey: 'KEY' } }, text: { conversation: 'Bonjour les amis' } };
 const REPLIES = { simage: 'sticker', take: 'sticker', sticker: 'image', crop: 'image', blur: 'image', setpp: 'image', setgpp: 'image', setmention: 'text' };
-const replyTo = (name, phrase) => REPLIES[name] || (/ce message/.test(phrase) ? 'text' : /^publie ça|sur l’image/.test(phrase || '') ? 'image' : null);
+const replyTo = (name, phrase) => REPLIES[name] || (/ce message/.test(phrase) ? 'text' : /^publie ça|^garde ça dans mon coffre|sur l’image/.test(phrase || '') ? 'image' : null);
 
 function menuPhrases() {
     const loaded = require('../lib/commandLoader').loadCommands();

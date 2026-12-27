@@ -1,0 +1,74 @@
+# Mon coffre (commands/coffre.js)
+
+= garde ça dans mon coffre sous le nom {texte}
+garde ça dans mon coffre comme {texte}
+garde cette photo dans mon coffre sous le nom {texte}
+garde ce statut dans mon coffre sous le nom {texte}
+garde cette vidéo dans mon coffre sous le nom {texte}
+garde ce vocal dans mon coffre sous le nom {texte}
+mets ça dans mon coffre sous le nom {texte}
+mets ça au coffre sous le nom {texte}
+range ça dans mon coffre sous le nom {texte}
+enregistre ça dans mon coffre sous le nom {texte}
+sauvegarde ça dans le coffre sous le nom {texte}
+ajoute ça à mon coffre sous le nom {texte}
+planque ça dans mon coffre sous le nom {texte}
+conserve ça dans mon coffre sous le nom {texte}
+cache ça dans mon coffre sous le nom {texte}
+garde-moi ça au coffre et appelle-le {texte}
+dépose ça au coffre fort avec le nom {texte}
+save this in my vault as {texte}
+
+= garde ça dans mon coffre
+mets ça dans mon coffre
+range ça dans mon coffre
+garde ce statut dans mon coffre
+garde cette photo dans mon coffre
+mets ce statut au coffre
+ajoute ce vocal à mon coffre
+garde-le dans le coffre
+enferme ça dans mon coffre
+
+= ouvre mon coffre
+mon coffre
+montre-moi mon coffre
+montre ce qu'il y a dans mon coffre
+qu'est-ce qu'il y a dans mon coffre
+qu'est-ce que j'ai dans mon coffre
+il y a quoi dans mon coffre
+j'ai quoi dans le coffre
+fais voir mon coffre
+liste mon coffre
+la liste de mon coffre
+le contenu de mon coffre
+combien de choses dans mon coffre
+affiche le coffre
+open my vault
+
+= sors {texte} de mon coffre
+sors {texte} du coffre
+donne-moi {texte} de mon coffre
+envoie-moi {texte} de mon coffre
+récupère {texte} dans mon coffre
+montre {texte} de mon coffre
+retrouve {texte} dans mon coffre
+je veux {texte} de mon coffre
+cherche {texte} dans mon coffre
+prends {texte} dans le coffre
+get {texte} from my vault
+
+= supprime {texte} de mon coffre
+efface {texte} de mon coffre
+enlève {texte} de mon coffre
+retire {texte} du coffre
+jette {texte} de mon coffre
+vire {texte} du coffre
+delete {texte} from my vault
+
+= vide mon coffre
+efface mon coffre
+efface tout mon coffre
+supprime tout de mon coffre
+vide le coffre
+nettoie mon coffre
+empty my vault

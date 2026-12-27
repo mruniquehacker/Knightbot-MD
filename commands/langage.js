@@ -32,6 +32,7 @@ const sorties = require('./sorties');
 const publier = require('./publier');
 const verrouille = require('./verrouille');
 const fans = require('./fans');
+const coffre = require('./coffre');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -65,7 +66,8 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 // Pareil pour mes statuts envoyés à quelqu'un : personne d'autre ne voit à qui.
 const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget',
     'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show',
-    'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show', 'lock_show', 'lock_stop', 'fans_show'];
+    'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show', 'lock_show', 'lock_stop', 'fans_show',
+    'vault_put', 'vault_list', 'vault_get', 'vault_drop', 'vault_empty'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -454,6 +456,16 @@ function answerRadar(ctx, intent) {
     ], {}, answer);
 }
 
+// « Garde ça dans mon coffre sous le nom recettes ». Effacer attend toujours un « oui ».
+async function answerVault(ctx, intent) {
+    if (['vault_drop', 'vault_empty'].includes(intent.action) && !intent.confirmed) {
+        const { text, question, ids } = coffre.ask(intent);
+        return text ? tell(ctx, text) : confirm(ctx, { ...intent, ids }, question);
+    }
+    const text = await coffre.run(ctx.sock, ctx.message, intent);
+    return text && tell(ctx, text);
+}
+
 // « Qui regarde le plus mes statuts ? »
 function answerFans(ctx, intent) {
     return findTargets(ctx, queryOf(intent.target), { peopleOnly: true, what: 'Les vues' }, async ([target]) => {
@@ -557,7 +569,7 @@ Les médias ne changent pas : 3 jours pour les messages, 24 h pour les statuts.`
 // Ce que les commandes existantes ne savent pas faire : on le dit, et on n'exécute rien
 function unsupported(intent) {
     // promesses, rapport et radar ont leurs propres raisons, dites par leur fichier
-    if (intent.refused) return /^(?:promise|report|radar|seen|moves|post|lists|fans)_/.test(intent.action) ? null : REFUSALS[intent.refused];
+    if (intent.refused) return /^(?:promise|report|radar|seen|moves|post|lists|fans|vault)_/.test(intent.action) ? null : REFUSALS[intent.refused];
     const once = intent.mode === 'once' || intent.mode === 'reply';
     if (once && (intent.action === 'message_deleted' || intent.action === 'status_deleted')) {
         return intent.action === 'message_deleted'
@@ -611,6 +623,11 @@ async function execute(ctx, intent) {
         case 'report_set':
         case 'report_state': return answerReport(ctx, intent);
         case 'post_send': return answerPost(ctx, intent);
+        case 'vault_put':
+        case 'vault_list':
+        case 'vault_get':
+        case 'vault_drop':
+        case 'vault_empty': return answerVault(ctx, intent);
         case 'fans_show': return answerFans(ctx, intent);
         case 'lock_show':
         case 'lock_stop': return tell(ctx, verrouille.run(intent));
@@ -646,7 +663,7 @@ async function proceed(ctx, intent, sentence) {
 // Comment la phrase était écrite : en réponse à un message, en légende
 const optionsOf = (message) => ({
     isReply: !!unwrap(contextOf(message)?.quotedMessage).content, hasMedia: !!captionOf(message), quotedText: quotedTextOf(message), learned: phrases.recall,
-    contacts: nameSearch.getContacts().map(({ name }) => name)
+    contacts: nameSearch.getContacts().map(({ name }) => name), vault: coffre.names()
 });
 
 // Pas sûr d'avoir compris : je propose, rien n'est fait avant la réponse
