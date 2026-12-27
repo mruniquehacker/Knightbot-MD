@@ -39,7 +39,13 @@ function fakeYtdlp(answer) {
     const lengths = new Map(); // la vraie durée de chaque fichier : celle annoncée, sauf si la réponse au téléchargement en donne une autre
     const run = async (binary, args, options = {}) => {
         if (args[0] === '-version') return { stdout: 'version 7\n', stderr: '' };
-        if (binary === 'ffprobe') return { stdout: `${/ (\d+)$/.exec(fs.readFileSync(args.at(-1), 'utf8'))?.[1] || ''}\n`, stderr: '' };
+        if (binary === 'ffprobe') return { stdout: `codec_name=aac\nduration=${/ (\d+)$/.exec(fs.readFileSync(args.at(-1), 'utf8'))?.[1] || ''}\n`, stderr: '' };
+        if (binary === 'ffmpeg') { // le vrai est essayé dans tests/formats.test.js
+            const value = (name) => args.find((arg) => arg.startsWith(`${name}=`))?.slice(name.length + 1), picture = args.filter((_, i) => args[i - 1] === '-i')[1];
+            (global.tags ||= []).push({ title: value('title'), artist: value('artist'), cover: picture && fs.readFileSync(picture), copied: args[args.indexOf('-c:a') + 1] === 'copy' });
+            fs.copyFileSync(args[args.indexOf('-i') + 1], args.at(-1));
+            return { stdout: '', stderr: '' };
+        }
         if (args[0] === '--version') return { stdout: '2026.12.12\n', stderr: '' };
         const query = args.find((arg) => /^(?:yt|sc)search|^https?:/.test(arg));
         const words = /^..search/.test(query) ? query.replace(/^..search\d*:/, '') : new URL(query).searchParams.get('q') || new URL(query).searchParams.get('search_query') || query;
@@ -54,7 +60,7 @@ function fakeYtdlp(answer) {
         const found = answer(what, words) || {};
         if (found.error) throw Object.assign(new Error('échec'), { stderr: found.error, stdout: '' });
         if (what === 'telecharge') {
-            const file = args[args.indexOf('-o') + 1].replace('%(id)s', 'son').replace('%(ext)s', 'mp3');
+            const file = args[args.indexOf('-o') + 1].replace('%(id)s', 'son').replace('%(ext)s', args.includes('--merge-output-format') ? 'mp4' : 'm4a');
             fs.writeFileSync(file, `MEDIA ${found.duration || lengths.get(query) || lengths.get(words) || 200}`);
             return { stdout: `${file}\n`, stderr: '' };
         }
@@ -123,12 +129,12 @@ const TESTS = [
                 const shape = sent.map((s) => (s.react ? `react ${s.react.text}` : s.audio ? 'son' : Object.keys(s).join())).join();
                 if (shape !== 'react ⏳,son,react ') return `${words} : ${shape}`;
                 if (sent.some((s) => s.to !== chat || (s.react && s.react.key.id !== id))) return 'pas au bon endroit';
-                const { audio, fileName, mimetype, ptt, contextInfo } = sent[1], card = contextInfo?.externalAdReply;
-                const tag = require('node-id3').read(audio);
-                if (fileName !== 'Rema - Calm Down.mp3' || mimetype !== 'audio/mpeg' || ptt) return fileName;
+                const { fileName, mimetype, ptt, seconds, contextInfo } = sent[1], card = contextInfo?.externalAdReply;
+                const [tag] = global.tags;
+                if (fileName !== 'Rema - Calm Down.m4a' || mimetype !== 'audio/mp4' || ptt || seconds !== 220) return `${fileName} ${mimetype} ${seconds}`;
                 // la carte est sur le même message, légère, et n'ouvre aucun lien
                 if (card?.title !== 'Calm Down' || card.body !== 'Rema' || card.thumbnail?.[0] !== 0xff || card.thumbnail.length > 30000 || card.sourceUrl || card.showAdAttribution) return `carte : ${JSON.stringify({ ...card, thumbnail: card?.thumbnail?.length })}`;
-                if (tag.title !== 'Calm Down' || tag.artist !== 'Rema' || !COVER.equals(tag.image?.imageBuffer)) return `étiquette : ${tag.title} ${tag.artist} ${tag.image?.imageBuffer?.length}`;
+                if (tag.title !== 'Calm Down' || tag.artist !== 'Rema' || !tag.copied || !COVER.equals(tag.cover || Buffer.alloc(0))) return `étiquette : ${tag.title} ${tag.artist} ${tag.copied}`;
             }
             return true;
         }]
@@ -267,7 +273,7 @@ const TESTS = [
             if (!/ 220$/.test(audios(t)[0].file)) return `la mauvaise revient : ${audios(t)[0].file}`;
             await t.mine('autre'); // dans ma discussion, sans citer
             if (!await t.until(() => audios(t).length === 2)) return `« autre » seul : ${texts(t)}`;
-            if (audios(t)[1].fileName !== 'Autre Artiste - Calm Down.mp3') return audios(t)[1].fileName;
+            if (audios(t)[1].fileName !== 'Autre Artiste - Calm Down.m4a') return audios(t)[1].fileName;
             await t.wait(300);
             const said = await answers(t, 'non', audios(t)[1]);
             await t.wait(300);
@@ -368,7 +374,7 @@ const TESTS = [
         prepare: () => { fakeYtdlp((what, words) => (what === 'youtube' ? { list: REMA } : what === 'telecharge' && /clip/.test(words) ? E403 : {})); fakeDeezer(REAL); },
         lives: [async (t) => {
             const said = await plays(t, '.play rema calm down');
-            return audios(t).length === 1 && said === 'Rema - Calm Down.mp3' && downloads().at(-1) === 'paro' || said;
+            return audios(t).length === 1 && said === 'Rema - Calm Down.m4a' && downloads().at(-1) === 'paro' || said;
         }]
     },
     {
@@ -395,7 +401,7 @@ const TESTS = [
         },
         lives: [async (t) => {
             const said = await plays(t, '.play tiakla keur 2 pirat');
-            return audios(t).length === 1 && downloads()[0] === 'pir' && said === 'Tiakola - Cœur De Pirate.mp3' || said;
+            return audios(t).length === 1 && downloads()[0] === 'pir' && said === 'Tiakola - Cœur De Pirate.m4a' || said;
         }]
     },
     {
@@ -452,7 +458,7 @@ const TESTS = [
         lives: [async (t) => {
             const said = await plays(t, '.play remma calme down', AWA);
             const [a, b, c, d, e] = downloads();
-            if (downloads().length !== 5 || a !== b || b !== c || d === c || e !== '5' || said !== 'Rema - Calm Down.mp3') return `${downloads()} ${said}`;
+            if (downloads().length !== 5 || a !== b || b !== c || d === c || e !== '5' || said !== 'Rema - Calm Down.m4a') return `${downloads()} ${said}`;
             const film = await plays(t, '.video rema calm down', AWA);
             return /^Je n'ai pas trouvé « rema calm down » : YouTube est indisponible pour le moment\. Réessaie dans quelques minutes\.$/.test(film) && t.sent.filter((s) => s.text).every((s) => s.to === SELF) || film;
         }]
@@ -520,33 +526,49 @@ const TESTS = [
             global.closed = true;
             await plays(u, '.play rema CALM down', pn(B));
             const said = await plays(t, '.play rema calm down');
-            if (audios(t).length !== 1 || audios(u).length !== 1 || global.asked.length || said !== 'Rema - Calm Down.mp3') return `${said} ${JSON.stringify(global.asked)}`;
+            if (audios(t).length !== 1 || audios(u).length !== 1 || global.asked.length || said !== 'Rema - Calm Down.m4a') return `${said} ${JSON.stringify(global.asked)}`;
             return !/Awa|22890/.test(fs.readdirSync(path.join(process.env.ACCOUNTS_DIR, '.sons')).join()) || 'on voit qui a demandé';
         }]
     },
     {
-        name: 'son gardé par l’ancienne version (ni étiquette, ni durée vérifiée) : retéléchargé, pas renvoyé tel quel',
+        name: 'mp3 gardés par l’ancienne version : avec leur étiquette, ils resservent ; sans, ils sont retéléchargés',
         prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
         lives: [async (t) => {
-            require(path.join(process.cwd(), 'lib/audioStore')).keep('youtube-clip_______', Buffer.from('VIEUX 31'));
+            const dir = path.join(process.env.ACCOUNTS_DIR, '.sons'), old = path.join(dir, 'youtube-clip_______.mp3');
+            fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(old, 'VIEUX 31');
             await plays(t, '.play rema calm down');
-            return downloads().join() === 'clip' && !!require('node-id3').read(audios(t)[0].audio).image || `${downloads()} ${audios(t)[0]?.file.slice(0, 40)}`;
+            if (downloads().join() !== 'clip') return `${downloads()}`;
+            fs.rmSync(old.replace('.mp3', '.m4a'));
+            fs.writeFileSync(old, require('node-id3').write({ title: 'Calm Down', artist: 'Rema', image: { mime: 'image/jpeg', type: { id: 3 }, description: '', imageBuffer: COVER } }, Buffer.alloc(2000)));
+            await plays(t, '.play rema calm down');
+            const last = audios(t).at(-1);
+            return downloads().length === 1 && last.mimetype === 'audio/mpeg' && last.fileName === 'Rema - Calm Down.mp3' && !!last.contextInfo?.externalAdReply.thumbnail || `${downloads()} ${last.fileName}`;
         }]
     },
     {
-        name: 'sons gardés : au-delà de la limite, le moins récemment demandé part',
-        lives: [async () => {
-            process.env.SOUNDS_MAX_MB = '3';
-            const store = require(path.join(process.cwd(), 'lib/audioStore'));
-            const dir = path.join(process.env.ACCOUNTS_DIR, '.sons');
-            const song = Buffer.alloc(1024 * 1024, 1);
-            ['a', 'b', 'c'].forEach((id, i) => { store.keep(`youtube-${id}`, song); fs.utimesSync(path.join(dir, `youtube-${id}.mp3`), 1000 + i, 1000 + i); });
-            store.read('youtube-a'); // redemandé
-            store.keep('youtube-d', song);
-            const left = fs.readdirSync(dir).sort().join();
-            if (left !== 'youtube-a.mp3,youtube-c.mp3,youtube-d.mp3') return left;
-            try { store.read('../x'); } catch { return 'chemin refusé par une erreur'; }
-            return store.read('../x') === null || 'sorti du dossier';
+        name: 'cache : au-delà de la limite, les moins demandées partent, jamais celle qui vient de servir ; une vidéo aussi est gardée',
+        prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
+        lives: [async (t) => {
+            await plays(t, '.video rema calm down');
+            await plays(t, '.video rema calm down', AWA);
+            if (videos(t).length !== 2 || downloads().length !== 1) return `vidéo : ${downloads()}`;
+            process.env.CACHE_MAX_MB = '3';
+            const store = require(path.join(process.cwd(), 'lib/mediaStore'));
+            const dir = path.join(process.env.ACCOUNTS_DIR, '.sons'), song = path.join(process.env.ACCOUNTS_DIR, 'un.m4a');
+            fs.writeFileSync(song, Buffer.alloc(1000 * 1024, 1));
+            const now = Date.now;
+            const add = (id, minutes, count) => {
+                Date.now = () => now() - minutes * 60000;
+                const media = store.keep(`youtube-${id}`, 'son', { file: song, title: id });
+                for (let i = 0; i < count; i++) store.used({ ...store.find(`youtube-${id}`, 'son'), file: media.file });
+                Date.now = now;
+            };
+            add('a', 60, 5); add('b', 40, 1); add('c', 30, 3);
+            add('d', 0, 0);
+            const left = fs.readdirSync(dir).filter((name) => /^youtube-.\.m4a$/.test(name)).join();
+            if (left !== 'youtube-a.m4a,youtube-c.m4a,youtube-d.m4a') return left;
+            return store.find('../x', 'son') === null || 'sorti du dossier';
         }]
     },
     {

@@ -49,12 +49,13 @@ function fakes() {
     const run = async (binary, args) => {
         if (args[0] === '-version') return { stdout: 'version 7\n', stderr: '' };
         if (args[0] === '--version') return { stdout: '2026.12.12\n' };
-        if (binary === 'ffprobe') return { stdout: `${/ (\d+)$/.exec(fs.readFileSync(args.at(-1), 'utf8'))?.[1]}\n` };
+        if (binary === 'ffprobe') return { stdout: `codec_name=aac\nduration=${/ (\d+)$/.exec(fs.readFileSync(args.at(-1), 'utf8'))?.[1]}\n` };
+        if (binary === 'ffmpeg') { fs.copyFileSync(args[args.indexOf('-i') + 1], args.at(-1)); return { stdout: '' }; }
         const query = args.find((arg) => /^(?:yt|sc)search|^https?:/.test(arg));
         if (args.includes('-o')) {
             const item = byId.get(new URL(query).searchParams.get('v'));
             global.sent.push(item);
-            const file = args[args.indexOf('-o') + 1].replace('%(id)s', 'son').replace('%(ext)s', 'mp3');
+            const file = args[args.indexOf('-o') + 1].replace('%(id)s', 'son').replace('%(ext)s', 'm4a');
             fs.writeFileSync(file, `MEDIA ${item.file}`);
             return { stdout: `${file}\n` };
         }

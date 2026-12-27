@@ -23,7 +23,7 @@ if (answer.error) { console.error(answer.error); process.exit(1); }
 if (answer.hang) return setTimeout(() => {}, 60000);
 if (answer.info) { for (const info of [].concat(answer.info)) console.log(JSON.stringify(info)); process.exit(0); }
 if (answer.raw) { console.log(answer.raw); process.exit(0); }
-const file = args[args.indexOf('-o') + 1].replace('%(id)s', 'video').replace('%(ext)s', args.includes('-x') ? 'mp3' : 'mp4');
+const file = args[args.indexOf('-o') + 1].replace('%(id)s', 'video').replace('%(ext)s', args.includes('--merge-output-format') ? 'mp4' : 'm4a');
 fs.writeFileSync(file, 'contenu'); console.log(file);
 `, { mode: 0o755 });
 process.env.YTDLP_PATH = FAKE;
@@ -79,7 +79,7 @@ const TESTS = {
             if (!fs.existsSync(media.filePath)) return `${kind} : pas de fichier`;
             media.cleanup();
             if (asked.length !== 3 || new Set(asked).size !== 3) return `${kind} : ${asked.join('  //  ')}`;
-            if (kind === 'audio' && !calls().every((args) => args.includes('-x'))) return 'le son n’est plus extrait';
+            if (kind === 'audio' && !calls().every((args) => /^ba\b/.test(after(args, '-f')) && !args.includes('-x'))) return 'pas le son seul, tel quel';
         }
         return !leftovers().length || `restes : ${leftovers()}`;
     },
