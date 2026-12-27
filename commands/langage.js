@@ -37,6 +37,7 @@ const fans = require('./fans');
 const coffre = require('./coffre');
 const programme = require('./programme');
 const question = require('./question');
+const bilan = require('./bilan');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -68,7 +69,8 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget',
     'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show',
     'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show', 'lock_show', 'lock_stop', 'fans_show',
-    'vault_put', 'vault_list', 'vault_get', 'vault_drop', 'vault_empty', 'plan_add', 'plan_list', 'plan_cancel', 'plan_now', 'survey_show', 'survey_image'];
+    'vault_put', 'vault_list', 'vault_get', 'vault_drop', 'vault_empty', 'plan_add', 'plan_list', 'plan_cancel', 'plan_now', 'survey_show', 'survey_image',
+    'recap_make', 'recap_style'];
 const isRestart = (intent) => intent?.action === 'command' && intent.name === 'restart';
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || isRestart(intent) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
@@ -488,6 +490,20 @@ function answerFans(ctx, intent) {
     });
 }
 
+// Bilan, carte, amitié, flammes, proches : des chiffres ou une image, dans ma discussion seulement
+function answerMirror(ctx, intent, { run }) {
+    return findTargets(ctx, intent.refused ? [] : queryOf(intent.target), { peopleOnly: true, what: 'Ces chiffres' }, async ([target]) => {
+        let text;
+        try {
+            text = await run(ctx.sock, intent, target && asPerson(target));
+        } catch (error) {
+            console.error('Miroir :', error.stack);
+            text = `❌ Ça n'a pas marché : ${archive.reasonOf(error)}.`;
+        }
+        return text && tell(ctx, text);
+    });
+}
+
 const asPerson = (target) => ({ role: target.role, ids: target.ids, name: memoire.nameOf(target.ids) || nameOfTarget(target) });
 
 // « Publie ça seulement pour Awa et Paul » : tout le monde est trouvé, puis je montre qui le verra et j'attends « oui »
@@ -603,7 +619,7 @@ Les médias ne changent pas : 3 jours pour les messages, 24 h pour les statuts.`
 // Ce que les commandes existantes ne savent pas faire : on le dit, et on n'exécute rien
 function unsupported(intent) {
     // promesses, rapport et radar ont leurs propres raisons, dites par leur fichier
-    if (intent.refused) return /^(?:promise|report|radar|seen|moves|post|lists|fans|vault|plan|survey)_/.test(intent.action) ? null : REFUSALS[intent.refused];
+    if (intent.refused) return /^(?:promise|report|radar|seen|moves|post|lists|fans|vault|plan|survey|recap)_/.test(intent.action) ? null : REFUSALS[intent.refused];
     const once = intent.mode === 'once' || intent.mode === 'reply';
     if (once && (intent.action === 'message_deleted' || intent.action === 'status_deleted')) {
         return intent.action === 'message_deleted'
@@ -669,6 +685,8 @@ async function execute(ctx, intent) {
         case 'vault_drop':
         case 'vault_empty': return answerVault(ctx, intent);
         case 'fans_show': return answerFans(ctx, intent);
+        case 'recap_make':
+        case 'recap_style': return answerMirror(ctx, intent, bilan);
         case 'lock_show':
         case 'lock_stop': return tell(ctx, verrouille.run(intent));
         case 'lists_create':

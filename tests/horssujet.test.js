@@ -37,12 +37,12 @@ check('raconter n\'est pas demander : aucune action non plus', those(TALES, ({ i
 check('presque jamais de liste, même sans danger (10 phrases sur 100 au plus)', those(unrelated, (one, { choices }) => !!choices), 10 * Object.keys(SITUATIONS).length);
 
 // Prévu, pas encore construit : « Bientôt disponible 🔥 »
-const SOON = ['mes flammes', 'montre mes flammes', 'active les flammes avec Awa', 'mon bilan', 'fais mon bilan du mois', 'fais mon bilan sans les noms', 'ma carte', 'fais ma carte',
+const SOON = ['mes flammes', 'montre mes flammes', 'active les flammes avec Awa', 'ma carte', 'fais ma carte',
     'fais la carte de Kodjo', 'analyse mon amitié avec Awa', 'fais un quiz sur Awa et moi', 'active les souvenirs', 'mode fantôme pour Kodjo', 'lance un blind test années 2000', 'lance imposteur',
     'lance un loup-garou', 'lance les oscars', 'clashe-moi', 'juge Kodjo, il a volé mon sticker', 'qui est le roi du groupe', 'active le journal du soir', 'organise un tournoi de 8', 'réveille-moi à 6h30'];
 check('fonctions prévues : bientôt disponible, et rien d\'autre', those(SOON, ({ intent }) => intent.action !== 'soon'));
 // ... sans voler les vraies demandes
-const REAL = { 'joue Flammes': 'play', 'joue mon bilan': 'play', 'cherche bilan': 'archive_search', 'génère une image de flammes': 'command', 'fais un sticker carré': 'command', 'lis à voix haute : mes flammes': 'command',
+const REAL = { 'joue Flammes': 'play', 'joue mon bilan': 'play', 'mon bilan': 'recap_make', 'fais mon bilan sans les noms': 'recap_make', 'cherche bilan': 'archive_search', 'génère une image de flammes': 'command', 'fais un sticker carré': 'command', 'lis à voix haute : mes flammes': 'command',
     'traduis en anglais : mes flammes': 'command', 'mes statuts programmés': 'plan_list', 'mon plus grand fan': 'fans_show', 'ouvre mon coffre': 'vault_list', 'préviens-moi si quelqu\'un dit bilan': 'radar_add' };
 check('vraies demandes qui contiennent ces mots : comprises', Object.entries(REAL).filter(([text, action]) => understand(text, { contacts }).intent?.action !== action).map(([text]) => `« ${text} » => ${JSON.stringify(understand(text, { contacts }))}`.slice(0, 200)));
 // Avec un verbe clair, la proposition reste

@@ -60,7 +60,7 @@ function sourceOf(message) {
     if (wrappers.some((name) => /viewOnce/i.test(name)) || content?.imageMessage?.viewOnce || content?.videoMessage?.viewOnce) return { secret: true };
     const found = mediaIn(quoted.message, ['image', 'video', 'document']);
     // une image que le bot m'a préparée : sa légende est une explication, pas la mienne
-    const mine = found && /^(?:✅ « .+ » est écrit en bas à droite|📬 .+ sans les noms)/su.test(found.media.caption || '');
+    const mine = found && /^(?:✅ « .+ » est écrit en bas à droite|📬 .+ sans les noms|🪞 )/su.test(found.media.caption || '');
     const words = mine ? undefined : found ? found.media.caption : content?.conversation || content?.extendedTextMessage?.text;
     return { found, place: quoted, words, other: !found && !words };
 }

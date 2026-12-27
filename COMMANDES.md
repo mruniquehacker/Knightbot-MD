@@ -53,6 +53,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | Mon coffre (phrase seulement) | En réponse à un statut ou un message : .bot garde ça dans mon coffre sous le nom recettes<br>.bot ouvre mon coffre<br>.bot sors recettes<br>.bot supprime recettes de mon coffre<br>.bot vide mon coffre | Garde pour toujours, dans ma discussion seulement. 200 Mo par utilisateur (`COFFRE_MAX_MB` dans `.env`). Effacer attend un « oui ». |
 | Statut programmé (phrase seulement) | .bot publie ça en statut demain à 7h<br>.bot publie ça samedi à 18h30 seulement pour Awa et Paul<br>.bot mes statuts programmés<br>.bot annule le statut programmé<br>.bot publie-le maintenant | Heure GMT+0. Le bot montre qui le verra et attend « oui ». Bot éteint à l’heure prévue : il demande avant de publier en retard. |
 | Question en statut (phrase seulement) | .bot demande en statut : c’est quoi mon meilleur défaut ?<br>.bot les réponses à ma question<br>.bot fais-en une image | Pose la question après ton « oui », puis rassemble les réponses en un seul message, dans ma discussion seulement. L’image ne montre aucun nom et n’est pas publiée. |
+| Mon bilan (phrase seulement) | .bot fais mon bilan 2026<br>.bot fais mon bilan du mois<br>.bot fais mon bilan avec les noms<br>.bot montre-moi les 3 styles de bilan<br>.bot garde le style 2 | Une image 1080 × 1920, dans ma discussion seulement : messages, top 5, vocaux, heure, emoji, groupe le plus vivant. Noms cachés par défaut ; « Depuis le … » si la période n’est pas complète. |
 
 ### Messages supprimés
 
