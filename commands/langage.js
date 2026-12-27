@@ -27,6 +27,7 @@ const modifies = require('./modifies');
 const promesses = require('./promesses');
 const rapport = require('./rapport');
 const radar = require('./radar');
+const vu = require('./vu');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -59,7 +60,7 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
 // Pareil pour mes statuts envoyés à quelqu'un : personne d'autre ne voit à qui.
 const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget',
-    'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list'];
+    'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -418,6 +419,21 @@ function answerRadar(ctx, intent) {
     ], {}, answer);
 }
 
+// « Qui a lu mon message sans répondre ? » : le message cité, sinon le dernier que j'ai écrit dans cette discussion
+function answerSeen(ctx, intent) {
+    const answer = async ([place]) => {
+        let text;
+        try {
+            text = await vu.run(ctx.sock, intent, { quoted: contextOf(ctx.message)?.stanzaId, place: place?.ids || (!inSelfChat(ctx.sock, ctx.message) && [ctx.message.key.remoteJid, ctx.message.key.remoteJidAlt]) });
+        } catch (error) {
+            console.error('Lectures :', error.message);
+            text = `❌ Ça n'a pas marché : ${archive.reasonOf(error)}.`;
+        }
+        return tell(ctx, text);
+    };
+    return intent.refused || intent.place?.type !== 'name' ? answer([]) : findTargets(ctx, queryOf(intent.place).map((q) => ({ ...q, role: 'place' })), {}, answer);
+}
+
 function listEdited(ctx, intent) {
     return findTargets(ctx, queryOf(intent.target), {}, async ([target]) =>
         present(ctx, await memoire.edited(ctx.sock, { target, name: target && nameOfTarget(target), period: intent.period })));
@@ -457,7 +473,7 @@ Les médias ne changent pas : 3 jours pour les messages, 24 h pour les statuts.`
 // Ce que les commandes existantes ne savent pas faire : on le dit, et on n'exécute rien
 function unsupported(intent) {
     // promesses, rapport et radar ont leurs propres raisons, dites par leur fichier
-    if (intent.refused) return /^(?:promise|report|radar)_/.test(intent.action) ? null : REFUSALS[intent.refused];
+    if (intent.refused) return /^(?:promise|report|radar|seen)_/.test(intent.action) ? null : REFUSALS[intent.refused];
     const once = intent.mode === 'once' || intent.mode === 'reply';
     if (once && (intent.action === 'message_deleted' || intent.action === 'status_deleted')) {
         return intent.action === 'message_deleted'
@@ -510,6 +526,7 @@ async function execute(ctx, intent) {
         case 'report_now':
         case 'report_set':
         case 'report_state': return answerReport(ctx, intent);
+        case 'seen_show': return answerSeen(ctx, intent);
         case 'radar_add':
         case 'radar_off':
         case 'radar_list': return answerRadar(ctx, intent);

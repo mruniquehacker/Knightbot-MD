@@ -115,6 +115,11 @@ async function live({ step, later = 0, prepare }, task) {
                 }]);
                 return wait(60);
             },
+            // quelqu'un a lu mon message, comme Baileys l'annonce
+            read: (id, chat, person, at = Date.now()) => {
+                sock.ev.emit('message-receipt.update', [{ key: { remoteJid: chat, id, fromMe: true, participant: person }, receipt: { userJid: person, readTimestamp: Math.floor(at / 1000) } }]);
+                return wait(30);
+            },
             said: (chat, pattern, from = 0) => sent.slice(from).some((s) => s.to === chat && pattern.test(s.text || s.caption || '')),
             gets: (chat, id) => until(() => sent.some((s) => (!chat || s.to === chat) && s.file.includes(`MEDIA-${id};`))),
             publishes: (words) => until(() => calls.some(([name, to, message]) => {
