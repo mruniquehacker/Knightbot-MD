@@ -77,6 +77,15 @@ const named = files.flatMap((file) => fs.readFileSync(path.join(project, file), 
     .flatMap((line, i) => (/knight/i.test(line) && !/^ \* Knight Bot|mawugandudji\/Knightbot-MD/.test(line) ? [`${file}:${i + 1}`] : [])));
 check('le bot ne se présente plus sous l\'ancien nom', !named.length, named.join(' '));
 
+// 27/12/2026 : lib/envois.js avait pris « envois.json », déjà celui des chansons envoyées (lib/choix.js)
+const SHARED = ['messageCount.json', 'warnings.json']; // voulu : effacement des données, et .warn avec .warnings
+const owners = new Map();
+for (const file of files.filter((name) => /^(?:lib|commands)\//.test(name))) {
+    for (const [, , name] of fs.readFileSync(path.join(project, file), 'utf8').matchAll(/(dataPath|savedState)\('([\w-]+\.json)'/g)) owners.set(name, new Set([...(owners.get(name) || []), file]));
+}
+const shared = [...owners].filter(([name, list]) => list.size > 1 && !SHARED.includes(name)).map(([name, list]) => `${name} : ${[...list].join(' et ')}`);
+check('un fichier de données n\'appartient qu\'à une seule fonction', owners.size > 10 && !shared.length, shared.join(' ; ') || `${owners.size} fichiers vus`);
+
 (async () => {
 const { runCommand } = require('../lib/commandLoader');
 const wrong = [];
