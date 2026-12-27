@@ -3,6 +3,11 @@ const settings = require('./settings');
 const account = require('./lib/account');
 const { startAccount } = require('./lib/connection');
 const neverLinked = require('./lib/neverLinked');
+const live = require('./lib/live');
+const archive = require('./lib/archive');
+const encours = require('./lib/encours');
+const envois = require('./lib/envois');
+const tellParent = (message) => { if (process.connected) process.send(message); }; // index.js
 
 const START_DELAY_MS = Number(process.env.START_DELAY_MS ?? 3000); // entre deux comptes
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -34,14 +39,31 @@ let stopping = false;
 let started = false;
 let busy = 0;
 
-function shutdown() {
+// Arrêt demandé : les envois commencés finissent, tout est écrit, puis les connexions se ferment.
+// quick : index.js est mort, un autre bot peut démarrer d'un instant à l'autre. Ce qui est coupé reprend au retour.
+async function shutdown(quick) {
+    if (quick) setTimeout(() => process.exit(0), 5000);
+    if (stopping) return;
     stopping = true;
-    for (const connection of running.values()) connection.stop();
-    setTimeout(() => process.exit(0), 2500);
+    live.freeze();
+    try {
+        const cut = quick ? [] : await encours.finish();
+        for (const { number, what } of cut) {
+            if (!what || !number) continue;
+            account.run(account.get(number), () => envois.add(`coupe:${Date.now()}:${what}`,
+                `⚠️ J'ai redémarré avant la fin de ta demande « ${what} ». Si rien n'est arrivé, redemande-la.`));
+        }
+    } catch (error) {
+        console.error('Arrêt :', error);
+    }
+    // stop() écrit les derniers messages, puis referme la session une fois les écritures de WhatsApp passées
+    await Promise.allSettled([...[...running.values()].map((connection) => connection.stop()), ...closings.values()]);
+    account.forEach(() => { try { archive.close(); } catch (error) { console.error('Archive non refermée :', error.message); } });
+    process.exit(0);
 }
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
-process.on('disconnect', shutdown); // index.js s'est arrêté
+process.on('SIGINT', () => shutdown());
+process.on('SIGTERM', () => shutdown());
+process.on('disconnect', () => shutdown(true)); // index.js s'est arrêté
 
 // plus aucune connexion ni demande en cours : le processus n'a plus rien à faire
 const idle = () => started && !stopping && !running.size && !busy;
@@ -60,8 +82,10 @@ function open(number, { onStopped, ...options }) {
         let stoppedEarly = false;
         connection = await startAccount(number, {
             ...options,
+            onOpen: () => { tellParent({ type: 'opened', number }); options.onOpen?.(); },
             onStopped: (why, reason, closing) => {
                 stoppedEarly = true;
+                if (!stopping) tellParent({ type: 'gone', number });
                 // jamais liée : le dossier s'en va dès que la base est refermée
                 busy++;
                 closings.set(number, Promise.resolve(closing)
@@ -73,7 +97,10 @@ function open(number, { onStopped, ...options }) {
             }
         });
         if (connection && !stoppedEarly) running.set(number, connection);
-        if (!connection && !stoppedEarly) await neverLinked.clean(number);
+        if (!connection && !stoppedEarly) {
+            tellParent({ type: 'gone', number });
+            await neverLinked.clean(number);
+        }
     }).finally(() => { busy--; checkIdle(); });
     queues.set(number, task.catch(() => { }));
     return task;
@@ -156,6 +183,15 @@ process.on('message', (message) => {
             })
             .catch((error) => console.error(`[${message.number}] Arrêt impossible :`, error.message))
             .finally(() => { busy--; checkIdle(); });
+    }
+    // un mot du gardien (« ✅ Redémarré... »), sur disque avant de partir : dit une seule fois
+    if (message?.type === 'tell' && account.isLoaded(settings.ownerNumber)) {
+        try {
+            account.run(account.get(settings.ownerNumber), () => envois.add(message.key, message.text));
+            tellParent({ type: 'told', key: message.key });
+        } catch (error) {
+            console.error('Message du gardien non gardé :', error.message); // redonné à la prochaine connexion d'un compte
+        }
     }
     if (message?.type === 'pair') {
         const report = (event) => {

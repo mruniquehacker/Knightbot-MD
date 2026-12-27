@@ -24,6 +24,29 @@ Pour relier avec un code à 8 caractères : `node index.js --pairing-code`.
 
 La commande `.menu` liste les commandes.
 
+## Avec PM2 : relancé tout seul, et `.restart` depuis WhatsApp
+
+Les comptes doivent déjà être reliés. Arrête d'abord le bot lancé à la main (Ctrl+C) : deux bots se déconnecteraient l'un l'autre.
+
+```bash
+npm install -g pm2             # une seule fois
+pm2 start ecosystem.config.js  # lancer, depuis le dossier du bot
+pm2 logs mawubot               # voir les logs (Ctrl+C pour sortir, le bot continue)
+pm2 status                     # en marche ou pas
+pm2 stop mawubot               # arrêter
+pm2 start mawubot              # relancer après un arrêt
+pm2 save && pm2 startup        # facultatif : démarrer avec l'ordinateur (recopie la ligne affichée)
+```
+
+PM2 lance `gardien.js`, qui lance le bot depuis une copie du code (`versions/`, jamais dans git). Modifier un fichier ne change donc rien au bot qui tourne : le nouveau code part avec `.restart` ou `pm2 restart mawubot`.
+
+- `.restart` vérifie le code avant de s'arrêter. Une erreur : rien ne s'arrête.
+- Le nouveau code plante ou ne se connecte pas en 2 minutes : la version d'avant revient, le nouveau code reste dans le dossier et sur une branche `secours/<date>`.
+- 5 plantages d'affilée : tout s'arrête. Corrige, puis `pm2 start mawubot`.
+- Le retour en arrière ne concerne que le code du bot : ni `node_modules/`, ni `.env`, ni les données.
+- `.restart` ne recharge pas le gardien lui-même (`gardien.js`, `lib/gardien/`) : pour lui, `pm2 restart mawubot`. Pour `ecosystem.config.js` : `pm2 delete mawubot`, puis `pm2 start ecosystem.config.js`.
+- `node index.js --add` : fais `pm2 stop mawubot` avant. `.pair` marche sans rien arrêter.
+
 ## Plusieurs comptes
 
 Chaque numéro a son dossier `accounts/<numéro>/` (session, réglages, fichiers). Rien n'est partagé entre comptes.

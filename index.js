@@ -20,14 +20,22 @@ const { fork } = require('child_process');
 const settings = require('./settings');
 const account = require('./lib/account');
 const neverLinked = require('./lib/neverLinked');
+const { holder } = require('./lib/unSeulBot');
 
 const PER_PROCESS = Number(process.env.ACCOUNTS_PER_PROCESS) || 25;
 const START_DELAY_MS = Number(process.env.START_DELAY_MS ?? 3000);
+const RETRY_MS = Number(process.env.RELANCE_MS) || 1000;
+const MAX_CRASHES = 5;
+const STOP_MS = 70 * 1000; // le temps de finir les envois (60 s au plus, lib/encours.js)
+const ALREADY = 78; // un autre bot tourne : PM2 ne doit pas insister
+// Lancé par gardien.js, qui redémarre et revient en arrière. Les messages échangés sont décrits là-bas.
+const managed = process.env.GARDIEN === '1' && !!process.send;
+const tellKeeper = (message) => { if (managed && process.connected) process.send(message); };
 const lockFile = () => path.join(account.root(), '.lock');
 
-function fail(message) {
+function fail(message, code = 1) {
     console.error(message);
-    process.exit(1);
+    process.exit(code);
 }
 
 function parseNumber(text) {
@@ -44,15 +52,8 @@ const ask = (text) => new Promise((resolve) => {
 // Deux bots sur les mêmes sessions se déconnecteraient l'un l'autre
 function lock() {
     fs.mkdirSync(account.root(), { recursive: true });
-    try {
-        const pid = Number(fs.readFileSync(lockFile(), 'utf8'));
-        if (pid && pid !== process.pid) {
-            process.kill(pid, 0); // lève une erreur si ce processus n'existe plus
-            fail(`Le bot tourne déjà (processus ${pid}). Arrête-le d'abord.`);
-        }
-    } catch (error) {
-        if (!['ENOENT', 'ESRCH'].includes(error.code)) throw error;
-    }
+    const pid = holder(lockFile());
+    if (pid) fail(`Le bot tourne déjà (processus ${pid}). Arrête-le d'abord.`, ALREADY);
     fs.writeFileSync(lockFile(), String(process.pid));
     process.on('exit', () => { try { fs.rmSync(lockFile(), { force: true }); } catch (_) { } });
 }
@@ -94,6 +95,8 @@ async function main() {
     });
     if (!numbers.length) fail('Aucun compte actif. Ajoute-en un : node index.js --add <numéro>');
 
+    tellKeeper({ type: 'accounts', numbers });
+
     const shards = new Set(); // un processus et ses comptes
     const requests = new Map(); // demandes .pair en cours : qui a demandé, qui s'en occupe
     let stopping = false;
@@ -116,10 +119,12 @@ async function main() {
         const startedAt = Date.now();
         shard.child = child;
         shards.add(shard);
+        tellKeeper({ type: 'worker', pid: child.pid, alive: true });
         child.on('message', (message) => control(shard, message));
         child.on('error', (error) => console.error('Processus injoignable :', error.message));
         child.on('exit', (code, signal) => {
             shard.child = null;
+            tellKeeper({ type: 'worker', pid: child.pid, alive: false });
             for (const [id, request] of requests) {
                 if (request.to !== shard) continue;
                 requests.delete(id);
@@ -127,21 +132,34 @@ async function main() {
             }
             if (stopping || code === 0) {
                 shards.delete(shard);
-                if (!shards.size && !restarts) process.exit(0);
+                if (stopping ? ![...shards].some((other) => other.child) : !shards.size && !restarts) process.exit(0);
                 return;
             }
             // plantage : ce processus seul est relancé, de plus en plus lentement
             const next = Date.now() - startedAt > 10 * 60 * 1000 ? 1 : failures + 1;
-            const wait = Math.min(5 * 60 * 1000, 1000 * 2 ** next);
+            tellKeeper({ type: 'crash', reason: `processus arrêté (${signal || code})` });
+            // lancé par le gardien : jamais de boucle. Les autres processus, eux, continuent.
+            if (managed && next >= MAX_CRASHES) {
+                console.error(`${MAX_CRASHES} plantages d'affilée : abandon des comptes ${shard.numbers.join(', ')}.`);
+                shards.delete(shard);
+                if (shards.size || restarts) {
+                    const holder = [...shards].find((other) => other.child && other.numbers.includes(settings.ownerNumber));
+                    return send(holder?.child, { type: 'tell', key: `abandon:${Date.now()}`, text: `❌ ${MAX_CRASHES} plantages d'affilée : ces comptes sont arrêtés, les autres continuent. ${shard.numbers.map((number) => `+${number}`).join(', ')}\nPour les relancer : .restart` });
+                }
+                tellKeeper({ type: 'giveUp' });
+                return setTimeout(() => process.exit(ALREADY), 200);
+            }
+            const wait = Math.min(5 * 60 * 1000, RETRY_MS * 2 ** next);
             console.error(`Processus arrêté (${signal || code}). Relance dans ${wait / 1000} s.`);
             restarts++;
-            setTimeout(() => { restarts--; launch(shard, 0, next); }, wait);
+            setTimeout(() => { restarts--; if (!stopping) launch(shard, 0, next); }, wait);
         });
     }
 
     // .pair et .unpair : demandes d'un processus, et réponses de celui qui s'en occupe
     function control(shard, message) {
         if (stopping) return;
+        if (['opened', 'gone', 'told'].includes(message.type)) return tellKeeper(message);
         if (message.type === 'event') {
             const request = requests.get(message.id);
             if (!request) return;
@@ -149,6 +167,13 @@ async function main() {
             return send(request.from, { ...message, id: request.id });
         }
         if (message.type !== 'request') return;
+
+        if (message.action === 'restart') {
+            if (!managed) return send(shard.child, { type: 'event', id: message.id, event: 'alone' });
+            const id = ++nextRequest;
+            requests.set(id, { from: shard.child, id: message.id, to: null });
+            return tellKeeper({ type: 'restart', id, messageId: message.number });
+        }
 
         const number = account.readNumber(message.number);
         const answer = (event, reason) => send(shard.child, { type: 'event', id: message.id, event, reason });
@@ -185,11 +210,31 @@ async function main() {
         launch({ numbers: numbers.slice(i, i + PER_PROCESS) }, i * START_DELAY_MS);
     }
 
+    // les réponses du gardien à .restart, et ce qu'il me fait dire
+    if (managed) {
+        process.on('message', (message) => {
+            if (message?.type === 'tell') {
+                const holder = [...shards].find((shard) => shard.child && shard.numbers.includes(settings.ownerNumber));
+                return send(holder?.child, message);
+            }
+            if (message?.type !== 'event') return;
+            const request = requests.get(message.id);
+            requests.delete(message.id);
+            send(request?.from, { ...message, id: request?.id });
+        });
+        process.on('disconnect', () => shutdown('SIGTERM')); // plus de gardien : PM2 en relance un, qui relancera le bot
+    }
+
     const shutdown = (signal) => {
+        if (stopping) return;
         stopping = true;
-        for (const shard of shards) shard.child?.kill(signal);
-        setTimeout(() => process.exit(0), 5000).unref();
-        if (![...shards].some((shard) => shard.child)) process.exit(0);
+        const children = () => [...shards].filter((shard) => shard.child);
+        for (const shard of children()) shard.child.kill(signal);
+        setTimeout(() => {
+            for (const shard of children()) shard.child.kill('SIGKILL');
+            process.exit(0);
+        }, STOP_MS).unref();
+        if (!children().length) process.exit(0);
     };
     process.on('SIGINT', () => shutdown('SIGINT'));
     process.on('SIGTERM', () => shutdown('SIGTERM'));

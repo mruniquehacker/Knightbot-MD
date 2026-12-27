@@ -34,3 +34,6 @@ yarn-error.log*
 
 # Essais de publication (journaux avec numéros masqués)
 essais/
+
+# Copies du code lancées par gardien.js
+versions/

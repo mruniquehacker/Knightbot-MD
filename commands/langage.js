@@ -7,6 +7,7 @@ const { parse, complete, describe } = require('../lib/langage');
 const { REFUSALS, MAX_PEOPLE } = require('../lib/langageStatuts');
 const { understand } = require('../lib/langageProche');
 const phrases = require('../lib/phrases');
+const { mayRestart } = require('./redemarrer');
 const viewonce = require('./viewonce');
 const antidelete = require('./antidelete');
 const repost = require('./repost');
@@ -70,7 +71,8 @@ const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive
     'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show',
     'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show', 'lock_show', 'lock_stop', 'fans_show',
     'vault_put', 'vault_list', 'vault_get', 'vault_drop', 'vault_empty', 'plan_add', 'plan_list', 'plan_cancel', 'plan_now', 'survey_show', 'survey_image'];
-const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
+const isRestart = (intent) => intent?.action === 'command' && intent.name === 'restart';
+const isPrivate = (intent) => PRIVATE.includes(intent?.action) || isRestart(intent) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
 const say = (ctx, text) => (isPrivate(ctx.intent) ? tell(ctx, text) : ctx.sock.sendMessage(ctx.message.key.remoteJid, { text }));
@@ -154,6 +156,7 @@ async function launch(ctx, { name, args }, people) {
     const { runCommand } = require('../lib/commandLoader');
     const { message } = ctx;
     const asked = asCommand(message, `.${name}${args ? ` ${args}` : ''}`, people);
+    if (ctx.answeredAt) asked.messageTimestamp = ctx.answeredAt; // « 1 » à une proposition : la demande date de maintenant
     const sock = Object.create(ctx.sock, {
         sendMessage: { value: (to, content, options) => ctx.sock.sendMessage(to, content, options?.quoted === asked ? { ...options, quoted: message } : options) }
     });
@@ -720,7 +723,7 @@ async function takeAnswer(sock, message, text) {
     if (!waiting) return false;
     if (waiting.kind === 'sticker' && await sticker.takeMedia(sock, message, waiting)) return true; // la photo ou l'audio attendu
     if (!text) return false;
-    const ctx = { sock, message: unpack(waiting.message), intent: waiting.intent };
+    const ctx = { sock, message: unpack(waiting.message), intent: waiting.intent, answeredAt: message.messageTimestamp };
 
     if (/^(non|annule[rz]?|stop|rien|laisse( tomber)?)$/i.test(text)) {
         pending.delete(chat);
@@ -841,7 +844,11 @@ async function handleSentence(sock, message) {
         const before = pending.get('moi');
         pending.delete(chatOf(sock, message));
         if (!rest) return false; // ".bot" seul : le menu habituel
-        const { intent, choices } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
+        const { intent, choices: found } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
+        // le redémarrage n'existe que pour le propriétaire du bot : pour les autres, ni proposé, ni fait, ni dit
+        const choices = found?.filter((choice) => mayRestart() || !isRestart(choice.intent));
+        if (isRestart(intent) && !mayRestart()) return true;
+        if (found && !choices.length) return await say({ sock, message }, NOT_UNDERSTOOD).then(() => true);
         if (choices) return await propose({ sock, message }, choices, text).then(() => true);
         if (intent.action === 'unknown' && !intent.missing) phrases.miss(rest);
         await proceed({ sock, message, intent, ...(before?.kind === 'promises' && { listed: before }) }, intent, text);

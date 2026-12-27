@@ -51,7 +51,8 @@ if (process.argv[2] === '--phase') {
         t.emit('contacts.upsert', [{ id: PAUL, name: 'Paul' }]);
         await t.wait(100);
         result.lines = [];
-        const work = menuPhrases().list.filter((_, i) => i % BATCHES === batch).filter((x) => x.phrase && understood(x).intent.action === 'command');
+        const work = menuPhrases().list.filter((_, i) => i % BATCHES === batch).filter((x) => x.phrase && understood(x).intent.action === 'command')
+            .filter((x) => x.name !== 'restart'); // muette ici, où je ne suis pas l'owner : tests/redemarrage.test.js
         for (const [i, { name, phrase }] of work.entries()) {
             const { intent } = understood({ name, phrase });
             const reply = replyTo(name, phrase);

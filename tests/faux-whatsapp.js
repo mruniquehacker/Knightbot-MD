@@ -24,7 +24,7 @@ const realTimeout = global.setTimeout;
 global.setTimeout = (task, ms, ...args) => realTimeout(task, ms >= 300 && ms <= 20000 ? ms / 20 : ms, ...args);
 const wait = (ms) => new Promise((resolve) => realTimeout(resolve, ms));
 
-const root = process.cwd();
+const root = process.env.FAUX_RACINE || process.cwd();
 const real = require(path.join(root, 'node_modules/@whiskeysockets/baileys'));
 const picture = fs.readFileSync(path.join(root, 'assets/bot_image.jpg'));
 const numberOf = (jid) => String(jid || '').split(/[:@]/)[0];
