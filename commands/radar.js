@@ -1,5 +1,6 @@
 // Le radar : me prévenir quand un mot est écrit, ou quand quelqu'un publie un statut. Phrases : lib/langageRadar.js.
-// radar.json du compte : { rules: [{ word, words, name, who: { ids, name }, place: { ids, name }, status, moves, at }] }
+// radar.json du compte : { rules: [{ word, words, name, who: { ids, name }, place: { ids, name }, status, reply, moves, at }] }
+//   reply : la prochaine réponse de who, une seule fois ; la règle disparaît avec l'alerte
 //   moves : ce qui change dans un groupe (lib/mouvements.js), parmi left, admin, name, photo
 //   word : ce que j'ai demandé ; words : ce qui est cherché, en mots entiers, sans accents ni majuscules
 // Vide au départ. L'alerte arrive seulement dans ma discussion ; lib/envois.js garantit une seule alerte par message.
@@ -9,7 +10,7 @@ const envois = require('../lib/envois');
 const jsonFile = require('../lib/jsonFile');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
-const { identitiesOf, ownIds, nameMe, senderOf } = require('../lib/identity');
+const { normalizeJid, identitiesOf, ownIds, nameMe, senderOf } = require('../lib/identity');
 const { wordOf, REFUSALS } = require('../lib/langageRadar');
 const { words } = require('../lib/mots');
 const { getGroupName, toNumber } = require('./viewonce');
@@ -41,9 +42,9 @@ function myNames(sock) {
 
 const quoted = (list) => list.map((word) => `« ${word} »`).join(' ou ');
 const scope = ({ who, place }) => `${who ? `, écrit par ${who.name}` : ''}${place ? `, dans ${place.name}` : ''}`;
-const describe = (rule) => (rule.moves ? describeMoves(rule) : rule.status ? `les statuts de ${rule.who.name}` : rule.name ? `ton nom (${quoted(rule.words)}) dans ${rule.place ? rule.place.name : 'les groupes'}${rule.who ? `, écrit par ${rule.who.name}` : ''}`
+const describe = (rule) => (rule.moves ? describeMoves(rule) : rule.reply ? `la prochaine réponse de ${rule.who.name}${rule.place ? `, dans ${rule.place.name}` : ''}` : rule.status ? `les statuts de ${rule.who.name}` : rule.name ? `ton nom (${quoted(rule.words)}) dans ${rule.place ? rule.place.name : 'les groupes'}${rule.who ? `, écrit par ${rule.who.name}` : ''}`
     : `« ${rule.word} »${scope(rule)}`);
-const keyOf = (rule) => JSON.stringify([rule.words, !!rule.name, !!rule.status, rule.moves, rule.who?.ids[0], rule.place?.ids[0]]);
+const keyOf = (rule) => JSON.stringify([rule.words, !!rule.name, !!rule.status, !!rule.reply, rule.moves, rule.who?.ids[0], rule.place?.ids[0]]);
 const same = (a, b) => keyOf(a) === keyOf(b);
 
 // who, place : déjà trouvés, { ids, name }. Renvoie { text }, ou { ask } s'il manque le mot.
@@ -54,6 +55,7 @@ function add(sock, intent, { who, place, hidden } = {}) {
     const rule = { at: Date.now(), ...(who && { who }), ...(place && { place }) };
     if (wish.moves) rule.moves = wish.moves;
     else if (wish.status) rule.status = true;
+    else if (wish.reply) rule.reply = true;
     else if (wish.name) {
         rule.name = true;
         rule.words = myNames(sock);
@@ -61,7 +63,7 @@ function add(sock, intent, { who, place, hidden } = {}) {
     } else Object.assign(rule, { word: wish.word, words: [nameSearch.normalize(wish.word)] });
 
     const list = rules();
-    const how = rule.moves ? `pour ${describe(rule)}` : rule.status ? `dès que ${who.name} publie un statut` : `si quelqu'un écrit ${describe(rule)}`.replace(/quelqu'un écrit (.+), écrit par (.+?)(?=, dans|$)/, '$2 écrit $1');
+    const how = rule.moves ? `pour ${describe(rule)}` : rule.reply ? `dès que ${who.name} ${place ? `écrit dans ${place.name}` : 'te répond'}, une seule fois` : rule.status ? `dès que ${who.name} publie un statut` : `si quelqu'un écrit ${describe(rule)}`.replace(/quelqu'un écrit (.+), écrit par (.+?)(?=, dans|$)/, '$2 écrit $1');
     if (list.some((one) => same(one, rule))) return { text: `C'est déjà fait : je te préviens ${how}.` };
     if (list.length >= MAX_RULES) return { text: `Tu as déjà ${MAX_RULES} alertes. Enlèves-en une : « .bot mes alertes ».` };
     save([...list, rule]);
@@ -96,6 +98,7 @@ function off(intent, found) {
     const wanted = intent.word && nameSearch.normalize(intent.word);
     const about = (rule, name) => rule.who && nameSearch.search(name, [rule.who]).length;
     const hit = list.filter((rule) => (intent.all ? true : intent.name ? rule.name
+        : intent.reply ? rule.reply && (found?.who ? found.who.ids.some((id) => rule.who.ids.includes(id)) : about(rule, intent.target.name))
         : intent.status ? rule.status && about(rule, intent.target.name)
             : (rule.words?.includes(wanted) && (!intent.target || about(rule, intent.target.name))) || about(rule, intent.word)));
     if (!hit.length) return unknown(list);
@@ -115,27 +118,43 @@ const says = (text, word) => ` ${text} `.includes(` ${word} `);
 const cut = (text, max = 200) => (text.length > max ? `${text.slice(0, max)}…` : text);
 
 // Appelé par lib/connection.js dès la réception, en direct ou hors ligne ; aussi pour un message modifié
-async function check(sock, { key, described, association, pushName, time }) {
+async function check(sock, { key, described, association, pushName, time, toMe, edited }) {
     const isStatus = key.remoteJid === STATUS, isGroup = key.remoteJid.endsWith('@g.us');
     const text = nameSearch.normalize(described.text);
     const tagged = isGroup && ownIds(sock).some((id) => new RegExp(`@${id.split('@')[0]}(?!\\d)`).test(described.text || ''));
+    const written = !isStatus && !edited && (described.type !== 'unknown' || described.text);
+    const concerns = (rule) => {
+        if (rule.moves) return false;
+        if (rule.reply) return written && (!isGroup || rule.place || toMe || tagged); // dans un groupe : à moi, ou là où je l'ai demandé
+        if (rule.status) return isStatus;
+        return !isStatus && (!rule.name || isGroup) && (rule.words.some((word) => says(text, word)) || (rule.name && tagged));
+    };
     // le plus rapide d'abord : la plupart des messages ne concernent aucune règle
-    const possible = rules().filter((rule) => time + 1000 > rule.at && !rule.moves && (rule.status ? isStatus
-        : !isStatus && (!rule.name || isGroup) && (rule.words.some((word) => says(text, word)) || (rule.name && tagged))));
+    const possible = rules().filter((rule) => time + 1000 > rule.at && concerns(rule));
     if (!possible.length) return;
 
     const sender = await identitiesOf(sock, senderOf(key));
     const chat = isGroup ? [key.remoteJid] : await identitiesOf(sock, [key.remoteJid, key.remoteJidAlt]);
     const has = (list, wanted) => !wanted || wanted.ids.some((id) => list.includes(id));
-    const rule = possible.find((one) => has(sender, one.who) && has(chat, one.place));
-    if (!rule) return;
+    if (!possible.some((one) => has(sender, one.who) && has(chat, one.place))) return;
 
     const name = personName({ author: sender.find((id) => !id.endsWith('@lid')) || sender[0], author_alt: sender[1], from_me: 0, name: (pushName || '').trim() || null }, sender);
     const kind = LABELS[described.type] && described.type !== 'text' ? ` (${LABELS[described.type].toLowerCase()})` : '';
     const id = isOtherVersion(association) ? association.parentId : (isStatus && albumOf(association)) || key.id;
     const place = isGroup ? `dans ${await getGroupName(sock, key.remoteJid)}` : 'en privé';
+    const words = described.text ? ` :\n« ${cut(nameMe(sock, described.text))} »` : '.';
+
+    // d'ici à la fin, rien n'attend : deux messages reçus ensemble ne donnent qu'une alerte « réponse »
+    const hit = possible.filter((one) => rules().includes(one) && has(sender, one.who) && has(chat, one.place));
+    if (!hit.length) return;
+    const replies = hit.filter((rule) => rule.reply), [rule] = hit;
+    if (replies.length) {
+        const added = envois.add(`radar:${id}`, `🔔 ${name} ${replies.every((one) => one.place) ? 'a écrit' : 't\'a répondu'} ${place}, le ${when(time)}${kind}${words}\n\nL'alerte est terminée.`);
+        if (added) save(rules().filter((one) => !replies.includes(one)));
+        return;
+    }
     envois.add(`radar:${id}`, isStatus ? `🟢 ${name} a publié un statut${kind}, le ${when(time)}.`
-        : `📡 ${name} a écrit ${rule.name ? 'ton nom' : `« ${rule.word} »`} ${place}, le ${when(time)}${kind} :\n« ${cut(nameMe(sock, described.text))} »`);
+        : `📡 ${name} a écrit ${rule.name ? 'ton nom' : `« ${rule.word} »`} ${place}, le ${when(time)}${kind}${words}`);
 }
 
 // Un départ, un nouvel admin, un nouveau nom ou une nouvelle photo. Ce que j'ai fait moi-même ne m'est pas annoncé.
@@ -171,7 +190,10 @@ function handleUpsert(sock, { messages }) {
         const described = describeContent(message.message);
         if (!described || described.type === 'album') continue;
         const time = Math.min(toNumber(message.messageTimestamp) * 1000 || Date.now(), Date.now());
-        jobs.push(guarded(check(sock, { key, described, association, pushName: message.pushName, time })));
+        // une réponse à l'un de mes messages, ou une mention
+        const context = Object.values(content || {}).find((value) => value?.contextInfo)?.contextInfo;
+        const toMe = [context?.participant, ...(context?.mentionedJid || [])].map(normalizeJid).some((id) => id && ownIds(sock).includes(id));
+        jobs.push(guarded(check(sock, { key, described, association, pushName: message.pushName, time, toMe })));
     }
     return Promise.all(jobs);
 }
@@ -182,7 +204,7 @@ function handleUpdate(sock, updates) {
     return Promise.all((updates || []).map(({ key, update }) => {
         const content = update?.message?.editedMessage?.message;
         const described = content && !key?.fromMe && key?.remoteJid !== STATUS && describeContent(content);
-        return described && guarded(check(sock, { key, described, time: Date.now() }));
+        return described && guarded(check(sock, { key, described, time: Date.now(), edited: true }));
     }));
 }
 
@@ -200,4 +222,9 @@ module.exports.help = [{
     phrases: ['préviens-moi si quelqu\'un dit mon nom', 'préviens-moi si quelqu\'un dit mawulabs', 'préviens-moi dès que Awa publie un statut', 'arrête de me prévenir pour mawulabs', 'mes alertes'],
     text: 'Une alerte dans ta discussion, même si le groupe est en sourdine. Mots entiers seulement, une seule alerte par message.',
     options: ['Une seule personne : « préviens-moi si Awa dit argent »', 'Un seul groupe : « préviens-moi si quelqu\'un dit promo dans ce groupe »', 'Ton nom est surveillé dans les groupes, pas en privé']
+}, {
+    section: 'echappe', names: ['bot'], title: 'Dès qu\'il répond',
+    phrases: ['préviens-moi dès que Awa me répond', 'arrête de me prévenir quand Awa me répond'],
+    text: 'Une seule alerte, au premier message de cette personne : en privé, ou dans un groupe si elle te répond ou te cite. Puis l\'alerte s\'éteint.',
+    options: ['Écris la phrase dans ta discussion avec toi-même : ailleurs, les autres la voient', 'Je ne surveille jamais si la personne est en ligne']
 }];

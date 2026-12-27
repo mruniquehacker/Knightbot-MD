@@ -5,7 +5,7 @@ const archive = require('../lib/archive');
 const { ownIds, findMember } = require('../lib/identity');
 const { REFUSALS } = require('../lib/langageSorties');
 const { getGroupName } = require('./viewonce');
-const { personName, when } = require('./memoire');
+const { nameOf, when } = require('./memoire');
 
 const SHOWN = 15;
 const ICONS = { left: '🚪', admin: '👑', name: '✏️', photo: '🖼️' };
@@ -14,7 +14,6 @@ const NONE = { left: 'Aucun départ', admin: 'Aucun nouvel admin', name: 'Aucun 
 const TITLES = { left: 'Départs', admin: 'Nouveaux admins', name: 'Changements de nom', photo: 'Changements de photo' };
 
 const andList = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} et ${list.at(-1)}` : list[0]);
-const nameOf = (ids) => personName({ author: ids[0], author_alt: ids[1], from_me: 0, name: archive.nameSeen(ids) }, ids);
 const describeMoves = ({ moves, who, place }) => `${who && moves.length === 1 ? `le départ de ${who.name}` : andList(moves.map((kind) => WORDS[kind]))}, dans ${place ? place.name : 'tous tes groupes'}`;
 
 // { kind, people: [[ids]], actor: [ids], alone, detail } -> « Awa a retiré Paul de Famille ». group vide : sans le nom du groupe.

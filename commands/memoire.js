@@ -20,6 +20,7 @@ function personName(row, ids = [row.author, row.author_alt]) {
     const phone = ids.find((id) => id?.endsWith('@s.whatsapp.net'));
     return saved?.name || (ids[0] === row.author && row.name) || (phone ? `+${phone.split('@')[0]}` : 'numéro masqué');
 }
+const nameOf = (ids) => personName({ author: ids[0], author_alt: ids[1], from_me: 0, name: archive.nameSeen(ids) }, ids);
 const placeName = async (sock, row) => (row.chat.endsWith('@g.us') ? `groupe ${await getGroupName(sock, row.chat)}` : 'discussion privée');
 
 // { from, to, label } -> « (hier) »
@@ -143,7 +144,7 @@ async function find(sock, { mytho, who, name, mine, place, placeLabel, topic, ki
     return start(sock, { title: `🔎 *Trouvé${about}* : ${count}`, style: 'said', ids });
 }
 
-module.exports = { edited, deleted, find, more, content, personName, placeName, when };
+module.exports = { edited, deleted, find, more, content, personName, nameOf, placeName, when };
 
 // Description pour .menu (lib/menu.js)
 const own = { section: 'memoire', names: ['bot'] };

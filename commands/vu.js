@@ -5,7 +5,7 @@ const { identitiesOf, nameMe } = require('../lib/identity');
 const { REFUSALS } = require('../lib/langageVu');
 const { getGroupName } = require('./viewonce');
 const { LABELS } = require('./antidelete');
-const { personName, when } = require('./memoire');
+const { nameOf, when } = require('./memoire');
 
 const SHOWN = 20;
 const HIDDEN = 'Ceux qui ont coupé leurs confirmations de lecture n\'apparaissent pas.';
@@ -40,7 +40,7 @@ async function run(sock, { refused, all }, { quoted, place }) {
     for (const one of archive.seenOf(row)) {
         const ids = await identitiesOf(sock, [one.person]);
         const key = ids.find((id) => !id.endsWith('@lid')) || ids[0];
-        const known = readers.get(key) || { name: personName({ author: ids[0], author_alt: ids[1], from_me: 0, name: archive.nameSeen(ids) }, ids), at: null, silent: !ids.some((id) => answered.has(id)) };
+        const known = readers.get(key) || { name: nameOf(ids), at: null, silent: !ids.some((id) => answered.has(id)) };
         known.at ??= one.read_at;
         if (one.reacted_at) known.silent = false;
         if (one.read_at || one.reacted_at) readers.set(key, known);

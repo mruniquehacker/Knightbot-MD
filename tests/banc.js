@@ -172,6 +172,7 @@ function bench(file) {
     for (const item of ['commands', 'lib', 'data-langage', 'assets', 'main.js', 'index.js', 'worker.js', 'config.js', 'settings.js', 'package.json']) {
         fs.cpSync(path.join(project, item), path.join(code, item), { recursive: true });
     }
+    fs.mkdirSync(path.join(code, 'tmp'), { recursive: true }); // sinon .cleartmp dépend de l'essai qui le crée le premier
     fs.symlinkSync(path.join(project, 'node_modules'), path.join(code, 'node_modules'));
     process.on('exit', () => fs.rmSync(temp, { recursive: true, force: true }));
     process.on('SIGINT', () => process.exit(130));

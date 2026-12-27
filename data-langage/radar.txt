@@ -48,6 +48,20 @@ je veux savoir quand {nom} met un statut
 dès que {nom} publie un statut préviens moi
 notify me when {nom} posts a status
 
+= préviens-moi dès que {nom} me répond
+préviens moi quand {nom} me répond
+préviens moi quand {nom} m'écrit
+préviens moi si {nom} m'envoie un message
+préviens moi quand {nom} répond
+avertis moi dès que {nom} répond
+alerte moi quand {nom} me répond
+dis moi quand {nom} me répond
+je veux savoir quand {nom} me répond
+je veux être prévenu quand {nom} me répond
+dès que {nom} me répond préviens moi
+préviens moi dès que j'ai une réponse de {nom}
+notify me when {nom} replies
+
 = arrête de me prévenir
 arrête les alertes
 arrête le radar

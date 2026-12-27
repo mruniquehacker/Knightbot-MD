@@ -426,7 +426,9 @@ function answerRadar(ctx, intent) {
         let result;
         try {
             const of = (role) => { const target = found.find((one) => one.role === role); return target && { ids: target.ids, name: nameOfTarget(target) }; };
-            result = radar.run(ctx.sock, intent, { who: of('who'), place: of('place') });
+            const who = of('who');
+            if (who && intent.target?.type === 'here') who.name = memoire.nameOf(who.ids); // « Godwin », pas « Discussion avec +228… »
+            result = radar.run(ctx.sock, intent, { who, place: of('place') });
         } catch (error) {
             console.error('Radar :', error.message);
             result = { text: `❌ Ça n'a pas marché : ${archive.reasonOf(error)}.` };
@@ -437,7 +439,11 @@ function answerRadar(ctx, intent) {
         }
         return tell(ctx, result.ask || result.text);
     };
-    if (intent.action !== 'radar_add' || intent.refused) return answer([]);
+    const { sock, message } = ctx;
+    // « dès qu'il me répond » : la personne de cette discussion privée
+    const him = intent.target?.type === 'here';
+    if (him && (inSelfChat(sock, message) || message.key.remoteJid.endsWith('@g.us'))) return tell(ctx, 'Qui ? Écris son nom : « .bot préviens-moi dès que Awa me répond ».');
+    if ((intent.action !== 'radar_add' && !him) || intent.refused) return answer([]);
     return findTargets(ctx, [
         ...queryOf(intent.target).map((q) => ({ ...q, role: 'who', peopleOnly: true })),
         ...queryOf(intent.place).map((q) => ({ ...q, role: 'place' }))
