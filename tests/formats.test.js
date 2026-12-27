@@ -22,9 +22,9 @@ const TESTS = {
     'm4a de YouTube (en morceaux) : le son est gardé tel quel, avec titre, artiste et pochette, et se lit tout de suite': async () => {
         const source = await make('dash.m4a', ...TONE, '-t', '20', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+frag_keyframe+empty_moov+default_base_moof');
         const known = await audioFile.probe(source);
-        const { file, mimetype, seconds, thumbnail } = await audioFile.song(source, dir(), { title: 'L’été', artist: 'A & B', cover: Promise.resolve(cover) }, known);
+        const { file, mimetype, seconds } = await audioFile.song(source, dir(), { title: 'L’été', artist: 'A & B', cover: Promise.resolve(cover) }, known);
         const { format, streams } = await facts(file);
-        if (mimetype !== 'audio/mp4' || seconds !== 20 || !near(format.duration, 20) || !thumbnail) return JSON.stringify(format);
+        if (mimetype !== 'audio/mp4' || seconds !== 20 || !near(format.duration, 20)) return JSON.stringify(format);
         return streams.map((s) => s.codec_name).join() === 'aac,mjpeg' && format.tags.title === 'L’été' && format.tags.artist === 'A & B' && startsFast(file) || JSON.stringify({ format, streams });
     },
     'opus : converti en m4a ; mp3 : gardé en mp3 ; pochette abîmée : le son part sans': async () => {

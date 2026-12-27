@@ -118,7 +118,7 @@ const blockedYoutube = (what, words) => (what === 'soundcloud' ? { list: /calm/i
 const TESTS = [
     // --- Un seul message -----------------------------------------------------
     {
-        name: 'un seul message, la chanson : ⏳ sur ma demande puis enlevé, un audio qui se lit dans la discussion, avec sa carte ; titre, artiste et pochette dedans',
+        name: 'un seul message, la chanson : ⏳ sur ma demande puis enlevé, un audio normal, sans carte (WhatsApp ne la livrait pas aux autres) ; titre, artiste et pochette dans le fichier',
         prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
         lives: [async (t) => {
             for (const [words, chat] of [['.play remma calme down', AWA], ['.bot joue Rema calm down', SELF], ['.bot joue remma calme down', GROUP]]) {
@@ -130,35 +130,24 @@ const TESTS = [
                 const shape = sent.map((s) => (s.react ? `react ${s.react.text}` : s.audio ? 'son' : Object.keys(s).join())).join();
                 if (shape !== 'react ⏳,son,react ') return `${words} : ${shape}`;
                 if (sent.some((s) => s.to !== chat || (s.react && s.react.key.id !== id))) return 'pas au bon endroit';
-                const { fileName, mimetype, ptt, seconds, contextInfo } = sent[1], card = contextInfo?.externalAdReply;
+                const { fileName, mimetype, ptt, seconds, contextInfo } = sent[1];
                 const [tag] = global.tags;
                 if (fileName !== 'Rema - Calm Down.m4a' || mimetype !== 'audio/mp4' || ptt || seconds !== 220) return `${fileName} ${mimetype} ${seconds}`;
-                // la carte est sur le même message, légère, et n'ouvre aucun lien
-                if (card?.title !== 'Calm Down' || card.body !== 'Rema' || card.thumbnail?.[0] !== 0xff || card.thumbnail.length > 30000 || card.sourceUrl || card.showAdAttribution) return `carte : ${JSON.stringify({ ...card, thumbnail: card?.thumbnail?.length })}`;
+                if (contextInfo) return `un ajout au message : ${Object.keys(contextInfo)}`;
                 if (tag.title !== 'Calm Down' || tag.artist !== 'Rema' || !tag.copied || !COVER.equals(tag.cover || Buffer.alloc(0))) return `étiquette : ${tag.title} ${tag.artist} ${tag.copied}`;
             }
             return true;
         }]
     },
     {
-        name: 'carte coupée (SONG_CARD=non), ou sans pochette : l’audio seul, toujours un seul message',
+        name: 'pochette introuvable : l’audio part quand même, toujours un seul message',
         prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
         lives: [async (t) => {
-            const alone = async (words) => {
-                const from = t.sent.length;
-                await plays(t, words, AWA);
-                const sent = t.sent.slice(from).filter((s) => !s.react);
-                return sent.length === 1 && !!sent[0].audio && !sent[0].contextInfo || texts(t, from);
-            };
-            process.env.SONG_CARD = 'non';
-            const off = await alone('.play rema calm down');
-            if (off !== true) return `coupée : ${off}`;
-            delete process.env.SONG_CARD;
-            fs.rmSync(path.join(process.env.ACCOUNTS_DIR, '.sons'), { recursive: true });
             const real = global.fetch;
             global.fetch = async (url, ...rest) => (/pochette|ytimg/.test(url) ? new Response('perdue', { status: 404 }) : real(url, ...rest));
-            const bare = await alone('.play calm down rema');
-            return bare === true || `sans pochette : ${bare}`;
+            await plays(t, '.play rema calm down', AWA);
+            const sent = t.sent.filter((s) => s.to === AWA && !s.react);
+            return sent.length === 1 && !!sent[0].audio && !global.tags[0].cover || texts(t);
         }]
     },
     {
@@ -613,7 +602,7 @@ const TESTS = [
             fs.writeFileSync(old, require('node-id3').write({ title: 'Calm Down', artist: 'Rema', image: { mime: 'image/jpeg', type: { id: 3 }, description: '', imageBuffer: COVER } }, Buffer.alloc(2000)));
             await plays(t, '.play rema calm down');
             const last = audios(t).at(-1);
-            return downloads().length === 1 && last.mimetype === 'audio/mpeg' && last.fileName === 'Rema - Calm Down.mp3' && !!last.contextInfo?.externalAdReply.thumbnail || `${downloads()} ${last.fileName}`;
+            return downloads().length === 1 && last.mimetype === 'audio/mpeg' && last.fileName === 'Rema - Calm Down.mp3' && !last.contextInfo || `${downloads()} ${last.fileName}`;
         }]
     },
     {

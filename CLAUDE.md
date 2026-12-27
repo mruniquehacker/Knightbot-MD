@@ -13,4 +13,5 @@ Objectif : qu'une fonction n'en casse plus jamais une autre sans prévenir.
   - Chaque résultat a une note (`lib/notes.js`). Aucun critère n'élimine : live, remix, longue durée ou absence du catalogue baissent la note. Le meilleur part dès que le titre ou l'artiste ressemble à la demande.
   - Aucune demande n'est refusée : elle attend son tour avec ⏳ (`lib/file.js`). Un fichier trop lourd perd en qualité, il n'est pas refusé.
   - YouTube en vrai : jamais dans les tests, jamais sans l'accord de l'utilisateur.
+- Aucun nouveau format de message n'est validé tant qu'il n'est pas arrivé, visible, sur un AUTRE téléphone.
 - Aucune action automatique visible par les autres sans que l'utilisateur l'ait demandée.

@@ -36,6 +36,11 @@ const check = (name, ok, detail = '') => {
 const left = (list, test) => list.filter(test).map((name) => `.${name}`).join(' ');
 
 check('toutes les commandes se chargent', !loaded.errors.length, loaded.errors.join(' / '));
+// 27/12/2026 : WhatsApp ne livrait pas aux autres une chanson avec une carte (une seule coche)
+const FAKE_CONTEXT = /externalAdReply|isForwarded|forwardingScore|forwardedNewsletterMessageInfo|\bforward:/;
+const code = ['commands', 'lib', '.'].flatMap((dir) => fs.readdirSync(path.join(project, dir)).filter((name) => name.endsWith('.js')).map((name) => path.join(dir, name)));
+const faked = code.filter((file) => FAKE_CONTEXT.test(fs.readFileSync(path.join(project, file), 'utf8')));
+check('ni carte, ni faux « transféré », ni fausse « chaîne » dans aucun message', !faked.length, faked.join(' '));
 check('commandes retirées : elles n\'existent plus', !left(REMOVED, (n) => loaded.byName.has(n)), left(REMOVED, (n) => loaded.byName.has(n)));
 check('commandes retirées : absentes du menu', !left(REMOVED, inMenu), left(REMOVED, inMenu));
 check('commandes gardées : toujours là', !left(KEPT, (n) => !loaded.byName.has(n)), left(KEPT, (n) => !loaded.byName.has(n)));
