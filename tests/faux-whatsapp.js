@@ -97,6 +97,7 @@ function makeSocket(config) {
         groupRevokeInvite: async () => 'NOUVEAULIEN',
         groupFetchAllParticipating: async () => ({}),
         fetchBlocklist: async () => [],
+        onWhatsApp: async (number) => [{ jid: `${number}@s.whatsapp.net`, exists: !world.unknown?.includes(number) }],
         query: async (node) => ({
             tag: 'iq', attrs: {},
             content: [{

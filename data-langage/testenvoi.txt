@@ -1,0 +1,72 @@
+# .testenvoi : vérifier que les messages arrivent sur un autre téléphone
+
+=! test envoi
+test d'envoi
+teste envoi
+teste l'envoi
+tester l'envoi
+test les envois
+teste les envois
+teste tes envois
+test envoie
+test d'envoie
+test envoyer
+fais un test d'envoi
+fais le test d'envoi
+fait un test envoi
+lance le test d'envoi
+lance un test d'envoi
+vérifie les envois
+vérifie l'envoi
+vérifie que tes envois arrivent
+vérifie que tout arrive
+vérifie que les messages arrivent
+regarde si tes messages arrivent
+est ce que tes messages arrivent
+teste si les messages arrivent
+teste si tout arrive
+teste si ça arrive chez les autres
+teste mon second numéro
+test sur mon second numéro
+test sur mon deuxième numéro
+test sur mon autre téléphone
+teste sur l'autre téléphone
+envoie un test
+envoie le test
+envoie les messages de test
+envoie les 5 messages de test
+envoie un message de test à mon second numéro
+essai d'envoi
+fais un essai d'envoi
+essaie d'envoyer sur mon second numéro
+test de livraison
+teste la livraison
+test des messages
+check les envois
+check si ça arrive
+send test
+test sending
+sending test
+test delivery
+delivery test
+
+=! test envoi {numero}
+test d'envoi {numero}
+test envoi vers {numero}
+test envoi au {numero}
+test envoi sur {numero}
+teste l'envoi vers {numero}
+teste les envois sur {numero}
+teste avec le {numero}
+teste sur {numero}
+fais un test d'envoi au {numero}
+fais un test d'envoi vers {numero}
+lance le test d'envoi vers {numero}
+envoie un test à {numero}
+envoie un test au {numero}
+envoie les messages de test au {numero}
+vérifie les envois vers {numero}
+vérifie que ça arrive au {numero}
+essai d'envoi vers {numero}
+send test to {numero}
+test delivery to {numero}

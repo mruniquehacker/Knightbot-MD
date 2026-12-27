@@ -1,6 +1,6 @@
 # Commandes du bot
 
-État au 27/12/2026, avec la version finale de la musique et de la vidéo. **63 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
+État au 27/12/2026, avec les chansons sans carte et le test d’envoi. **64 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
 
 Seul le propriétaire du numéro relié lance des commandes. Chaque commande a au moins une phrase « .bot … ».
 
@@ -133,6 +133,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | `.cleartmp` | .bot vide les fichiers temporaires | Vide les fichiers temporaires du serveur. |
 | `.pair` | .bot relie le numéro 22890000000 | Relie le numéro d'un utilisateur : petit guide, puis le code seul. |
 | `.unpair` | .bot coupe le numéro 22890000000 | Coupe un compte sans le déconnecter du téléphone. Il reste coupé après un redémarrage. |
+| `.testenvoi` | .bot test envoi<br>.bot test envoi 22890000000 | Envoie à ton second téléphone un texte, un audio, une vidéo, un sticker et le menu. Puis te dit, dans ta discussion avec toi-même, ce qui est livré. |
 
 ## 🕓 Cachées (7)
 

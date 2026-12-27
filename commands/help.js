@@ -57,10 +57,10 @@ async function sendHome(sock, chatId, token, owner, name) {
     if (owner) sections.push({ title: 'Administration', rows: rows(visible.filter((s) => s.ownerOnly)) });
     const body = `👋 Salut${name ? ` *${name}*` : ''} !\nJe suis *${settings.botName}*, par ${settings.botOwner}. Écris-moi comme à une personne :\n🗣️ .bot joue Cœur de pirate\n🗣️ .bot republie le dernier statut de Godwin\n🗣️ .bot récupère cette vue unique\n\nChoisis une rubrique pour voir toutes les phrases.\nRien ne s'affiche ? Tape .menu texte`;
     try {
-        await sock.sendMessage(chatId, { list: { body, buttonText: 'Choisir une rubrique', sections } });
+        return await sock.sendMessage(chatId, { list: { body, buttonText: 'Choisir une rubrique', sections } });
     } catch (error) {
         console.error('Liste du menu non envoyée :', error.message);
-        await sock.sendMessage(chatId, { text: menu.renderAll(entries(), owner) });
+        return sock.sendMessage(chatId, { text: menu.renderAll(entries(), owner) });
     }
 }
 
@@ -118,6 +118,7 @@ async function handleClick(sock, message) {
 
 module.exports = helpCommand;
 module.exports.intercept = handleClick;
+module.exports.sendMenu = (sock, chatId) => sendHome(sock, chatId, newMenu(false), false, ''); // pour .testenvoi, sans la rubrique Owner
 module.exports.commands = [
     { name: 'menu', aliases: ['help'], run: helpCommand },
     { name: 'bot', aliases: ['list'], noArgs: true, run: helpCommand }
