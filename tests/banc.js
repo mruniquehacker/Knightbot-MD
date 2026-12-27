@@ -182,7 +182,7 @@ function bench(file) {
             cwd: code, timeout: 60000, killSignal: 'SIGKILL',
             env: {
                 PATH: process.env.PATH, HOME: temp, ACCOUNTS_DIR: accounts, NODE_ENV: 'test',
-                SYNC_OPEN_DELAY_MS: '600000', SYNC_SETTLE_MS: '10', REPOST_PAUSE_MS: '10'
+                SYNC_OPEN_DELAY_MS: '600000', SYNC_SETTLE_MS: '10', REPOST_PAUSE_MS: '10', HORLOGE_MS: '150'
             }
         });
         let out = '', err = '';

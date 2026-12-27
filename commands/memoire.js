@@ -143,7 +143,7 @@ async function find(sock, { mytho, who, name, mine, place, placeLabel, topic, ki
     return start(sock, { title: `🔎 *Trouvé${about}* : ${count}`, style: 'said', ids });
 }
 
-module.exports = { edited, deleted, find, more, content };
+module.exports = { edited, deleted, find, more, content, personName, placeName, when };
 
 // Description pour .menu (lib/menu.js)
 const own = { section: 'memoire', names: ['bot'] };

@@ -1,0 +1,91 @@
+# Ce qu'on me doit et ce qu'on m'a promis (commands/promesses.js)
+
+= qui me doit quoi
+qui me doit
+qui me doit de l'argent
+qui me doit des sous
+qui me doit encore
+ki me doit koi
+ki me doi de l'argent
+c'est qui qui me doit de l'argent
+c'est ki me doit
+y a qui qui me doit de l'argent
+y a des gens qui me doivent
+les gens qui me doivent de l'argent
+ceux qui me doivent de l'argent
+la liste de ceux qui me doivent
+la liste des gens qui me doivent
+liste des dettes qu'on me doit
+montre qui me doit
+dis moi qui me doit
+je veux voir qui me doit
+jveu savoir ki me doit
+on me doit quoi
+on me doit combien
+combien on me doit
+on me doit combien en tout
+mon argent est chez qui
+mon argent est où
+qui a mon argent
+qui n'a pas encore payé
+qui m'a pas remboursé
+qui doit me rembourser
+qui doit me payer
+qui doit me rendre mon argent
+rappelle moi ce qu'on m'a promis
+rappelle moi les promesses qu'on m'a faites
+on m'a promis quoi
+qui m'a promis quoi
+qui m'a promis quelque chose
+qui a promis de me rembourser
+les promesses qu'on m'a faites
+montre les promesses
+who owes me
+who owes me money
+
+= {nom} me doit combien
+{nom} me doit quoi
+combien {nom} me doit
+combien me doit {nom}
+{nom} me doit encore combien
+qu'est-ce que {nom} me doit
+kes {nom} me doit
+est-ce que {nom} me doit de l'argent
+{nom} m'a promis quoi
+qu'est-ce que {nom} m'a promis
+{nom} ne m'a pas encore payé
+{nom} m'a pas remboursé
+how much does {nom} owe me
+
+# « {nom} me doit {texte} » seul est compris par lib/langagePromesses.js. Ici, il ressemblerait à n'importe quoi.
+= note que {nom} me doit {texte}
+note {nom} me doit {texte}
+n'oublie pas que {nom} me doit {texte}
+retiens que {nom} me doit {texte}
+rappelle moi que {nom} me doit {texte}
+{nom} mdoit {texte}
+{nom} doit me rendre {texte}
+mets dans tes notes que {nom} me doit {texte}
+{nom} doit me rembourser {texte}
+{nom} m'a emprunté {texte}
+{nom} m'a pris {texte} il doit me rembourser
+j'ai prêté {texte} à {nom}
+{nom} owes me {texte}
+
+= {nom} m'a remboursé
+{nom} m'a payé
+{nom} m'a rendu mon argent
+{nom} m'a tout rendu
+{nom} a payé sa dette
+{nom} a remboursé
+{nom} ne me doit plus rien
+{nom} me doit plus rien
+{nom} me doit rien
+c'est réglé avec {nom}
+c'est bon {nom} m'a payé
+{nom} vient de me payer
+{nom} vient de me rembourser
+efface la dette de {nom}
+supprime la dette de {nom}
+enlève la dette de {nom}
+{nom} paid me back

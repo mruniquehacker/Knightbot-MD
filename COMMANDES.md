@@ -65,6 +65,12 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | Mes données (phrase seulement) | .bot qu'est-ce que tu gardes sur moi ?<br>.bot garde mes messages 7 jours<br>.bot efface toutes mes données | Le texte de tes discussions est gardé 30 jours au départ. |
 | Phrases ratées (phrase seulement) | .bot phrases ratées<br>.bot oublie mes choix | Les phrases que je n'ai pas comprises, gardées 30 jours sans les noms. « Oublie mes choix » : j'oublie tes réponses à « Tu voulais dire ». |
 
+### Rien ne t'échappe
+
+| Commande | Phrase | Résultat |
+|---|---|---|
+| Promesses et dettes (phrase seulement) | .bot qui me doit quoi ?<br>.bot Jonathan me doit 5000 le 30<br>.bot rappelle-moi ce qu'on m'a promis<br>.bot Jonathan m'a remboursé | Note ce qu'on te doit et te le rappelle le jour dit. Montre aussi les « je te rends ça vendredi » qu'on t'a écrits. N'écrit jamais à la personne. |
+
 ### Vues uniques
 
 | Commande | Phrase | Résultat |

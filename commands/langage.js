@@ -24,6 +24,7 @@ const archive = require('../lib/archive');
 const myData = require('../lib/myData');
 const memoire = require('./memoire');
 const modifies = require('./modifies');
+const promesses = require('./promesses');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -55,7 +56,8 @@ const wordsIn = (text) => text.split(/\s+/).filter(Boolean).length;
 // La mémoire du bot : questions, listes et réponses vont toujours dans ma discussion avec moi-même,
 // même si la phrase est écrite ailleurs. La réponse (« oui ») y est donc attendue aussi.
 // Pareil pour mes statuts envoyés à quelqu'un : personne d'autre ne voit à qui.
-const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget'];
+const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive_search', 'archive_deleted', 'missed_show', 'choices_forget',
+    'promise_list', 'promise_add', 'promise_done'];
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -359,6 +361,24 @@ async function present(ctx, { text, list }) {
     pending.set('moi', { kind: 'list', message: pack(ctx.message), intent: { action: ctx.intent.action, mode: 'once' }, list });
 }
 
+// Une demande sur ce qu'on me doit : une seule réponse, dans ma discussion. waiting : ce que « 3 » ou « suite » voudra dire.
+async function answerPromise(ctx, task) {
+    let answer;
+    try {
+        answer = await task();
+    } catch (error) {
+        console.error('Promesses :', error.message);
+        answer = { text: `❌ Ça n'a pas marché : ${archive.reasonOf(error)}.` };
+    }
+    if (!answer) return false;
+    await tell(ctx, answer.text);
+    if (answer.waiting) {
+        repost.clearChoice(); // le prochain numéro répond à cette liste-ci
+        pending.set('moi', { kind: 'promises', message: pack(ctx.message), intent: { action: 'promise_list' }, ...answer.waiting });
+    } else if (ctx.listed) pending.set('moi', ctx.listed); // « 2 payé » marche encore après « .bot Jonathan m'a remboursé »
+    return true;
+}
+
 function listEdited(ctx, intent) {
     return findTargets(ctx, queryOf(intent.target), {}, async ([target]) =>
         present(ctx, await memoire.edited(ctx.sock, { target, name: target && nameOfTarget(target), period: intent.period })));
@@ -444,6 +464,9 @@ async function execute(ctx, intent) {
         case 'data_keep': return keepFor(ctx, intent);
         case 'missed_show': return tell(ctx, phrases.report());
         case 'choices_forget': return tell(ctx, phrases.forget() ? '✅ J\'ai oublié tes choix : je te proposerai de nouveau 1, 2 ou 3.' : 'Je n\'ai retenu aucun choix.');
+        case 'promise_list':
+        case 'promise_add':
+        case 'promise_done': return answerPromise(ctx, () => promesses.run(intent));
         case 'menu': return helpCommand({ sock: ctx.sock, chatId: ctx.message.key.remoteJid, message: ctx.message, isOwner: true, args: '' });
         default: return say(ctx, NOT_UNDERSTOOD);
     }
@@ -512,6 +535,9 @@ async function takeAnswer(sock, message, text) {
         pending.set(chat, { ...waiting, list: answer.list || waiting.list }); // la liste reste là pour le numéro suivant
         return true;
     }
+
+    // « 3 », « 3 vendredi », « 1 payé », « suite »
+    if (waiting.kind === 'promises') return answerPromise(ctx, () => promesses.reply(text, waiting));
 
     // « Tu voulais dire : 1… 2… 3… ? » : retenu pour la prochaine fois, puis lancé comme si je l'avais écrit
     if (waiting.kind === 'proposal') {
@@ -602,14 +628,15 @@ async function handleSentence(sock, message) {
         }
         // « .bot suite », « .bot le 3 », « .bot 2 » : la réponse à une liste, même écrite comme une phrase
         const rest = text.replace(BOT, '').trim();
-        if (['list', 'proposal'].includes(pending.get(chatOf(sock, message))?.kind) && await takeAnswer(sock, message, rest)) return true;
+        if (['list', 'proposal', 'promises'].includes(pending.get(chatOf(sock, message))?.kind) && await takeAnswer(sock, message, rest)) return true;
         if (await choix.takeRefusal(sock, message, rest, contextOf(message)?.stanzaId)) return true;
+        const before = pending.get('moi');
         pending.delete(chatOf(sock, message));
         if (!rest) return false; // ".bot" seul : le menu habituel
         const { intent, choices } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
         if (choices) return await propose({ sock, message }, choices, text).then(() => true);
         if (intent.action === 'unknown' && !intent.missing) phrases.miss(rest);
-        await proceed({ sock, message, intent }, intent, text);
+        await proceed({ sock, message, intent, ...(before?.kind === 'promises' && { listed: before }) }, intent, text);
     } catch (error) {
         console.error('Phrase ".bot" échouée :', error);
         await sock.sendMessage(message.key.remoteJid, { text: '❌ Ça n\'a pas marché. Regarde le terminal du bot.' })
