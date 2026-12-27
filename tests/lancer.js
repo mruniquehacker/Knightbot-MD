@@ -119,7 +119,7 @@ async function runAll(list, temp, limit) {
         const files = asked.length > 1 ? asked.slice(1) : changed(); // ou des fichiers donnés à la main
         const wrong = files.filter((file) => file.endsWith('.js') && fs.existsSync(path.join(project, file)) && spawnSync(process.execPath, ['--check', file], { cwd: project, stdio: 'inherit' }).status);
         if (wrong.length) { console.log(`ÉCHEC  faute d'écriture : ${wrong.join(' ')}`); process.exit(1); }
-        list = ['menage', ...suitesFor(files).filter((suite) => suite !== 'menage')];
+        list = ['menage', 'horssujet', ...suitesFor(files).filter((suite) => !['menage', 'horssujet'].includes(suite))]; // les deux, à chaque fois
         console.log(`${files.length} fichier(s) modifié(s) : ${files.slice(0, 8).join(' ')}${files.length > 8 ? '…' : ''}`);
     }
     const temp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'mawulabs-lanceur-'));

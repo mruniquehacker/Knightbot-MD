@@ -6,6 +6,7 @@ const { pending, pack, unpack, inSelfChat, chatOf } = require('../lib/questions'
 const { parse, complete, describe } = require('../lib/langage');
 const { REFUSALS, MAX_PEOPLE } = require('../lib/langageStatuts');
 const { understand } = require('../lib/langageProche');
+const { SOON } = require('../lib/langageBientot');
 const phrases = require('../lib/phrases');
 const { mayRestart } = require('./redemarrer');
 const viewonce = require('./viewonce');
@@ -49,11 +50,7 @@ if (!process.env.SANS_PRECHAUFFE) understand('tu es là');
 const MAX_SENT = 30; // statuts envoyés d'un coup, au plus
 const BOT = /^\.\s*bot(?![\p{L}\p{N}_-])/iu;
 
-const NOT_UNDERSTOOD = 'Je n\'ai pas compris. Par exemple :\n' +
-    '.bot republie le dernier statut de Godwin\n' +
-    '.bot joue Cœur de pirate\n' +
-    '.bot génère une image de coucher de soleil\n\n' +
-    'Toutes les phrases : .menu';
+const NOT_UNDERSTOOD = 'Je ne sais pas encore faire ça. Écris .menu pour voir la liste.';
 
 const textOf = (message) => (message.message?.conversation || message.message?.extendedTextMessage?.text || '').trim();
 // une phrase peut aussi être la légende d'une photo ou d'une vidéo
@@ -680,6 +677,7 @@ async function execute(ctx, intent) {
         case 'radar_off':
         case 'radar_list': return answerRadar(ctx, intent);
         case 'menu': return helpCommand({ sock: ctx.sock, chatId: ctx.message.key.remoteJid, message: ctx.message, isOwner: true, args: '' });
+        case 'soon': return say(ctx, SOON);
         default: return say(ctx, NOT_UNDERSTOOD);
     }
 }

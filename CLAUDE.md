@@ -38,5 +38,7 @@
 | `tests/banc.js`, `faux-whatsapp.js`, `lancer.js` | faux bot ; faux WhatsApp ; lanceur (`TOUCHES` : fichier → tests) |
 
 - **Ajouter une phrase** : une ligne dans `data-langage/<commande>.txt`. Nouveau sens : règle dans `lib/langage<Fonction>.js`, puis `commands/langage.js`.
+- **Jamais proposé sans raison** : publier, envoyer, supprimer, bloquer, régler demandent un verbe clair ; `tests/horssujet.test.js` le vérifie à chaque lot.
+- **Fonction prévue, pas construite** : `lib/langageBientot.js` ; retirer sa ligne le jour où elle existe.
 - **Ajouter une commande** : `commands/x.js` (`module.exports.commands` et `help`), `data-langage/x.txt` (60 façons au moins), `COMMANDES.md`.
 - **Ajouter un réglage** : son propre `x.json` (`account.dataPath`), son nom dans `NAMES` de `lib/alerts.js`, son essai dans `SETTINGS` et `FEATURES` de `tests/reglages.test.js`.

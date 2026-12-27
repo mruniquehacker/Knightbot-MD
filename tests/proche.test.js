@@ -10,7 +10,7 @@ const path = require('path');
 const { spawn } = require('child_process');
 const { place } = require('./places');
 const { parse } = require('../lib/langage');
-const { understand, load, sameDeed, isCareful, keyOf, wordsOf } = require('../lib/langageProche');
+const { understand, load, sameDeed, isCareful, isActing, hasVerb, keyOf, wordsOf } = require('../lib/langageProche');
 
 const PARTS = 12;
 const VALUES = {
@@ -36,7 +36,8 @@ function tryExamples(part, step, hide) {
         const wanted = example.sense.models.map((model) => parse(fill(model), REPLY));
         const right = (intent) => wanted.some((want) => sameDeed(want, intent));
         const { intent, choices, sentence } = understand(text, { ...REPLY, ...(hide && { hidden: (other) => other.text === example.text }) });
-        const verdict = choices ? (choices.some((choice) => right(choice.intent)) ? 'proposé' : 'raté') : intent.action === 'unknown' ? 'raté' : right(intent) ? 'réussi' : 'à tort';
+        let verdict = choices ? (choices.some((choice) => right(choice.intent)) ? 'proposé' : 'raté') : intent.action === 'unknown' ? 'raté' : right(intent) ? 'réussi' : 'à tort';
+        if (verdict === 'raté' && wanted.some(isActing) && !hasVerb(text)) verdict = 'sans verbe'; // « Kodjo plus admin » : ne rien proposer est voulu
         // sentence : lancée par ressemblance, et non parce que lib/langage.js l'a comprise
         out.push({ verdict, text, file: example.sense.file, guessed: !!sentence && isCareful(intent), got: sentence || choices?.map((choice) => choice.sentence).join(' / ') || JSON.stringify(intent) });
     });
@@ -68,7 +69,8 @@ function tryPhrases(file) {
         const options = reply ? REPLY : { contacts };
         const want = parse(model, options);
         const { intent, choices, sentence } = understand(text, options);
-        const verdict = choices ? (choices.some((choice) => same(choice.intent, want)) ? 'proposé' : 'raté') : same(intent, want) ? 'réussi' : 'raté';
+        let verdict = choices ? (choices.some((choice) => same(choice.intent, want)) ? 'proposé' : 'raté') : same(intent, want) ? 'réussi' : 'raté';
+        if (verdict === 'raté' && isActing(want) && !hasVerb(text) && (choices || intent.action === 'unknown')) verdict = 'sans verbe';
         return {
             text, model, verdict, careful: isCareful(want), wrong: !choices && intent.action !== 'unknown' && verdict === 'raté', modelOk: want.action !== 'unknown',
             guessed: !!sentence && isCareful(intent), got: choices ? choices.map((choice) => choice.sentence).join(' / ') : sentence || JSON.stringify(intent)
@@ -123,10 +125,10 @@ async function main() {
         const known = fresh ? alreadyKnown(list.map((x) => x.text)) : [];
         check(`${title} : ${fresh ? '100, toutes absentes des exemples' : 200}`, [...(list.length === (fresh ? 100 : 200) ? [] : [`${list.length} phrases`]), ...known, ...list.filter((x) => !x.modelOk).map((x) => `modèle : ${x.model}`)]);
         check(`${title} : publier, supprimer, bloquer toujours proposé`, list.filter((x) => x.guessed).map((x) => `« ${x.text} » => ${x.got}`));
-        const line = (name, part) => `       ${name.padEnd(32)} ${['réussi', 'proposé', 'raté'].map((verdict) => `${verdict} ${count(part, verdict)}`).join('   ')}   (dont lancé à tort : ${part.filter((x) => x.wrong).length})`;
+        const line = (name, part) => `       ${name.padEnd(32)} ${['réussi', 'proposé', 'raté', 'sans verbe'].map((verdict) => `${verdict} ${count(part, verdict)}`).join('   ')}   (dont lancé à tort : ${part.filter((x) => x.wrong).length})`;
         console.log([line(`les ${list.length}`, list), line('publier, supprimer, bloquer...', list.filter((x) => x.careful)), line('le reste', list.filter((x) => !x.careful))].join('\n'));
-        if (process.argv.includes('--detail')) for (const verdict of ['raté', 'proposé']) for (const x of list.filter((y) => y.verdict === verdict)) console.log(`       ${x.wrong ? 'À TORT' : verdict}${x.careful ? '!' : ''} « ${x.text} » [${x.model}] => ${x.got}`);
-        check(`${title} : au plus 10 % ratées, 3 % lancées à tort`, [...(count(list, 'raté') > 10 ? ['trop de ratés'] : []), ...(list.filter((x) => x.wrong).length > 3 ? ['trop de lancements à tort'] : [])]);
+        if (process.argv.includes('--detail')) for (const verdict of ['raté', 'sans verbe', 'proposé']) for (const x of list.filter((y) => y.verdict === verdict)) console.log(`       ${x.wrong ? 'À TORT' : verdict}${x.careful ? '!' : ''} « ${x.text} » [${x.model}] => ${x.got}`);
+        check(`${title} : au plus 10 % ratées, 3 % lancées à tort`, [...(count(list, 'raté') > list.length / 10 ? ['trop de ratés'] : []), ...(list.filter((x) => x.wrong).length > 3 ? ['trop de lancements à tort'] : [])]);
     }
     console.log(`\n${failed} échec(s)`);
     process.exit(failed ? 1 : 0);

@@ -237,7 +237,7 @@ const TESTS = {
         t.receive('.bot redémarre', { chat: GROUP, fromMe: false, participant: pn(tester) });
         await wait(2500);
         // une faute de frappe d'un testeur peut lui proposer autre chose, jamais le redémarrage
-        const said = t.elsewhere().filter((e) => !(e.to === pn(tester) && /^Tu voulais dire/.test(e.text) && !/red[ée]marre|restart/i.test(e.text)));
+        const said = t.elsewhere().filter((e) => !(e.to === pn(tester) && /^(?:Tu voulais dire|Je ne sais pas encore faire ça)/.test(e.text) && !/red[ée]marre|restart/i.test(e.text)));
         if (said.length || t.sent(/^[🔄✅⏳❌]/u).length) return `a répondu : ${JSON.stringify([...said, ...t.sent(/^[🔄✅⏳❌]/u)])}`;
         return t.worker() === pid && isAlive(pid) && !t.state().messageId || 'le bot a redémarré';
     },

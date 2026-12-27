@@ -109,7 +109,7 @@ const TESTS = [
         lives: [async (t) => {
             await t.knows();
             const no = await asks(t, '.bot zblorg Godwin frumax 22891234567');
-            if (!/pas compris/.test(no)) return no;
+            if (no !== 'Je ne sais pas encore faire ça. Écris .menu pour voir la liste.') return no;
             const list = await asks(t, `.bot ${CAREFUL}`);
             const file = raw(t, 'phrases-ratees.json');
             if (/Godwin|Awa|91234567/i.test(file)) return `noms gardés : ${file}`;
@@ -124,6 +124,19 @@ const TESTS = [
         }, async (t) => {
             const shown = await asks(t, '.bot phrases ratées');
             return /^Aucune phrase ratée/.test(shown) || shown;
+        }]
+    },
+    {
+        name: '« mes flammes » : bientôt disponible ; phrase sans rapport : une seule ligne ; « 1 » ne publie rien',
+        lives: [async (t) => {
+            await t.knows();
+            for (const [text, wanted] of [['mes flammes', 'Bientôt disponible 🔥'], ['sauf mes parents', 'Je ne sais pas encore faire ça. Écris .menu pour voir la liste.']]) {
+                const said = await asks(t, `.bot ${text}`);
+                if (said !== wanted) return `${text} : ${said}`;
+                await t.mine('1');
+                await t.wait(200);
+            }
+            return !visible(t) || 'quelque chose est parti';
         }]
     },
     {
