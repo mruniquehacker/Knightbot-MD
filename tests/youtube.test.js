@@ -182,7 +182,7 @@ const TESTS = [
         }]
     },
     {
-        name: 'refusés : live, remix, cover, sped up, slowed, meme, extrait ; envoyés si je les demande',
+        name: 'derrière la vraie : live, remix, cover, sped up, slowed, meme, extrait ; envoyés si je les demande, ou s’il n’y a rien d’autre',
         prepare: () => {
             const other = (id, title, duration = 219, channel = 'x') => video(id, title, channel, duration, 9e8);
             const songs = [other('live', 'Rema - Calm Down (Live in Paris)'), other('remi', 'Rema - Calm Down (Remix)'), other('cove', 'Rema - Calm Down cover'), other('chan', 'Rema - Calm Down', 219, 'Cover Nation'), other('sped', 'Rema - Calm Down sped up'),
@@ -196,11 +196,11 @@ const TESTS = [
                 if (downloads().at(-1) !== id) return `${words} : ${downloads()}`;
             }
             return true;
-        }, async (t) => { // rien que des mauvais : rien ne part
+        }, async (t) => { // il n'y a plus la vraie : aucun critère n'élimine, la plus proche part
             fs.rmSync(path.join(process.env.ACCOUNTS_DIR, '.sons'), { recursive: true });
             global.without = true;
-            const said = await plays(t, '.play rema calm down', AWA);
-            return !downloads().length && said === notFound('rema calm down') && t.sent.find((s) => s.text).to === SELF || `${downloads()} ${said}`;
+            await plays(t, '.play rema calm down', AWA);
+            return downloads().join() === 'long' && audios(t).length === 1 || downloads().join();
         }]
     },
     {
@@ -217,13 +217,15 @@ const TESTS = [
         }]
     },
     {
-        name: 'inconnue des catalogues (« king nasir dance », résultats cachés par YouTube) : la vidéo vérifiée, sinon rien',
-        prepare: () => { fakeYtdlp((what, words) => (what === 'youtube' ? HIDDEN : what === 'page' ? { list: /king/.test(words) ? NASIR : [video('inco', 'zorglub du quartier', 'inconnu', 200, 10)] } : {})); fakeDeezer(REAL); },
+        name: 'inconnue des catalogues (« king nasir dance », résultats cachés par YouTube) : la meilleure part, même sur une petite chaîne ; rien qui ressemble : rien',
+        prepare: () => { fakeYtdlp((what, words) => (what === 'youtube' ? HIDDEN : what === 'page' ? { list: /king/.test(words) ? NASIR : /zorglub/.test(words) ? [video('inco', 'zorglub du quartier', 'inconnu', 200, 10)] : [video('rien', 'Recette du gombo', 'Cuisine', 200, 10)] } : {})); fakeDeezer(REAL); },
         lives: [async (t) => {
             const said = await plays(t, '.play king nasir dance');
             if (audios(t).length !== 1 || downloads()[0] !== 'bon') return `${downloads()} ${said}`;
-            const none = await plays(t, '.play zorglub du quartier');
-            return downloads().length === 1 && none === notFound('zorglub du quartier') || none;
+            await plays(t, '.play zorglub du quartier');
+            if (downloads().at(-1) !== 'inco') return `petite chaîne refusée : ${downloads()}`;
+            const none = await plays(t, '.play wakandou forever');
+            return downloads().length === 2 && none.startsWith("Je n'ai pas trouvé « wakandou forever »") || none;
         }]
     },
     // --- « pas le bon » ------------------------------------------------------
@@ -334,6 +336,34 @@ const TESTS = [
         }]
     },
     {
+        name: 'bugs vécus : « les fruits de mes lèvres », avec et sans Alain Moloto (petite chaîne, inconnue des catalogues), et « coeur de pirate de tiakola pour ma future go 🫠 »',
+        prepare: () => {
+            const FRUITS = [video('live', 'Alain Moloto - Les fruits de mes lèvres (Live)', 'Gospel Tv', 610, 90000), video('frui', 'Alain Moloto - Les Fruits De Mes Lèvres', 'Louange 243', 742, 40000), video('autr', 'Alain Moloto - Vainqueur de Golgotha', 'Alain Moloto', 355, 9e6)];
+            const TIAK = [video('pira', 'Tiakola - Cœur De Pirate (Audio)', 'Tiakola', 181, 9e6), video('reac', 'Tiakola coeur de pirate REACTION', 'x', 900, 9e6)];
+            fakeYtdlp((what, words) => (what !== 'youtube' ? {} : { list: /fruits/i.test(words) ? FRUITS : /pirate/i.test(words) && !/future|🫠/i.test(words) ? TIAK : [] }));
+            fakeDeezer([['Vainqueur de golgotha', 'Alain Moloto', 355], ['Cœur De Pirate', 'Tiakola', 180]]);
+            // comme le vrai catalogue : une phrase avec du bavardage ne donne rien
+            const fake = global.fetch;
+            global.fetch = async (url, ...rest) => (/api\.deezer/.test(url) && /future/.test(url) ? new Response('{"data":[]}') : fake(url, ...rest));
+        },
+        lives: [async (t) => {
+            for (const [words, id, name] of [['Alain moloto les fruits de mes lèvres', 'frui', 'Alain Moloto - Les Fruits De Mes Lèvres'], ['les fruits de mes lèvres', 'frui', 'Alain Moloto - Les Fruits De Mes Lèvres'], ['coeur de pirate de tiakola pour ma future go 🫠', 'pira', 'Tiakola - Cœur De Pirate']]) {
+                const from = audios(t).length, said = await plays(t, `.bot joue ${words}`, AWA);
+                if (audios(t).length !== from + 1 || !downloads().at(-1).startsWith(id) || !audios(t).at(-1).fileName.startsWith(name)) return `${words} : ${downloads()} ${said}`;
+            }
+            return true;
+        }]
+    },
+    {
+        name: 'inconnue des catalogues avec du bavardage : les derniers mots sont enlevés un par un',
+        prepare: () => { fakeYtdlp((what, words) => (what === 'youtube' ? { list: words === 'zorglub du quartier' ? [video('zorg', 'Zorglub du quartier', 'inconnu', 200, 10)] : [] } : {})); fakeDeezer([]); },
+        lives: [async (t) => {
+            const said = await plays(t, '.play zorglub du quartier ambiance totale');
+            const asked = global.asked.filter(({ what }) => what === 'youtube').map(({ words }) => words);
+            return downloads().join() === 'zorg' && asked.join('|') === 'zorglub du quartier ambiance totale|zorglub du quartier ambiance|zorglub du quartier' || `${asked.join('|')} ${said}`;
+        }]
+    },
+    {
         name: 'téléchargement refusé : le résultat suivant part, sans rien dire',
         prepare: () => { fakeYtdlp((what, words) => (what === 'youtube' ? { list: REMA } : what === 'telecharge' && /clip/.test(words) ? E403 : {})); fakeDeezer(REAL); },
         lives: [async (t) => {
@@ -403,14 +433,14 @@ const TESTS = [
         }]
     },
     {
-        name: 'plus de 20 minutes : dit, rien n’est téléchargé ; un lien envoie cette vidéo, et seulement elle',
+        name: 'plus d’1 h 30 : dit, rien n’est téléchargé ; un lien envoie cette vidéo, et seulement elle',
         prepare: () => fakeYtdlp((what, words) => {
             if (what === 'info') return { list: [{ id: 'x', title: 'Mon lien', duration: 200, webpage_url: words }] };
             return what === 'telecharge' ? {} : { list: [video('conc', 'Tiakola concert complet', 'Tiakola', 6044, 1e6)] };
         }),
         lives: [async (t) => {
             const said = await plays(t, '.video tiakola concert');
-            if (!/20 minutes|pas trouvé/.test(said) || downloads().length) return said;
+            if (!/1 h 30|pas trouvé/.test(said) || downloads().length) return said;
             const one = await plays(t, '.bot télécharge https://www.youtube.com/watch?v=lien', AWA);
             return videos(t).length === 1 && one === 'Mon lien' && downloads()[0] === 'lien' || one;
         }]
@@ -454,11 +484,16 @@ const TESTS = [
         }]
     },
     {
-        name: 'blocage, et seulement des remix ailleurs : rien n’est envoyé ni proposé, une ligne avec la raison',
-        prepare: () => { fakeYtdlp((what, words) => (what === 'soundcloud' ? { list: CLOUD.slice(0, 4) } : blockedYoutube(what, words))); fakeDeezer(REAL); },
+        name: 'blocage, et seulement des remix sur SoundCloud : le plus proche part ; rien du tout : une ligne avec la raison',
+        prepare: () => { fakeYtdlp((what, words) => (what === 'soundcloud' ? { list: global.nothing ? [] : CLOUD.slice(0, 4) } : blockedYoutube(what, words))); fakeDeezer(REAL); },
         lives: [async (t) => {
+            await plays(t, '.play rema calm down');
+            return downloads().at(-1) === '1' && audios(t).length === 1 || `${downloads()}`;
+        }, async (t) => {
+            fs.rmSync(path.join(process.env.ACCOUNTS_DIR, '.sons'), { recursive: true });
+            global.nothing = true;
             const said = await plays(t, '.play rema calm down', AWA);
-            return !audios(t).length && /^Je n'ai pas trouvé « rema calm down » : YouTube est indisponible[^\n]*$/.test(said) && t.sent.find((s) => s.text).to === SELF || said;
+            return !audios(t).length && /^Je n'ai pas trouvé « rema calm down » : YouTube est indisponible[^\n]*$/.test(said) && t.sent.filter((s) => s.text).every((s) => s.to === SELF) || said;
         }]
     },
     {
@@ -473,11 +508,11 @@ const TESTS = [
         }]
     },
     {
-        name: 'catalogues et YouTube muets : rien n’est envoyé sans vérifier',
+        name: 'catalogues et YouTube muets : la plus ressemblante de SoundCloud part quand même',
         prepare: () => fakeYtdlp((what, words) => (what === 'youtube' || what === 'music' ? BOT : blockedYoutube(what, words))),
         lives: [async (t) => {
             const said = await plays(t, '.play rema calm down');
-            return !audios(t).length && /indisponible/.test(said) || said;
+            return audios(t).length === 1 && ['4', '5'].includes(downloads().at(-1)) || `${downloads()} ${said}`;
         }]
     },
     {

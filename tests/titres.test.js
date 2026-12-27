@@ -2,7 +2,7 @@
 // (tests/titres-nouveaux.txt). Combien de fois la bonne chanson, dans la bonne version ?
 //
 //   node tests/titres.test.js                  en simulation : aucun Internet
-//   node tests/titres.test.js --catalogue      redemande les réponses de Deezer et d'iTunes (Internet, jamais YouTube)
+//   node tests/titres.test.js --catalogue      demande à Deezer et à iTunes les réponses qui manquent (Internet, jamais YouTube)
 //
 // YouTube est faux : pour chaque chanson, il propose l'original au milieu de remix, de lives, de reprises et d'extraits plus vus que lui.
 // Les catalogues répondent ce qu'ils ont vraiment répondu un jour, gardé dans tests/catalogue-enregistre.json.
@@ -88,9 +88,10 @@ if (process.argv[2] === '--phase') {
 else main();
 
 async function record() {
-    const kept = {};
+    const kept = JSON.parse(fs.readFileSync(RECORD, 'utf8'));
     const real = global.fetch;
     global.fetch = async (url, options) => {
+        if (kept[url]) return new Response(JSON.stringify(kept[url]));
         for (let i = 0; ; i++) {
             const body = await (await real(url, options)).json().catch(() => ({ error: { message: 'illisible' } }));
             if (body.error && i < 3) { await new Promise((resolve) => setTimeout(resolve, 2000)); continue; }
