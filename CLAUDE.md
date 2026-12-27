@@ -33,6 +33,7 @@
 | `lib/messageStore.js`, `archive.js`, `reserve.js` | messages et médias reçus ; textes (SQLite) ; fichiers confiés |
 | `lib/envois.js`, `horloge.js`, `alerts.js` | ce que le bot m'écrit seul ; heures prévues ; fichiers abîmés |
 | `lib/statusPost.js`, `commands/publier.js` | publier un statut |
+| `lib/compteurs.js`, `cartes.js`, `miroir.js` | chiffres par contact (`archive.numbers`) ; dessiner une image ; commun à bilan, carte, amitié, flammes, proches |
 | `lib/youtube*.js`, `ytdlp.js`, `trouver.js`, `file.js` | musique et vidéo : chercher, noter, attendre, envoyer |
 | `lib/nameSearch.js`, `identity.js` | contacts par nom ; numéro et `@lid` |
 | `tests/banc.js`, `faux-whatsapp.js`, `lancer.js` | faux bot ; faux WhatsApp ; lanceur (`TOUCHES` : fichier → tests) |
@@ -40,5 +41,5 @@
 - **Ajouter une phrase** : une ligne dans `data-langage/<commande>.txt`. Nouveau sens : règle dans `lib/langage<Fonction>.js`, puis `commands/langage.js`.
 - **Jamais proposé sans raison** : publier, envoyer, supprimer, bloquer, régler demandent un verbe clair ; `tests/horssujet.test.js` le vérifie à chaque lot.
 - **Fonction prévue, pas construite** : `lib/langageBientot.js` ; retirer sa ligne le jour où elle existe.
-- **Ajouter une commande** : `commands/x.js` (`module.exports.commands` et `help`), `data-langage/x.txt` (60 façons au moins), `COMMANDES.md`.
+- **Ajouter une commande** : `commands/x.js` (`module.exports.commands` et `help`), `data-langage/x.txt` (60 façons au moins ; un nom s'écrit `{nom}`), `COMMANDES.md`.
 - **Ajouter un réglage** : son propre `x.json` (`account.dataPath`), son nom dans `NAMES` de `lib/alerts.js`, son essai dans `SETTINGS` et `FEATURES` de `tests/reglages.test.js`.
