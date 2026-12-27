@@ -1,6 +1,6 @@
 # Commandes du bot
 
-État au 26/12/2026, avec les phrases souples. **63 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
+État au 26/12/2026, avec le secours pour la musique. **63 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
 
 Seul le propriétaire du numéro relié lance des commandes. Chaque commande a au moins une phrase « .bot … ».
 

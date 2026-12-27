@@ -1,5 +1,7 @@
 // Essai EN VRAI de la recherche YouTube (Internet, yt-dlp) : les 3 premiers résultats et leur note. Rien n'est téléchargé.
 //
+// Jamais sans l'accord du propriétaire du bot : YOUTUBE_EN_VRAI=oui devant la commande.
+//
 //   node tests/youtube-reel.js                       les 12 phrases ci-dessous
 //   node tests/youtube-reel.js "ma phrase" ...       d'autres. « video: » devant : comme .video
 const { search } = require('../lib/youtubeSearch');
@@ -9,6 +11,11 @@ const PHRASES = [
     'tiakola couer de pirat', 'burnaboy last last', 'remma calme down', 'himra numbe one', 'didi b chinning star',
     'video: magic sistem premié gaou', 'fali ipoupa mayday', 'wizkid esense', 'santrinos rafael', 'video: toofan gueta'
 ];
+
+if (process.env.YOUTUBE_EN_VRAI !== 'oui') {
+    console.error('Cet essai interroge le vrai YouTube, avec la même adresse que le bot : trop d\'essais le font bloquer.\nSeulement avec l\'accord du propriétaire : YOUTUBE_EN_VRAI=oui node tests/youtube-reel.js');
+    process.exit(1);
+}
 
 (async () => {
     const list = process.argv.length > 2 ? process.argv.slice(2) : PHRASES;

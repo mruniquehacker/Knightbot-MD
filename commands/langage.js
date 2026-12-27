@@ -477,9 +477,9 @@ async function takeAnswer(sock, message, text) {
     if (waiting.kind === 'youtube') {
         const number = /^(?:le |la |n[°o] ?|numéro )?(\d{1,2})$/i.exec(text);
         if (!number) return false;
-        const picked = Number(number[1]) > 1 && waiting.choices[Number(number[1]) - 1];
+        const picked = Number(number[1]) > (waiting.offered ? 0 : 1) && waiting.choices[Number(number[1]) - 1];
         if (picked) await sendChoice(sock, message.key.remoteJid, chat, waiting, ctx.message, picked);
-        else if (inSelfChat(sock, message)) await say(ctx, Number(number[1]) === 1 ? 'Le n° 1 est celui que je viens d\'envoyer.' : '❌ Ce numéro n\'est pas dans la liste.');
+        else if (inSelfChat(sock, message)) await say(ctx, Number(number[1]) === 1 && !waiting.offered ? 'Le n° 1 est celui que je viens d\'envoyer.' : '❌ Ce numéro n\'est pas dans la liste.');
         else return false; // chez quelqu'un d'autre, « 8 » est sans doute un message ordinaire
         return true;
     }

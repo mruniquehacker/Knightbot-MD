@@ -27,6 +27,10 @@ const file = args[args.indexOf('-o') + 1].replace('%(id)s', 'video').replace('%(
 fs.writeFileSync(file, 'contenu'); console.log(file);
 `, { mode: 0o755 });
 process.env.YTDLP_PATH = FAKE;
+// l'état de YouTube s'écrit à côté des comptes : jamais dans les vrais
+process.env.ACCOUNTS_DIR = path.join(temp, 'comptes');
+fs.mkdirSync(process.env.ACCOUNTS_DIR);
+process.env.YOUTUBE_GAP_MS = '0';
 
 const terminal = [];
 console.error = (...args) => terminal.push(args.map((a) => a?.stack || String(a)).join(' '));
@@ -34,6 +38,7 @@ console.error = (...args) => terminal.push(args.map((a) => a?.stack || String(a)
 function plan(answers, version) {
     fs.writeFileSync(PLAN, JSON.stringify({ answers, version }));
     fs.rmSync(CALLS, { force: true });
+    fs.rmSync(path.join(process.env.ACCOUNTS_DIR, '.youtube.json'), { force: true });
     delete require.cache[require.resolve('../lib/ytdlp')];
     return require('../lib/ytdlp');
 }

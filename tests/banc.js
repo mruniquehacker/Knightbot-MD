@@ -48,6 +48,9 @@ async function live({ step, later = 0, prepare }, task) {
         await auth.saveCreds();
         auth.close();
         await startAccount(number);
+        // main.js le règle sur un dossier commun, qu'un autre bot du banc, à l'horloge avancée, viderait
+        process.env.TMPDIR = path.join(process.env.ACCOUNTS_DIR, 'temp');
+        fs.mkdirSync(process.env.TMPDIR, { recursive: true });
         const sock = world.sockets.get(number);
         sock.ev.emit('connection.update', { connection: 'open' });
         sock.ev.emit('connection.update', { receivedPendingNotifications: true });
