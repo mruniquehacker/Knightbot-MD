@@ -84,9 +84,9 @@ const TESTS = [
             if (!await t.until(() => t.sent.some((s) => s.image && /coucher de soleil/.test(s.caption || '')))) return 'pas d\'image';
             await t.mine('.bot joue moi la vidéo coeur de pirate de tiakola');
             if (!await t.until(() => t.sent.some((s) => s.video))) return `pas de vidéo : ${t.sent.at(-1).text}`;
-            if (t.sent.some((s) => s.document)) return 'un audio est parti';
+            if (t.sent.some((s) => s.audio)) return 'un audio est parti';
             await t.mine('.bot joue Cœur de pirate');
-            if (!await t.until(() => t.sent.some((s) => s.document))) return `plus d'audio pour une chanson : ${t.sent.at(-1).text}`;
+            if (!await t.until(() => t.sent.some((s) => s.audio))) return `plus d'audio pour une chanson : ${t.sent.at(-1).text}`;
             // la question posée attend la réponse
             await t.ask('.bot joue la vidéo');
             const from = t.sent.length;

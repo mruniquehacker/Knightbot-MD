@@ -79,7 +79,7 @@ const REMA = [
     video('reac', 'Rema Calm Down REACTION', 'Moi', 600, 5000)
 ];
 
-const audios = (t) => t.sent.filter((s) => s.document);
+const audios = (t) => t.sent.filter((s) => s.audio);
 const videos = (t) => t.sent.filter((s) => s.video);
 const texts = (t, from = 0) => t.sent.slice(from).map((s) => s.text || s.caption || s.fileName || '').filter(Boolean).join('\n---\n');
 // Envoie la demande et attend la fin : la réaction ⏳ enlevée
@@ -92,7 +92,7 @@ const plays = async (t, words, chat = SELF) => {
 // Répond à ce média. L'identifiant est celui que le faux WhatsApp lui a donné.
 const answers = async (t, words, media, chat = SELF, wait = true) => {
     const from = t.sent.length;
-    await t.mine({ extendedTextMessage: { text: words, contextInfo: { stanzaId: `S${t.sent.indexOf(media) + 1}`, quotedMessage: { documentMessage: { fileName: 'x' } } } } }, chat);
+    await t.mine({ extendedTextMessage: { text: words, contextInfo: { stanzaId: `S${t.sent.indexOf(media) + 1}`, quotedMessage: { audioMessage: { mimetype: 'audio/mpeg' } } } } }, chat);
     if (wait) await t.until(() => t.sent.slice(from).some((s) => s.react?.text === ''), 8000);
     return texts(t, from);
 };
@@ -110,7 +110,7 @@ const blockedYoutube = (what, words) => (what === 'soundcloud' ? { list: /calm/i
 const TESTS = [
     // --- Un seul message -----------------------------------------------------
     {
-        name: 'un seul message, la chanson : ⏳ sur ma demande puis enlevé, titre et artiste dans le nom du fichier, pochette dedans',
+        name: 'un seul message, la chanson : ⏳ sur ma demande puis enlevé, un audio qui se lit dans la discussion, avec sa carte ; titre, artiste et pochette dedans',
         prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
         lives: [async (t) => {
             for (const [words, chat] of [['.play remma calme down', AWA], ['.bot joue Rema calm down', SELF], ['.bot joue remma calme down', GROUP]]) {
@@ -119,15 +119,38 @@ const TESTS = [
                 await t.until(() => t.sent.slice(from).some((s) => s.react?.text === ''), 8000);
                 await t.wait(200);
                 const sent = t.sent.slice(from);
-                const shape = sent.map((s) => (s.react ? `react ${s.react.text}` : s.document ? 'son' : Object.keys(s).join())).join();
+                const shape = sent.map((s) => (s.react ? `react ${s.react.text}` : s.audio ? 'son' : Object.keys(s).join())).join();
                 if (shape !== 'react ⏳,son,react ') return `${words} : ${shape}`;
                 if (sent.some((s) => s.to !== chat || (s.react && s.react.key.id !== id))) return 'pas au bon endroit';
-                const { document, fileName, mimetype } = sent[1];
-                const tag = require('node-id3').read(document);
-                if (fileName !== 'Rema - Calm Down.mp3' || mimetype !== 'audio/mpeg') return fileName;
+                const { audio, fileName, mimetype, ptt, contextInfo } = sent[1], card = contextInfo?.externalAdReply;
+                const tag = require('node-id3').read(audio);
+                if (fileName !== 'Rema - Calm Down.mp3' || mimetype !== 'audio/mpeg' || ptt) return fileName;
+                // la carte est sur le même message, légère, et n'ouvre aucun lien
+                if (card?.title !== 'Calm Down' || card.body !== 'Rema' || card.thumbnail?.[0] !== 0xff || card.thumbnail.length > 30000 || card.sourceUrl || card.showAdAttribution) return `carte : ${JSON.stringify({ ...card, thumbnail: card?.thumbnail?.length })}`;
                 if (tag.title !== 'Calm Down' || tag.artist !== 'Rema' || !COVER.equals(tag.image?.imageBuffer)) return `étiquette : ${tag.title} ${tag.artist} ${tag.image?.imageBuffer?.length}`;
             }
             return true;
+        }]
+    },
+    {
+        name: 'carte coupée (SONG_CARD=non), ou sans pochette : l’audio seul, toujours un seul message',
+        prepare: () => { fakeYtdlp((what) => (what === 'youtube' ? { list: REMA } : {})); fakeDeezer(REAL); },
+        lives: [async (t) => {
+            const alone = async (words) => {
+                const from = t.sent.length;
+                await plays(t, words, AWA);
+                const sent = t.sent.slice(from).filter((s) => !s.react);
+                return sent.length === 1 && !!sent[0].audio && !sent[0].contextInfo || texts(t, from);
+            };
+            process.env.SONG_CARD = 'non';
+            const off = await alone('.play rema calm down');
+            if (off !== true) return `coupée : ${off}`;
+            delete process.env.SONG_CARD;
+            fs.rmSync(path.join(process.env.ACCOUNTS_DIR, '.sons'), { recursive: true });
+            const real = global.fetch;
+            global.fetch = async (url, ...rest) => (/pochette|ytimg/.test(url) ? new Response('perdue', { status: 404 }) : real(url, ...rest));
+            const bare = await alone('.play calm down rema');
+            return bare === true || `sans pochette : ${bare}`;
         }]
     },
     {
@@ -228,7 +251,7 @@ const TESTS = [
             await t.wait(300);
             if (t.sent.length !== from) return `message ordinaire pris pour une réponse : ${texts(t, from)}`;
             const said = await answers(t, 'Pas le bon', first, AWA);
-            const shape = t.sent.slice(from).map((s) => (s.react ? `react ${s.react.text}` : s.document ? 'son' : s.delete ? 'supprime' : s.text)).join();
+            const shape = t.sent.slice(from).map((s) => (s.react ? `react ${s.react.text}` : s.audio ? 'son' : s.delete ? 'supprime' : s.text)).join();
             if (shape !== 'react ⏳,son,react ,supprime' && !await t.until(() => t.sent.at(-1).delete)) return `${shape} ${said}`;
             const gone = t.sent.at(-1);
             if (gone.to !== AWA || gone.delete.id !== `S${t.sent.indexOf(first) + 1}` || downloads().join() !== 'un,deux') return JSON.stringify([gone, downloads()]);
@@ -479,7 +502,7 @@ const TESTS = [
         lives: [async (t) => {
             require(path.join(process.cwd(), 'lib/audioStore')).keep('youtube-clip_______', Buffer.from('VIEUX 31'));
             await plays(t, '.play rema calm down');
-            return downloads().join() === 'clip' && !!require('node-id3').read(audios(t)[0].document).image || `${downloads()} ${audios(t)[0]?.file.slice(0, 40)}`;
+            return downloads().join() === 'clip' && !!require('node-id3').read(audios(t)[0].audio).image || `${downloads()} ${audios(t)[0]?.file.slice(0, 40)}`;
         }]
     },
     {
