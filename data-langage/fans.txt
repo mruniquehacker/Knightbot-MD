@@ -1,0 +1,77 @@
+# Qui regarde mes statuts (commands/fans.js)
+
+= qui regarde le plus mes statuts
+qui regarde mes statuts
+qui regarde toujours mes statuts
+qui regarde souvent mes statuts
+qui suit le plus mes statuts
+qui mate le plus mes statuts
+qui voit le plus mes statuts
+c'est qui mes fans
+c'est qui mon plus grand fan
+c'est qui qui regarde le plus mes statuts
+mes fans
+mes plus grands fans
+mes fans fidèles
+mes viewers
+mes spectateurs
+top 10 de mes fans
+le classement de mes fans
+le classement de ceux qui regardent mes statuts
+montre-moi mes fans
+donne-moi la liste de mes fans
+la liste de ceux qui regardent mes statuts
+qui est fan de mes statuts
+qui s'intéresse à mes statuts
+qui ne rate jamais mes statuts
+qui rate jamais mes statuts
+quelles personnes regardent mes statuts
+who watches my status the most
+my biggest fans
+
+= qui regarde mes statuts en premier
+qui est toujours le premier à voir mes statuts
+qui voit mes statuts en premier
+qui regarde mes statuts avant tout le monde
+qui est le plus rapide sur mes statuts
+qui saute sur mes statuts dès que je publie
+qui est le premier sur mes statuts
+
+= qui ne regarde plus mes statuts
+qui regarde plus mes statuts
+qui a arrêté de regarder mes statuts
+qui ne voit plus mes statuts
+qui ne suit plus mes statuts
+qui boude mes statuts
+qui a lâché mes statuts
+j'ai perdu quels fans
+mes fans perdus
+qui regardait mes statuts et ne regarde plus
+ceux qui ne regardent plus mes statuts
+qui m'a lâché sur mes statuts
+who stopped watching my status
+
+= qui a vu mon dernier statut
+qui a vu mon statut
+qui a vu mes statuts
+qui a regardé mon statut
+qui a regardé mon dernier statut
+qui a vu ce statut
+combien de vues sur mon statut
+combien de personnes ont vu mon statut
+combien de gens ont vu mon dernier statut
+j'ai combien de vues sur mon statut
+les vues de mon statut
+nombre de vues de mon statut
+who saw my status
+how many views on my status
+
+= est-ce que {nom} regarde mes statuts
+{nom} regarde mes statuts
+{nom} regarde encore mes statuts
+{nom} voit mes statuts
+{nom} a vu mes statuts
+est-ce que {nom} voit mes statuts
+est-ce que {nom} suit mes statuts
+dis-moi si {nom} regarde mes statuts
+does {nom} watch my status

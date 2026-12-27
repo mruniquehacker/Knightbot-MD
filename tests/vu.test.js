@@ -11,7 +11,7 @@ const PHRASES = [
     ['qui a vu mon message et n\'a rien dit', seen()], ['qui m\'a mis en vu', seen()], ['ki ma laissé en vu', { proposed: 'seen_show' }], ['c\'est qui qui m\'a mis en vue', seen()], ['qui n\'a pas répondu à mon message', seen()],
     ['montre-moi ceux qui ont lu sans répondre', seen()], ['qui a écouté mon vocal sans répondre stp', seen()], ['qui a lu mon message sans répondre ici', seen()],
     ['qui a lu mon message sans répondre dans le groupe Famille', seen({ place: 'Famille' })], ['qui a lu mon message', seen({ all: true })], ['qui a vu ce message', seen({ all: true })],
-    ['qui n\'a pas lu mon message', seen({ refused: 'unread' })], ['qui a vu mon statut', seen({ refused: 'status' })],
+    ['qui n\'a pas lu mon message', seen({ refused: 'unread' })], ['qui a vu mon statut', { action: 'fans_show', what: 'one' }],
     // --- pièges
     ['récupère cette vue unique', null], ['réponds à mon message', null], ['joue qui a vu', null], ['publie en statut : qui a lu mon message', null],
     ['traduis en anglais : qui a lu mon message', null], ['ignore Awa', null], ['montre-moi les messages supprimés de Awa', null], ['qui me doit quoi', { action: 'promise_list' }]

@@ -301,6 +301,12 @@ function saveHistory(entries) {
     }
 }
 
+// Pour lib/archive.js : ce statut a-t-il été publié par le bot ? Pour certaines personnes seulement ? Quand ?
+function originOf(id) {
+    const entry = loadHistory().find((e) => e.keys.some((key) => key.id === id));
+    return { byBot: !!entry, limited: !!entry?.limited, at: entry?.at };
+}
+
 // Ce statut publié par le bot est-il encore en ligne ? Dans le doute (fichier illisible), oui.
 function isPublished(id) {
     try {
@@ -387,7 +393,7 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
                     ` (sans compte trouvé : ${list.unreachable}, écartés : ${list.skipped})...`);
                 const name = own ? null : await authorName(sock, status.entry);
                 // clé et destinataires sur disque dès l'envoi, pour « .repost annuler »
-                const record = { at: Date.now(), name, keys: [], jids: list.jids };
+                const record = { at: Date.now(), name, keys: [], jids: list.jids, ...(status.limited && { limited: true }) };
                 const remember = () => saveHistory([...loadHistory().filter((e) => e.at !== record.at),
                     ...(record.keys.length ? [record] : [])]);
                 // réglage de l'auteur, relu à chaque fois ; un vocal n'a pas de légende
@@ -432,6 +438,7 @@ function publishAll(sock, statuses, recipients = () => audience(sock)) {
 
 // Une publication à moi (commands/signature.js, commands/publier.js) : même file et même suppression qu'un repost.
 // said(destinataires) : la réponse, à la place de « Statut publié ». track : prévenu avant l'envoi (sending), et d'un refus (refused).
+// limited : pas pour tout le monde.
 const publishOwn = (sock, entry, bytes, note = '') => publishAll(sock, [{ mine: true, entry, bytes, note }]);
 
 const ofAuthor = ({ name }) => of(name === 'un contact' ? null : name);
@@ -668,7 +675,7 @@ module.exports = {
     respond,
     publishOwn, // pour commands/signature.js
     // pour commands/publier.js
-    publishAll, audience, quotedStatus, isPublished, Refusal, ensure: (sock) => appSync.ensure(sock),
+    publishAll, audience, quotedStatus, isPublished, originOf, Refusal, ensure: (sock) => appSync.ensure(sock),
     repostFrom,
     repostQuoted: (sock, message) => run(sock, message, { args: '' }),
     cancel,

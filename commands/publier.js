@@ -149,6 +149,8 @@ async function question(sock, message, intent, audience) {
     };
 }
 
+const isLimited = ({ only, except }) => !!only || except.length > 0;
+
 // Après mon « oui ». Les destinataires sont recalculés : le réglage du téléphone a pu changer.
 async function publish(sock, message, intent) {
     const { audience } = intent;
@@ -157,10 +159,10 @@ async function publish(sock, message, intent) {
     if (status.refused) return status.refused;
     if (status.other) {
         const { status: quoted, error } = repost.quotedStatus(message);
-        return error || repost.publishAll(sock, [{ ...quoted, said: said(audience) }], recipients);
+        return error || repost.publishAll(sock, [{ ...quoted, limited: isLimited(audience), said: said(audience) }], recipients);
     }
     const shown = intent.lock ? await verrouille.disguise(status, intent.lock) : { entry: status.entry, bytes: status.bytes };
-    return repost.publishAll(sock, [{ mine: true, ...shown, said: said(audience, `${intent.lock ? ` verrouillé (${intent.lock.code})` : ''}${status.note}`) }], recipients);
+    return repost.publishAll(sock, [{ mine: true, ...shown, limited: isLimited(audience), said: said(audience, `${intent.lock ? ` verrouillé (${intent.lock.code})` : ''}${status.note}`) }], recipients);
 }
 
 module.exports = { REFUSALS, runList, spread, audienceOf, question, publish };
