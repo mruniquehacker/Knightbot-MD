@@ -140,7 +140,7 @@ async function resume(sock) {
         const left = names.filter((name) => !done.includes(name));
         jobs.delete(id);
         await sock.sendMessage(getOwnerJid(sock), {
-            text: `⚠️ Je me suis arrêté pendant l'envoi de tes statuts.${done.length ? `\n✅ Envoyé à ${andList(done)}.` : ''}\n❓ Pas sûr pour ${andList(left)} : regarde la discussion avant de recommencer.`
+            text: `⚠️ L'envoi de tes statuts n'est pas allé au bout.${done.length ? `\n✅ Envoyé à ${andList(done)}.` : ''}\n❓ Pas sûr pour ${andList(left)} : regarde la discussion avant de recommencer.`
         });
     }
 }

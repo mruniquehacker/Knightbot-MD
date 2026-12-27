@@ -861,7 +861,17 @@ async function handleSentence(sock, message) {
     return true;
 }
 
-module.exports = { handleSentence };
+// Une phrase écrite pendant une coupure : seulement une chanson, une vidéo, le menu ou une recherche, bien comprise, sans rien demander
+const LATE = ['play', 'menu', 'archive_search'];
+function mayRunLate(sock, message) {
+    const rest = textOf(message).replace(BOT, '').trim();
+    if (!BOT.test(textOf(message)) || !rest) return false;
+    const { intent, choices } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
+    if (choices || !intent || intent.missing || intent.refused) return false;
+    return LATE.includes(intent.action) || (intent.action === 'command' && !!commandList().byName.get(intent.name)?.late);
+}
+
+module.exports = { handleSentence, mayRunLate };
 module.exports.intercept = handleSentence;
 // doit voir passer les autres commandes, pour abandonner sa question en cours
 module.exports.interceptFirst = true;

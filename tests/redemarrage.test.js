@@ -100,8 +100,10 @@ function life(name) {
             return id;
         },
         worker: () => t.journal().findLast((e) => e.what === 'open')?.pid,
-        // ce que le bot écrit ailleurs que chez moi, message de connexion de chacun à part
-        elsewhere: () => t.journal().filter((e) => e.what === 'sent' && !(e.to === pn(e.number) && /Bot Connected/.test(e.text)) && !(e.number === OWNER && e.to === pn(OWNER)))
+        // ce que le bot écrit ailleurs que chez moi
+        elsewhere: () => t.journal().filter((e) => e.what === 'sent' && !(e.number === OWNER && e.to === pn(OWNER))),
+        // les connexions d'un compte : 'off' coupe sans retour, 'on' laisse revenir, 'loggedOut' : délié depuis le téléphone
+        network: (number, state) => fs.writeFileSync(path.join(faux, `reseau-${number}`), state)
     };
     return t;
 }
@@ -219,7 +221,8 @@ const TESTS = {
         if (!(slow[1].at > alert.at && slow[1].at < closed.at)) return `l'essai ne coupe rien, ou l'envoi a été coupé : ${JSON.stringify(events.filter((e) => e.number === OWNER).map((e) => [e.at - events[0].at, e.what, (e.text || '').slice(0, 25), e.pid]))}`;
         if (!fs.readFileSync(t.file(`accounts/${OWNER}/store.json`), 'utf8').includes('le dernier mot avant')) return 'dernier message pas écrit';
         if (events.some((e) => e.what === 'sent' && e.to === GROUP)) return 'une commande a commencé pendant l\'arrêt';
-        return await t.hears(/^🔄 Je redémarrais quand tu as écrit « \.ping »/) || 'la commande perdue n\'est pas dite';
+        await wait(1000);
+        return !t.sent(/redémarrais|J'ai redémarré/).length || 'un message parle du redémarrage';
     },
 
     'quelqu\'un d\'autre que l\'owner : ignoré, sans un mot': async (t) => {
@@ -252,7 +255,7 @@ const TESTS = {
         return t.worker() === pid && isAlive(pid) && !t.sent(/🔄/).length || 'exécuté';
     },
 
-    '5 plantages d\'affilée : le gardien abandonne (code 78), puis repart quand c\'est corrigé et le dit': async (t) => {
+    '5 plantages d\'affilée : le gardien abandonne (code 78), puis repart sans un mot quand c\'est corrigé': async (t) => {
         const good = t.read('index.js');
         t.write('index.js', 'throw new Error("index cassé");\n');
         t.seed();
@@ -270,7 +273,9 @@ const TESTS = {
         if (code !== 78 || crashes !== 4) return `code ${code}, ${crashes} relances`;
         t.write('worker.js', worker);
         t.start();
-        return await t.hears(/^❌ Je m'étais arrêté après 5 plantages d'affilée : .+\nC'est reparti\. 4 comptes reconnectés sur 4\.$/) || `au retour : ${t.sent(/./).map((e) => e.text)}`;
+        if (!await t.opened()) return 'pas reparti';
+        await wait(1500);
+        return !t.sent(/./).length || `au retour, sans .restart de ma part : ${t.sent(/./).map((e) => e.text)}`;
     },
 
     'pm2 stop puis start : rien ne reste, et le code du dossier est repris, à l\'essai': async (t) => {
@@ -300,6 +305,109 @@ const TESTS = {
         const secondLife = events.find((e) => e.what === 'open' && e.pid !== first).at;
         if (events.filter((e) => e.what === 'end' && e.pid === first && e.at <= secondLife).length !== 4) return 'les anciennes connexions étaient encore ouvertes';
         return !isAlive(first) || 'deux bots';
+    },
+
+    '3 redémarrages de suite : 0 message aux utilisateurs, et à moi seulement ✅ après mon .restart': async (t) => {
+        t.seed();
+        t.start();
+        if (!await t.opened()) return 'pas démarré';
+        t.keeper().kill('SIGKILL'); // panne
+        await t.keeper().ended;
+        t.start();
+        if (!await t.opened(2)) return 'pas revenu après la panne';
+        t.keeper().kill('SIGINT'); // pm2 restart
+        await t.keeper().ended;
+        t.start();
+        if (!await t.opened(3)) return 'pas revenu après pm2 restart';
+        await wait(1500);
+        const all = () => t.journal().filter((e) => e.what === 'sent');
+        if (all().length) return `sans demande : ${JSON.stringify(all().map((e) => [e.number, e.text]))}`;
+        t.receive('.restart');
+        if (!await t.hears(/^✅/) || !await t.opened(4)) return `pas de ✅ : ${t.sent(/./).map((e) => e.text)}`;
+        await wait(1500);
+        const users = t.elsewhere();
+        if (users.length) return `à un utilisateur : ${JSON.stringify(users.map((e) => [e.number, e.text]))}`;
+        const mine = t.sent(/./).map((e) => e.text);
+        return (mine.length === 2 && /^🔄/.test(mine[0]) && mine[1] === DONE) || `chez moi : ${JSON.stringify(mine)}`;
+    },
+
+    'compte déconnecté longtemps, puis un autre délié : une ligne chez moi, une seule fois, rien chez eux': async (t) => {
+        const [lost, gone, brief] = OTHERS;
+        const quick = { COUPURE_MS: '3000', START_DELAY_MS: '0' }; // 3 s au lieu de 10 minutes, après 4 s pour lancer les comptes
+        t.seed();
+        t.start(quick);
+        await t.opened();
+        t.network(brief, 'cut'); // simple coupure : il revient aussitôt
+        t.network(lost, 'off');
+        t.network(gone, 'loggedOut');
+        if (!await t.hears(new RegExp(`^⚠️ \\+${gone} a retiré le bot`), 2500)) return `délié, pas dit tout de suite : ${t.sent(/./).map((e) => e.text)}`;
+        if (t.sent(new RegExp(lost)).length) return 'déconnecté : dit trop tôt';
+        if (!await t.hears(new RegExp(`^⚠️ \\+${lost} est déconnecté`), 10000)) return `déconnecté, pas dit : ${t.sent(/./).map((e) => e.text)}`;
+        // toujours coupé, même après un redémarrage : pas redit
+        t.keeper().kill('SIGINT');
+        await t.keeper().ended;
+        const before = t.journal().length;
+        t.start(quick);
+        if (!await t.until(() => t.journal().slice(before).some((e) => e.what === 'open' && e.number === OWNER))) return 'pas relancé';
+        await wait(8500);
+        const told = t.sent(/./).map((e) => e.text);
+        if (told.length !== 2) return `dit : ${JSON.stringify(told)}`;
+        // il revient, puis se coupe de nouveau : c'est une autre coupure
+        t.network(lost, 'on');
+        if (!await t.until(() => t.journal().slice(before).some((e) => e.what === 'open' && e.number === lost), 20000)) return 'jamais revenu';
+        t.network(lost, 'off');
+        if (!await t.until(() => t.sent(new RegExp(`${lost} est déconnecté`)).length === 2, 12000)) return 'nouvelle coupure, pas dite';
+        const users = t.elsewhere();
+        return !users.length || `à un utilisateur : ${JSON.stringify(users.map((e) => [e.number, e.text]))}`;
+    },
+
+    'demandes écrites pendant la coupure : le menu de moins d\'une minute part, une seule fois ; le reste, jamais': async (t) => {
+        const [user] = OTHERS;
+        t.seed();
+        t.start();
+        await t.opened();
+        const at = (ms) => ({ number: user, type: 'append', at: Date.now() - ms });
+        t.receive('.menu texte', { ...at(20000), id: 'RECENT' });
+        t.receive('.menu texte', { ...at(20000), id: 'RECENT' }); // renvoyé par WhatsApp
+        t.receive('.menu texte', at(70000));
+        t.receive('.ping', at(5000));
+        t.receive('.bot coupe les messages supprimés', at(5000));
+        t.receive('.menu texte', { ...at(5000), fromMe: false });
+        t.receive('.menu texte', { ...at(5000), status: 1 }); // écrit par le bot lui-même
+        const menus = () => t.journal().filter((e) => e.what === 'sent' && e.number === user);
+        if (!await t.until(() => menus().length, 5000)) return 'le menu récent n\'est pas parti';
+        await wait(1500);
+        const once = menus().length;
+        // de nouveau, après une panne : déjà fait
+        t.keeper().kill('SIGKILL');
+        await t.keeper().ended;
+        t.start();
+        if (!await t.opened(2)) return 'pas revenu';
+        t.receive('.menu texte', { ...at(20000), id: 'RECENT' });
+        await wait(1500);
+        if (menus().length !== once) return 'fait deux fois';
+        t.receive('.menu texte', at(1000));
+        if (!await t.until(() => menus().length > once, 5000)) return 'une nouvelle demande récente n\'est pas faite';
+        await wait(1000);
+        return menus().length === 2 * once || `${menus().length} messages au lieu de ${2 * once} : ${JSON.stringify(menus().map((e) => e.text.slice(0, 60)))}`;
+    },
+
+    'demande écrite pendant l\'arrêt : le menu part au retour, .ping non': async (t) => {
+        t.seed();
+        t.start();
+        await t.opened();
+        t.receive('.ping', { chat: SLOW, participant: pn(OWNER) }); // retient l'arrêt
+        await t.until(() => t.journal().some((e) => e.text === '.ping'));
+        t.receive('.restart');
+        if (!await t.hears(/^🔄/)) return 'pas de réponse à .restart';
+        await wait(150);
+        t.receive('.menu texte', { chat: GROUP, participant: pn(OWNER) });
+        t.receive('.ping', { chat: GROUP, participant: pn(OWNER) });
+        if (!await t.hears(/^✅/)) return 'pas revenu';
+        const there = () => t.journal().filter((e) => e.what === 'sent' && e.to === GROUP);
+        if (!await t.until(() => there().length, 5000)) return 'le menu demandé pendant l\'arrêt n\'est pas parti';
+        await wait(1000);
+        return !there().some((e) => /pong/i.test(e.text)) || '.ping exécuté en retard';
     },
 
     'après une panne, un autre programme a repris le numéro du bot : il démarre quand même': async (t) => {

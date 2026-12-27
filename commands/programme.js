@@ -158,13 +158,13 @@ async function tick() {
             if (!plans().includes(plan)) continue; // annulé entre-temps
             // arrêté net pendant l'envoi : peut-être parti
             if (plan.state === 'sending') {
-                if (plan.keyId) wait(plan, 'unsure', `${said(plan)} : j'ai été coupé pendant l'envoi. Regarde tes statuts : il y est peut-être déjà.`);
+                if (plan.keyId) wait(plan, 'unsure', `${said(plan)} : l'envoi n'a pas été confirmé. Regarde tes statuts : il y est peut-être déjà.`);
                 else plan.state = 'wait'; // rien n'était parti
             }
             if (plan.state !== 'wait' || plan.at > Date.now()) continue;
             const late = Date.now() - plan.at;
             if (late > GRACE_MS || plan.at < STARTED) {
-                wait(plan, 'late', plan.failure ? `${said(plan)} : pas publié. ${plan.failure}` : `${said(plan)} : pas publié, je n'étais pas connecté à l'heure prévue. Je le publie quand même ?`);
+                wait(plan, 'late', plan.failure ? `${said(plan)} : pas publié. ${plan.failure}` : `${said(plan)} : pas publié à l'heure prévue. Je le publie quand même ?`);
                 continue;
             }
             const { state: end, text, why } = await publish(sock, plan);

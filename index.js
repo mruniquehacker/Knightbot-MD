@@ -21,6 +21,7 @@ const settings = require('./settings');
 const account = require('./lib/account');
 const neverLinked = require('./lib/neverLinked');
 const { holder } = require('./lib/unSeulBot');
+const coupures = require('./lib/coupures');
 
 const PER_PROCESS = Number(process.env.ACCOUNTS_PER_PROCESS) || 25;
 const START_DELAY_MS = Number(process.env.START_DELAY_MS ?? 3000);
@@ -111,6 +112,15 @@ async function main() {
         }
     };
 
+    const tellOwner = (message) => {
+        const holder = [...shards].find((shard) => shard.child && shard.numbers.includes(settings.ownerNumber));
+        send(holder?.child, message);
+    };
+    const outages = coupures.watch({
+        numbers, startMs: numbers.length * (START_DELAY_MS + 1000),
+        tell: (key, text) => tellOwner({ type: 'tell', key, text })
+    });
+
     function launch(shard, delayMs, failures = 0) {
         // un compte coupé (.unpair) ou effacé (jamais lié) entre-temps ne redémarre pas
         shard.numbers = shard.numbers.filter((number) => { const sheet = account.info(number); return sheet && !sheet.disabled; });
@@ -135,6 +145,7 @@ async function main() {
                 if (stopping ? ![...shards].some((other) => other.child) : !shards.size && !restarts) process.exit(0);
                 return;
             }
+            for (const number of shard.numbers) outages.closed(number);
             // plantage : ce processus seul est relancé, de plus en plus lentement
             const next = Date.now() - startedAt > 10 * 60 * 1000 ? 1 : failures + 1;
             tellKeeper({ type: 'crash', reason: `processus arrêté (${signal || code})` });
@@ -143,8 +154,8 @@ async function main() {
                 console.error(`${MAX_CRASHES} plantages d'affilée : abandon des comptes ${shard.numbers.join(', ')}.`);
                 shards.delete(shard);
                 if (shards.size || restarts) {
-                    const holder = [...shards].find((other) => other.child && other.numbers.includes(settings.ownerNumber));
-                    return send(holder?.child, { type: 'tell', key: `abandon:${Date.now()}`, text: `❌ ${MAX_CRASHES} plantages d'affilée : ces comptes sont arrêtés, les autres continuent. ${shard.numbers.map((number) => `+${number}`).join(', ')}\nPour les relancer : .restart` });
+                    for (const number of shard.numbers) outages.gone(number, 'crashed');
+                    return;
                 }
                 tellKeeper({ type: 'giveUp' });
                 return setTimeout(() => process.exit(ALREADY), 200);
@@ -159,6 +170,10 @@ async function main() {
     // .pair et .unpair : demandes d'un processus, et réponses de celui qui s'en occupe
     function control(shard, message) {
         if (stopping) return;
+        if (message.type === 'closed') return outages.closed(message.number);
+        if (message.type === 'opened') outages.opened(message.number);
+        if (message.type === 'gone') outages.gone(message.number, message.why);
+        if (message.type === 'told') outages.told(message.key);
         if (['opened', 'gone', 'told'].includes(message.type)) return tellKeeper(message);
         if (message.type === 'event') {
             const request = requests.get(message.id);
@@ -186,6 +201,7 @@ async function main() {
             if (sheet.main) return answer('failed', 'c\'est le compte principal');
             if (sheet.disabled === 'unpaired' && !holder) return answer('already');
             account.saveInfo(number, { disabled: 'unpaired' }); // reste coupé après un redémarrage
+            outages.gone(number);
             if (holder) {
                 holder.numbers = holder.numbers.filter((other) => other !== number);
                 send(holder.child, { type: 'stop', number });
@@ -213,10 +229,7 @@ async function main() {
     // les réponses du gardien à .restart, et ce qu'il me fait dire
     if (managed) {
         process.on('message', (message) => {
-            if (message?.type === 'tell') {
-                const holder = [...shards].find((shard) => shard.child && shard.numbers.includes(settings.ownerNumber));
-                return send(holder?.child, message);
-            }
+            if (message?.type === 'tell') return tellOwner(message);
             if (message?.type !== 'event') return;
             const request = requests.get(message.id);
             requests.delete(message.id);

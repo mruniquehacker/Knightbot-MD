@@ -491,7 +491,7 @@ const TESTS = [
             fs.writeFileSync(t.file('demandes.json'), JSON.stringify(Object.fromEntries([['x', { at: Date.now(), value: { chatId: AWA, message: { key: { remoteJid: AWA, fromMe: true, id: 'x' }, raw: '' }, query: 'vieille', video: false, at: Date.now() } }]])));
             return true;
         }, async (t) => {
-            const done = await t.until(() => t.sent.some((s) => s.to === AWA && s.react?.text === '') && /« vieille » : le bot a été arrêté/.test(texts(t)));
+            const done = await t.until(() => t.sent.some((s) => s.to === AWA && s.react?.text === '') && /« vieille » : la recherche n'est pas allée au bout/.test(texts(t)));
             return done && !audios(t).length && t.sent.filter((s) => s.text).every((s) => s.to === SELF) || texts(t);
         }]
     },

@@ -120,8 +120,8 @@ module.exports = helpCommand;
 module.exports.intercept = handleClick;
 module.exports.sendMenu = (sock, chatId) => sendHome(sock, chatId, newMenu(false), false, ''); // pour .testenvoi, sans la rubrique Owner
 module.exports.commands = [
-    { name: 'menu', aliases: ['help'], run: helpCommand },
-    { name: 'bot', aliases: ['list'], noArgs: true, run: helpCommand }
+    { name: 'menu', aliases: ['help'], late: true, run: helpCommand },
+    { name: 'bot', aliases: ['list'], noArgs: true, late: true, run: helpCommand }
 ];
 module.exports.help = [
     { section: 'outils', part: 'Le bot', names: ['menu'], phrases: ['qu\'est-ce que tu sais faire ?', 'montre le menu des stickers'], text: 'Ouvre ce menu.', example: '.menu musique', options: ['.menu : la liste des rubriques', '.menu texte : tout en texte', '.menu <rubrique> : l\'ouvrir directement'], tip: 'Toi seul peux utiliser ses boutons.' },

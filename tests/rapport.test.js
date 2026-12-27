@@ -108,7 +108,7 @@ const TESTS = [
             await t.wait(600);
             const [first, second] = reports(t);
             if (!first || second) return `${reports(t).length} rapports`;
-            if (!/☀️ \*Bonjour ! Ce que tu as raté\* \(cette nuit\)[^]*secret de la nuit/.test(first.text) || /En retard/.test(first.text)) return first.text;
+            if (!/☀️ \*Bonjour ! Ce que tu as raté\* \(cette nuit\)[^]*secret de la nuit/.test(first.text) || /Prévu à/.test(first.text)) return first.text;
             const one = await asks(t, 'le 1');
             if (!/secret de la nuit/.test(one)) return `« le 1 » : ${one}`;
             await t.reconnect();
@@ -126,7 +126,7 @@ const TESTS = [
         }]
     },
     {
-        name: 'bot éteint à 7 h : le rapport part au retour, en le disant ; le réglage survit',
+        name: 'bot éteint à 7 h : le rapport part au retour, avec son heure prévue ; le réglage survit',
         lives: [async (t) => {
             until(t, 5);
             const set = await asks(t, '.bot envoie moi un rapport chaque matin a 6h30');
@@ -135,7 +135,7 @@ const TESTS = [
             until(t, 8); // connecté depuis assez longtemps pour avoir reçu la nuit
             await t.until(() => reports(t).length, 2500);
             const [first] = reports(t);
-            if (!/En retard : je n'étais pas connecté à 6 h 30/.test(first?.text)) return String(first?.text);
+            if (!/Prévu à 6 h 30/.test(first?.text)) return String(first?.text);
             const state = await asks(t, '.bot le rapport est à quelle heure ?');
             return /chaque matin à 6 h 30/.test(state) || state;
         }]

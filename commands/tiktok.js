@@ -170,7 +170,7 @@ choix.register(KIND, (sock, message, wrong) => hourglass(sock, message, () =>
 module.exports = tiktokCommand;
 
 module.exports.commands = [
-    { name: 'tiktok', aliases: ['tt'], run: (c) => tiktokCommand(c.sock, c.chatId, c.message) }
+    { name: 'tiktok', aliases: ['tt'], late: true, run: (c) => tiktokCommand(c.sock, c.chatId, c.message) }
 ];
 
 // Description pour .menu (lib/menu.js)

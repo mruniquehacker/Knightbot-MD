@@ -73,7 +73,7 @@ const TESTS = [
             await t.until(() => t.sent.length > 0);
             await people(t);
             const told = await arrives(t, /^⏰/);
-            if (!/^⏰ Statut programmé .+ \(texte « Bonne fête », pour Awa\) : pas publié, je n'étais pas connecté à l'heure prévue\. Je le publie quand même \?\nPour le publier : « \.bot publie-le maintenant »\. Pour l'oublier : « \.bot annule le statut programmé »\.$/.test(told || '')) return told || 'rien demandé';
+            if (!/^⏰ Statut programmé .+ \(texte « Bonne fête », pour Awa\) : pas publié à l'heure prévue\. Je le publie quand même \?\nPour le publier : « \.bot publie-le maintenant »\. Pour l'oublier : « \.bot annule le statut programmé »\.$/.test(told || '')) return told || 'rien demandé';
             await t.wait(500);
             if (posts(t).length || t.sent.filter((s) => /^⏰/.test(s.text)).length !== 1) return 'publié en retard, ou demandé deux fois';
             const done = await asks(t, '.bot publie-le maintenant');
@@ -157,9 +157,9 @@ const TESTS = [
             await t.until(() => plans(t)[0]?.keyId);
             return plans(t)[0]?.state === 'sending' || JSON.stringify(plans(t));
         }, async (t) => {
-            const told = await arrives(t, /j'ai été coupé/);
+            const told = await arrives(t, /l'envoi n'a pas été confirmé/);
             await t.wait(500);
-            return /j'ai été coupé pendant l'envoi\. Regarde tes statuts : il y est peut-être déjà\./.test(told || '') && posts(t).length === 0 || told || JSON.stringify(plans(t));
+            return /l'envoi n'a pas été confirmé\. Regarde tes statuts : il y est peut-être déjà\./.test(told || '') && posts(t).length === 0 || told || JSON.stringify(plans(t));
         }]
     },
     {

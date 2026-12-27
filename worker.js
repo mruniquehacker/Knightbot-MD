@@ -48,11 +48,8 @@ async function shutdown(quick) {
     live.freeze();
     try {
         const cut = quick ? [] : await encours.finish();
-        for (const { number, what } of cut) {
-            if (!what || !number) continue;
-            account.run(account.get(number), () => envois.add(`coupe:${Date.now()}:${what}`,
-                `⚠️ J'ai redémarré avant la fin de ta demande « ${what} ». Si rien n'est arrivé, redemande-la.`));
-        }
+        // jamais dit à la personne : elle ne doit pas savoir que le bot redémarre
+        if (cut.length) console.error(`Arrêt : ${cut.length} travail(s) coupé(s) avant la fin (${[...new Set(cut.map(({ number }) => number || '?'))].join(', ')}).`);
     } catch (error) {
         console.error('Arrêt :', error);
     }
@@ -83,16 +80,18 @@ function open(number, { onStopped, ...options }) {
         connection = await startAccount(number, {
             ...options,
             onOpen: () => { tellParent({ type: 'opened', number }); options.onOpen?.(); },
+            onClosed: () => { if (!stopping) tellParent({ type: 'closed', number }); },
             onStopped: (why, reason, closing) => {
                 stoppedEarly = true;
-                if (!stopping) tellParent({ type: 'gone', number });
                 // jamais liée : le dossier s'en va dès que la base est refermée
                 busy++;
                 closings.set(number, Promise.resolve(closing)
                     .then(() => (why === 'stopped' ? null : neverLinked.clean(number)))
                     .finally(() => { busy--; checkIdle(); }));
                 if (running.get(number) === connection) running.delete(number);
-                onStopped?.(why, reason);
+                // déjà dit à qui a fait .pair : pas d'autre avertissement (lib/coupures.js)
+                const answered = onStopped?.(why, reason) === true;
+                if (!stopping) tellParent({ type: 'gone', number, ...(!answered && { why }) });
                 checkIdle();
             }
         });
@@ -156,16 +155,18 @@ async function pair(number, report, fresh = false) {
         onStopped: (why, reason) => {
             clearTimeout(timer);
             if (done) return;
-            if (why === 'stopped') return finish({ event: 'cancelled' }); // .unpair, ou nouveau .pair
+            if (why === 'stopped') { finish({ event: 'cancelled' }); return true; } // .unpair, ou nouveau .pair
             // l'appareil a été retiré sur le téléphone : la session gardée ne vaut plus rien
             if (why === 'loggedOut' && !fresh) {
                 done = true;
                 busy++; // le processus reste là pendant la nouvelle liaison
-                return pair(number, report, true)
+                pair(number, report, true)
                     .catch((error) => report({ event: 'failed', reason: error.message }))
                     .finally(() => { busy--; checkIdle(); });
+                return true;
             }
             finish(why === 'expired' ? { event: 'expired' } : { event: 'failed', reason });
+            return true;
         }
     });
     if (late) running.get(number)?.abandon(late, 'unfinished'); // la connexion n'était pas encore prête à être arrêtée

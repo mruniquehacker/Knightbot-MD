@@ -13,7 +13,7 @@ async function songCommand(sock, chatId, message, overrideQuery) {
 module.exports = songCommand;
 
 module.exports.commands = [
-    { name: 'play', aliases: ['mp3', 'ytmp3', 'song', 'music'], run: (c) => songCommand(c.sock, c.chatId, c.message) }
+    { name: 'play', aliases: ['mp3', 'ytmp3', 'song', 'music'], late: true, run: (c) => songCommand(c.sock, c.chatId, c.message) }
 ];
 
 // Description pour .menu (lib/menu.js)

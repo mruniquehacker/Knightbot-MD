@@ -35,8 +35,10 @@ const stateFile = path.join(project, 'versions', 'etat.json');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const log = (text) => console.log(`[gardien] ${text}`);
 
-// good : la dernière version qui a marché. run : celle qui tourne. trial : à l'essai { id, commit }. clean : arrêtée exprès.
-// after : ce qu'il faut me dire au retour. crashes : plantages d'affilée. askedAt, messageId : le dernier .restart fait.
+// good : la dernière version qui a marché. run : celle qui tourne. clean : arrêtée exprès.
+// trial : à l'essai { id, commit, asked : par mon .restart }.
+// after : ce qu'il faut me dire au retour, seulement après mon .restart ; un redémarrage que je n'ai pas demandé reste dans les logs.
+// crashes : plantages d'affilée. askedAt, messageId : le dernier .restart fait.
 const state = { good: null, run: null, trial: null, clean: true, after: null, crashes: 0, askedAt: 0, messageId: null, ...jsonFile.read(stateFile, {}) };
 const save = (changes) => jsonFile.write(stateFile, Object.assign(state, changes));
 
@@ -131,11 +133,9 @@ function report(run) {
     const count = `${some(open, 'compte')} ${open > 1 ? 'reconnectés' : 'reconnecté'} sur ${total}.${missing.length ? ` Pas reconnecté : ${missing.join(', ')}.` : ''}`;
     const text = {
         restart: `✅ Redémarré. ${count}`,
-        back: `⚠️ La nouvelle version ${after.reason}.\nJe suis revenu à celle d'avant. ${count}\nTon nouveau code n'est pas perdu : il est toujours dans le dossier du bot${after.branch ? `, et sur la branche ${after.branch}` : ''}.`,
-        refused: `⚠️ Je n'ai pas lancé le nouveau code : ${after.reason}.\nJe tourne avec la version d'avant. ${count}`,
-        gaveUp: `❌ Je m'étais arrêté après ${MAX_CRASHES} plantages d'affilée : ${after.reason}.\nC'est reparti. ${count}`
+        back: `⚠️ La nouvelle version ${after.reason}.\nJe suis revenu à celle d'avant. ${count}\nTon nouveau code n'est pas perdu : il est toujours dans le dossier du bot${after.branch ? `, et sur la branche ${after.branch}` : ''}.`
     }[after.kind];
-    if (run.child.connected) run.child.send({ type: 'tell', key: keyOf(after), text });
+    if (text && run.child.connected) run.child.send({ type: 'tell', key: keyOf(after), text });
 }
 
 // Fin de l'essai
@@ -158,7 +158,7 @@ async function goBack(run, reason) {
     log(`la version ${run.id} ${reason}. Retour à la version ${state.good}.`);
     const branch = versions.branch(state.trial.commit);
     // écrit avant l'arrêt : une coupure ici ne relance pas la version ratée
-    save({ trial: null, run: state.good, crashes: 0, after: { kind: 'back', at: Date.now(), reason, branch } });
+    save({ trial: null, run: state.good, crashes: 0, after: state.trial.asked ? { kind: 'back', at: Date.now(), reason, branch } : null });
     await stop(run, STOP_FAILED_MS);
     launch(state.good);
     busy = false;
@@ -179,7 +179,7 @@ async function onExit(run, how) {
     if (leaving) return;
     const crashes = Date.now() - run.startedAt > STEADY_MS ? 1 : state.crashes + 1;
     if (run.gaveUp || crashes >= MAX_CRASHES) {
-        save({ crashes: 0, clean: true, after: { kind: 'gaveUp', at: Date.now(), reason } });
+        save({ crashes: 0, clean: true, after: null });
         console.error(`[gardien] ${MAX_CRASHES} plantages d'affilée : j'arrête. Dernière raison : ${reason}`);
         process.exit(GIVE_UP);
     }
@@ -217,7 +217,7 @@ async function onRestart(run, { id, messageId }) {
     // écrit avant l'arrêt : cette demande ne sera jamais refaite, même après une coupure
     save({
         askedAt: Date.now(), messageId, run: fresh, crashes: 0,
-        trial: fresh === state.good ? null : { id: fresh, commit },
+        trial: fresh === state.good ? null : { id: fresh, commit, asked: true },
         after: { kind: 'restart', at: Date.now() }
     });
     answer('going');
@@ -234,7 +234,7 @@ async function onRestart(run, { id, messageId }) {
 async function choose() {
     if (!state.clean && canReturn()) {
         const branch = versions.branch(state.trial.commit);
-        save({ trial: null, run: state.good, after: { kind: 'back', at: Date.now(), reason: 'a été coupée pendant son essai', branch } });
+        save({ trial: null, run: state.good, after: state.trial.asked ? { kind: 'back', at: Date.now(), reason: 'a été coupée pendant son essai', branch } : null });
         return state.good;
     }
     if (!state.clean && versions.exists(state.run)) return state.run; // plantage ou coupure de courant
@@ -248,7 +248,7 @@ async function choose() {
     }
     console.error(`[gardien] Code refusé : ${problem}`);
     if (!versions.exists(state.good)) process.exit(GIVE_UP);
-    save({ run: state.good, trial: null, after: { kind: 'refused', at: Date.now(), reason: problem } });
+    save({ run: state.good, trial: null, after: null });
     return state.good;
 }
 

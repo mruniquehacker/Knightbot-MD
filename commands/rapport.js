@@ -143,7 +143,7 @@ async function morning() {
     if (!on || memory.busy || last === today || late < 0 || late > LATE || now - live.since() < SETTLE) return;
     memory.busy = true;
     try {
-        const excuse = late > 15 ? `(En retard : je n'étais pas connecté à ${sayTime(time)}.)` : '';
+        const excuse = late > 15 ? `(Prévu à ${sayTime(time)}.)` : '';
         const { text, ids } = await build(live.socket(), night(now), { title: '☀️ *Bonjour ! Ce que tu as raté*', late: excuse });
         envois.add(`rapport:${new Date(today).toISOString().slice(0, 10)}`, text);
         jsonFile.update(file(), {}, (data) => { data.last = today; });

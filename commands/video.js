@@ -12,7 +12,7 @@ async function videoCommand(sock, chatId, message, overrideQuery) {
 module.exports = videoCommand;
 
 module.exports.commands = [
-    { name: 'video', aliases: ['ytmp4'], run: (c) => videoCommand(c.sock, c.chatId, c.message) }
+    { name: 'video', aliases: ['ytmp4'], late: true, run: (c) => videoCommand(c.sock, c.chatId, c.message) }
 ];
 
 // Description pour .menu (lib/menu.js)

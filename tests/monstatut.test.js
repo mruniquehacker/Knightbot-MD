@@ -259,7 +259,7 @@ const TESTS = [
         }]
     },
     {
-        name: 'arrêté pendant l\'envoi : dit au redémarrage, rien n\'est renvoyé tout seul',
+        name: 'arrêté pendant l\'envoi : dit au retour sans parler d\'arrêt, rien n\'est renvoyé tout seul',
         lives: [async (t) => {
             await start(t);
             await mine(t, 'P1');
@@ -267,8 +267,8 @@ const TESTS = [
             await t.mine('.bot envoie mon dernier statut à Josias et Awa');
             return await t.until(() => others(t).some((s) => s.to === AWA)) || 'rien ne part';
         }, async (t) => {
-            await t.until(() => t.sent.some((s) => /arrêté pendant/.test(s.text || '')));
-            const said = t.sent.map(words).find((text) => /arrêté pendant/.test(text)) || 'rien n\'est dit';
+            await t.until(() => t.sent.some((s) => /pas allé au bout/.test(s.text || '')));
+            const said = t.sent.map(words).find((text) => /pas allé au bout/.test(text)) || 'rien n\'est dit';
             return /Josias/.test(said) && /Awa/.test(said) && !others(t).length || said;
         }]
     }

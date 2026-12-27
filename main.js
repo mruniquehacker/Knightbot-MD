@@ -35,6 +35,7 @@ const { loadCommands, runCommand } = require('./lib/commandLoader');
 const { buildContext, withCommand } = require('./lib/context');
 const { Antilink } = require('./lib/antilink');
 const { handleBadwordDetection } = require('./lib/antibadword');
+const langage = require('./commands/langage');
 
 // Modules qui agissent aussi en dehors des commandes
 const { incrementMessageCount } = require('./commands/topmembers');
@@ -80,8 +81,14 @@ async function dispatch(ctx) {
     await runCommand(found.command, withCommand(ctx, found));
 }
 
-// Seulement les messages reçus en direct ('notify'). Ceux reçus hors ligne ('append') sont enregistrés
-// par lib/connection.js, mais n'exécutent aucune commande et ne reçoivent aucune réponse.
+// Ma demande, reçue après une coupure, est-elle sans risque (musique, menu, recherche) ? Dans le doute, non.
+function mayRunLate(sock, message) {
+    const found = commands.find(buildContext(sock, message, message.key.remoteJid, true).userMessage);
+    return found ? !!found.command.late : langage.mayRunLate(sock, message);
+}
+
+// Seulement les messages reçus en direct ('notify'). Ceux reçus hors ligne ('append') sont enregistrés par
+// lib/connection.js, qui ne donne ici que mes demandes de moins d'une minute et sans risque (mayRunLate).
 async function handleMessages(sock, { messages, type }) {
     if (type !== 'notify') return;
     for (const message of messages || []) await handleMessage(sock, message);
@@ -156,5 +163,6 @@ async function handleGroupParticipantUpdate(sock, update) {
 
 module.exports = {
     handleMessages,
-    handleGroupParticipantUpdate
+    handleGroupParticipantUpdate,
+    mayRunLate
 };

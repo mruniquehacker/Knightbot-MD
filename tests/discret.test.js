@@ -68,6 +68,22 @@ const TESTS = [
         }]
     },
     {
+        name: 'phrases « .bot » écrites pendant une coupure : menu et chanson faits au retour ; réglage et phrase incomplète, non',
+        lives: [async (t) => {
+            const late = async (words, seconds = 20) => {
+                const from = t.sent.length;
+                t.emit('messages.upsert', { type: 'append', messages: [{ key: { remoteJid: SELF, fromMe: true, id: t.id() }, message: { conversation: words }, messageTimestamp: Math.floor(Date.now() / 1000) - seconds }] });
+                await t.until(() => t.sent.length > from, 1500);
+                return t.sent.length > from;
+            };
+            for (const words of ['.bot montre le menu', '.bot joue Cœur de pirate']) if (!await late(words)) return `pas fait : ${words}`;
+            await t.until(() => t.said(SELF, /Je n'ai pas trouvé/), 8000); // Internet est coupé ici : la chanson a bien été cherchée
+            await t.wait(300);
+            for (const words of ['.bot refuse mes appels', '.bot joue', '.bot envoie mon dernier statut à Awa', '.bot redémarre', '.sup off']) if (await late(words)) return `fait en retard : ${words}`;
+            return !await late('.bot montre le menu', 90) || 'menu demandé il y a plus d\'une minute';
+        }]
+    },
+    {
         name: 'admin nommé ou retiré par quelqu\'un : aucune annonce ; .promote et .demote répondent toujours',
         lives: [async (t) => {
             const from = t.sent.length;

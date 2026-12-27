@@ -39,6 +39,32 @@ const TESTS = {
         return sheet.linked === true && !sheet.disabled && fs.existsSync(path.join(t.dir(NEW), 'session.db')) || `fiche : ${JSON.stringify(sheet)}`;
     },
 
+    'bienvenue : une seule fois, à la toute première liaison ; ni reconnexion, ni nouvelle liaison ne la renvoie': async (t) => {
+        const welcomes = () => t.world.made.slice(1).flatMap((sock) => sock.sent).filter((s) => /Bienvenue/.test(s.text || ''));
+        const linkNow = async (index) => {
+            await t.pair(NEW);
+            const sock = await t.socket(index);
+            t.qr(sock);
+            await t.until(() => t.codes(sock) === 1);
+            await t.link(sock);
+            t.open(await t.socket(index + 1));
+            await t.wait(300);
+        };
+        await linkNow(1);
+        if (welcomes().length !== 1 || welcomes()[0].to !== pn(NEW)) return `à la première liaison : ${welcomes().length}`;
+        t.close(t.world.made[2], failure(428, 'Connection Closed'));
+        t.open(await t.socket(3));
+        await t.wait(300);
+        if (welcomes().length !== 1) return 'renvoyée à la reconnexion';
+        t.close(t.world.made[3], failure(401, 'logged out'));
+        if (!await t.until(() => t.account.info(NEW)?.disabled === 'loggedOut')) return 'pas délié';
+        await t.wait(300);
+        await linkNow(4);
+        if (!t.account.info(NEW).linked || t.account.info(NEW).disabled) return 'pas relié de nouveau';
+        const others = t.world.made.slice(1).flatMap((sock) => sock.sent);
+        return others.length === 1 || `envoyé : ${JSON.stringify(others.map((s) => s.text))}`;
+    },
+
     'code tapé mais liaison non terminée : pas de boucle, et le bot dit qu\'un code a été tapé': async (t) => {
         await t.pair(NEW);
         const sock = await t.socket(1);

@@ -82,7 +82,7 @@ if (process.argv[2] === '--phase') {
         const file = t.sent.find((s) => s.audio);
         const last = global.sent.at(-1);
         const right = !!file && last.right && last.song === index && / (\d+)$/.exec(file.file)[1] === String(last.duration);
-        const extra = t.sent.filter((s) => !s.react && !s.audio && !/Connected Successfully/.test(s.text || '')).map((s) => s.text || Object.keys(s).join());
+        const extra = t.sent.filter((s) => !s.react && !s.audio).map((s) => s.text || Object.keys(s).join());
         result.verdict = { right, got: file ? `${file.fileName}  (${last.title}, ${last.channel}, ${last.duration} s)` : 'rien', extra: file ? extra : [], said: extra.join(' '), missing: global.missing };
     });
 } else if (process.argv.includes('--catalogue')) record();

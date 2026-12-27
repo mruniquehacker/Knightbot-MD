@@ -23,6 +23,7 @@
 |---|---|
 | `gardien.js` → `index.js` → `worker.js` | PM2 lance le gardien ; il tourne sur une copie, `versions/` (`lib/gardien/`) |
 | `lib/connection.js` | un compte : connexion, événements reçus, qui les traite |
+| `lib/coupures.js`, `retard.js` | compte déconnecté : me prévenir une fois ; demandes écrites pendant une coupure |
 | `main.js`, `lib/commandLoader.js`, `lib/context.js` | message → commande ; toutes les options d'une commande |
 | `commands/*.js` | une fonction par fichier, avec son texte de menu (`help`) |
 | `commands/langage.js` | « .bot … » : lance ce que la phrase demande |
