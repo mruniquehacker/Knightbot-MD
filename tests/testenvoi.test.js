@@ -8,7 +8,7 @@ const prepare = (world) => {
     world.unknown = ['22890000055'];
     require(path.join(process.cwd(), 'lib/stickerMedia')).toSticker = async () => Buffer.from('STICKER'); // ffmpeg est interdit ici
 };
-const kindOf = (s) => (s.audio ? 'audio' : s.video ? 'video' : s.sticker ? 'sticker' : s.list ? 'menu' : s.react ? 'react' : 'texte');
+const kindOf = (s) => (s.audio ? 'audio' : s.video ? 'video' : s.sticker ? 'sticker' : /^🤖 \*/.test(s.text || '') ? 'menu' : s.react ? 'react' : 'texte');
 const toAwa = (t) => t.sent.filter((s) => s.to === AWA);
 const report = (t) => t.sent.filter((s) => s.to === SELF && /^🧪 Test d'envoi vers/.test(s.text || '')).at(-1)?.text;
 const acks = (t, statuses) => t.emit('messages.update', toAwa(t).slice(-5).map((s, i) => ({ key: { remoteJid: '902@lid', fromMe: true, id: s.options.messageId }, update: { status: statuses[i], ...(statuses[i] === 0 && { messageStubParameters: ['479'] }) } })));
@@ -26,7 +26,7 @@ const TESTS = [
             if (toAwa(t).some((s) => s.contextInfo)) return 'un ajout au message';
             const [, audio, video, , menu] = toAwa(t);
             if (audio.mimetype !== 'audio/mp4' || audio.ptt || !audio.file || !video.file) return 'fichiers';
-            if (/Administration/.test(JSON.stringify(menu.list))) return 'la rubrique du propriétaire est montrée';
+            if (!/Statuts/.test(menu.text)) return 'le menu est vide';
             await t.wait(300);
             if (report(t)) return 'bilan avant les coches';
             acks(t, [3, 2, 4, 0, 3]);

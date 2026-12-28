@@ -684,6 +684,7 @@ module.exports = {
     finishDeletions,
     select,
     clearChoice: () => { memory().choice = null; },
+    hasChoice: () => { const { choice } = memory(); return !!choice && Date.now() - choice.at < CHOICE_MS; },
     _internal: { parseCommand, splitArgs }
 };
 

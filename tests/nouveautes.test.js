@@ -149,7 +149,7 @@ const TESTS = [
             await turn(t, 0, 10); await turn(t, 1, 10);
             if (news(t).length !== 1 || news(u).length) return `${news(t).length} et ${news(u).length}`;
             await u.ask('.menu', pnB);
-            if (/Nouveautés/.test(JSON.stringify(u.sent.at(-1)))) return 'dans son menu';
+            if (!/^🤖/.test(u.sent.at(-1).text) || /🆕/.test(u.sent.at(-1).text)) return 'dans son menu';
             const text = await asks(u, '.bot nouveautés', AWA, pnB);
             return /^🆕 \*Essai\*/.test(text) || text;
         }]
@@ -173,22 +173,18 @@ const TESTS = [
         }]
     },
     {
-        name: 'menu : « 🆕 Nouveautés » en premier pendant 7 jours, le clic répond chez moi', before: [() => put({ numbers: [A] })],
+        name: 'menu : la dernière annonce en haut de l\'accueil pendant 7 jours, « bot nouveautés » la montre', before: [() => put({ numbers: [A] })],
         lives: [async (t) => {
             await t.ask('.menu', AWA);
-            const { list } = t.sent.at(-1);
-            const [first] = list?.sections || [];
-            if (first?.title !== '🆕 Nouveautés' || !/^🆕 \*Nouveautés\*/.test(list.body)) return JSON.stringify(t.sent.at(-1)).slice(0, 400);
-            await t.ask('.menu texte');
-            if (!/^🆕 \*Nouveautés\* : Essai\n/.test(t.sent.at(-1).text)) return t.sent.at(-1).text.slice(0, 200);
-            const from = t.sent.length;
-            await t.mine({ listResponseMessage: { title: 'x', listType: 1, singleSelectReply: { selectedRowId: first.rows[0].id } } }, AWA);
-            if (!await t.until(() => t.sent.length > from, 3000) || t.sent.at(-1).to !== SELF || !/^🆕 \*Essai\*/.test(t.sent.at(-1).text)) return `clic : ${JSON.stringify(t.sent.slice(from)).slice(0, 300)}`;
+            const home = t.sent.at(-1);
+            if (home.to !== SELF || !/^🤖 .*\n🆕 Essai : bot nouveautés\n/.test(home.text)) return JSON.stringify(home).slice(0, 400);
+            if (!/^🆕 \*Essai\*/.test(await asks(t, 'bot nouveautés'))) return '« bot nouveautés », comme écrit dans le menu, ne répond pas';
             const shown = await asks(t, '.menu nouveautés', AWA);
             if (!/^🆕 \*Essai\*/.test(shown)) return shown;
             t.advance(8 * 24 * 60);
+            const from = t.sent.length;
             await t.ask('.menu');
-            return !/Nouveautés/.test(JSON.stringify(t.sent.at(-1).list.sections[0])) || 'encore là après 8 jours';
+            return await t.until(() => t.sent.slice(from).some((s) => /^🤖/.test(s.text || ''))) && !/🆕/.test(t.sent.findLast((s) => /^🤖/.test(s.text || '')).text) || 'encore là après 8 jours';
         }]
     },
     {

@@ -1,6 +1,6 @@
 # Commandes du bot
 
-État au 27/12/2026, avec les statuts pour certaines personnes. **65 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
+État au 27/12/2026, avec les statuts pour certaines personnes. **66 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
 
 Seul le propriétaire du numéro relié lance des commandes. Chaque commande a au moins une phrase « .bot … ». « bot », « Bot » ou « bot, » marchent aussi sans le point, si c’est le tout premier mot et que la suite est clairement une demande ; sinon le bot ne dit rien.
 
@@ -129,7 +129,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 
 | Commande | Phrase | Résultat |
 |---|---|---|
-| `.menu` | .bot qu'est-ce que tu sais faire ?<br>.bot montre le menu des stickers | Ouvre ce menu. |
+| `.menu` | .bot qu'est-ce que tu sais faire ?<br>.bot montre le menu des stickers<br>.bot statuts | Ouvre le menu dans ta discussion avec toi-même, un écran à la fois ; l’ancien s’efface. « bot statuts », « bot réglages »… ouvrent une rubrique. `.menu texte` : toutes les fonctions ; `.menu groupes` : celles des groupes. |
 | Me parler (phrase seulement) | .bot qu'est-ce que tu sais faire ? | Écris .bot, puis ce que tu veux. Seul, .bot ouvre le menu. |
 | Nouveautés (phrase seulement) | .bot nouveautés<br>.bot coupe les nouveautés<br>.bot active les nouveautés | La dernière annonce. Chaque annonce arrive une seule fois, dans ta discussion avec toi-même ; « coupe » n’arrête que cet envoi. En haut du menu pendant 7 jours. |
 | Annoncer les nouveautés 🔒 (phrase seulement, propriétaire du bot) | .bot annonce la mise à jour | L’aperçu de `NOUVEAUTES.md` et le nombre de comptes ; rien ne part sans « envoie ». Un compte par minute, entre 9 h et 20 h GMT, puis « Annonce envoyée à 12 comptes sur 14. » |
@@ -160,6 +160,7 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | `.unpair` | .bot coupe le numéro 22890000000 | Coupe un compte sans le déconnecter du téléphone. Il reste coupé après un redémarrage. |
 | `.restart` | .bot redémarre | Redémarre le bot avec le nouveau code, après l'avoir vérifié. S'il plante, la version d'avant revient toute seule. Le propriétaire du bot seul : pour les autres, rien ne se passe. |
 | `.testenvoi` | .bot test envoi<br>.bot test envoi 22890000000 | Envoie à ton second téléphone un texte, un audio, une vidéo, un sticker et le menu. Puis te dit, dans ta discussion avec toi-même, ce qui est livré. |
+| `.testmenu` | .bot teste le menu | Envoie les 4 affichages du menu (A liste, B boutons, C sondage, D numéros). Le choix se fait dans `settings.js`, `menuVersion`. |
 
 ## 🕓 Cachées (7)
 

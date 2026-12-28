@@ -27,7 +27,8 @@
 | `lib/connection.js` | un compte : connexion, événements reçus, qui les traite |
 | `lib/coupures.js`, `retard.js` | compte déconnecté : me prévenir une fois ; demandes écrites pendant une coupure |
 | `main.js`, `lib/commandLoader.js`, `lib/context.js` | message → commande ; toutes les options d'une commande |
-| `commands/*.js` | une fonction par fichier, avec son texte de menu (`help`) |
+| `commands/*.js` | une fonction par fichier, avec sa description (`help`) |
+| `lib/menu.js`, `menuAffichage.js`, `commands/help.js` | le menu : ses écrans ; ses 4 affichages (`settings.menuVersion`) ; ouvrir, répondre, effacer. `menuListe.js` : `.menu texte` |
 | `commands/langage.js` | « .bot … » : lance ce que la phrase demande |
 | `lib/langage.js`, `lib/langage<Fonction>.js` | comprend la phrase, fonction par fonction ; `langageProche.js` : ressemblance |
 | `lib/langageBot.js`, `langageImage.js` | « bot » sans le point : est-ce clairement une demande ? ; « en noir », « sans les noms » pour les images |
@@ -46,5 +47,5 @@
 - **Ajouter une phrase** : une ligne dans `data-langage/<commande>.txt`. Nouveau sens : règle dans `lib/langage<Fonction>.js`, puis `commands/langage.js`.
 - **Jamais proposé sans raison** : publier, envoyer, supprimer, bloquer, régler demandent un verbe clair ; `tests/horssujet.test.js` le vérifie à chaque lot.
 - **Fonction prévue, pas construite** : `lib/langageBientot.js` ; retirer sa ligne le jour où elle existe.
-- **Ajouter une commande** : `commands/x.js` (`module.exports.commands` et `help`), `data-langage/x.txt` (60 façons au moins ; un nom s'écrit `{nom}`), `COMMANDES.md`.
+- **Ajouter une commande** : `commands/x.js` (`module.exports.commands` et `help`), sa fiche ou son nom dans `SANS_PLACE` (`lib/menu.js`), `data-langage/x.txt` (60 façons au moins ; un nom s'écrit `{nom}`), `COMMANDES.md`.
 - **Ajouter un réglage** : son propre `x.json` (`account.dataPath`), son nom dans `NAMES` de `lib/alerts.js`, son essai dans `SETTINGS` et `FEATURES` de `tests/reglages.test.js`.

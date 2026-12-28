@@ -106,7 +106,7 @@ async function handleCalls(sock, calls) {
     }
 }
 
-module.exports = { handleCalls, setGeneral, applyRule, ruleCount: () => load().rules.length };
+module.exports = { handleCalls, setGeneral, isOn: () => load().enabled, applyRule, ruleCount: () => load().rules.length };
 
 module.exports.commands = [{ name: 'anticall', access: 'owner', run: anticallCommand }];
 
