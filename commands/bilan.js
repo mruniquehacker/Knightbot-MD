@@ -24,7 +24,7 @@ async function gather(sock, { period, names }) {
     const q = await archive.numbers(sock);
     const { from, to } = period;
     const all = compteurs.totals(q, from, to);
-    const cover = miroir.coverage(q, from);
+    const cover = miroir.coverage(q, from, all.firstDay);
     if (!all.mine && !all.theirs) return { cover, empty: true };
     const label = (name, i, other) => (names ? cartes.name(name) || other : `N° ${i + 1}`);
     const top = compteurs.top(q, from, to).map(({ chat, n }, i) => ({ n, label: label(names && miroir.person(chat).name, i, 'Contact') }));
@@ -32,10 +32,9 @@ async function gather(sock, { period, names }) {
     const hours = compteurs.hours(q, from, to);
     const streaks = [...compteurs.sharedDays(q, from, to).values()].map((days) => compteurs.longest(days).days);
     const today = miroir.today();
-    const running = !cover.partial && to > today;
     return {
         cover, top, title: period.label, year: /^\d{4}$/.test(period.label), week: !!period.week,
-        since: cover.partial ? cover.line : running ? `Du ${miroir.longDate(from)} au ${miroir.longDate(today)}` : '',
+        since: to < today ? `Du ${miroir.longDate(cover.day)} au ${miroir.longDate(to)}` : cover.line,
         total: all.mine + all.theirs, mine: all.mine, theirs: all.theirs, days: all.days, people: all.people,
         voice: all.voiceSeconds, voices: all.voices, hour: all.mine ? hours.indexOf(Math.max(...hours)) : null,
         emoji: compteurs.bestEmoji(q, from, to), group: group && { n: group.n, label: names ? cartes.name(await getGroupName(sock, group.chat)) || 'Groupe' : '' },
@@ -176,7 +175,7 @@ async function run(sock, intent) {
         return `✅ Tes prochains bilans seront au style ${intent.style}. Pour revoir les autres : « .bot montre-moi les 3 styles de bilan ».`;
     }
     const data = await gather(sock, intent);
-    if (data.empty) return `Je n'ai compté aucun message pour cette période (${intent.period.label}). Je compte depuis le ${miroir.longDate(data.cover.day)}.`;
+    if (data.empty) return `Je n'ai compté aucun message pour cette période (${intent.period.label}). Je compte depuis le ${miroir.longDate(data.cover.since)}.`;
     const wanted = intent.style === 'all' ? null : intent.style || styleKept();
     if (wanted) return miroir.sendImage(sock, await STYLES[wanted](data), caption(data, intent.names)).then(() => null);
     const images = await Promise.all([1, 2, 3].map((style) => STYLES[style](data))); // toutes prêtes avant le premier envoi

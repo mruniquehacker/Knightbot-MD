@@ -86,9 +86,9 @@ async function gather(sock) {
     const q = await archive.numbers(sock);
     const to = miroir.today(), from = compteurs.before(to, DAYS - 1);
     const all = compteurs.totals(q, from, to);
-    const cover = miroir.coverage(q, from);
+    const cover = miroir.coverage(q, from, all.myFirstDay);
     // les jours vraiment comptés : une moyenne sur 30 jours serait fausse si je ne compte que depuis hier
-    const first = cover.partial && !cover.history ? cover.day : cover.partial ? all.firstDay || cover.day : from;
+    const first = cover.partial ? all.firstDay || cover.since : from;
     const days = Math.max(1, Math.round((Date.parse(to) - Date.parse(first)) / miroir.DAY) + 1);
     const streaks = [...compteurs.sharedDays(q, from, to).values()].map((list) => compteurs.longest(list).days);
     const stats = statsOf(all, streaks.length ? Math.max(...streaks) : 0, days);
@@ -96,13 +96,13 @@ async function gather(sock) {
     // de 60 à 99 ; les meilleures notes pèsent davantage : on est bon à quelque chose
     const best = noted.map(({ note }) => note).sort((a, b) => b - a);
     const mean = best.reduce((sum, note, i) => sum + note * (best.length - i), 0) / (best.length * (best.length + 1) / 2);
-    return { cover, messages: all.mine, stats, note: Math.round(60 + 39 * (mean - 30) / 69), title: all.mine ? titleOf(stats) : null, since: cover.partial ? cover.line : `Mes ${DAYS} derniers jours` };
+    return { cover, messages: all.mine, stats, note: Math.round(60 + 39 * (mean - 30) / 69), title: all.mine ? titleOf(stats) : null, since: cover.line };
 }
 
 async function run(sock, { refused, names }) {
     if (refused) return REFUSALS[refused];
     const card = await gather(sock);
-    if (card.messages < ENOUGH) return `Pas encore de carte : il me faut au moins ${ENOUGH} messages de toi, j'en ai ${card.messages}. Je compte depuis le ${miroir.longDate(card.cover.day)}.`;
+    if (card.messages < ENOUGH) return `Pas encore de carte : il me faut au moins ${ENOUGH} messages de toi, j'en ai ${card.messages}. Je compte depuis le ${miroir.longDate(card.cover.since)}.`;
     const who = names ? cartes.name(sock.user?.name) : '';
     await miroir.sendImage(sock, await draw({ ...card, who }), [
         `Ta carte de joueur : ${card.note} sur 99. Elle change avec tes 30 derniers jours.`, card.cover.note,

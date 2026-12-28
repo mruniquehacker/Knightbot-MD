@@ -14,7 +14,7 @@ const MORNING = 5 * 60;  // une journée va de 5 h à 5 h
 
 const nameOf = (jid) => miroir.person(jid).name;
 const hourOf = (minutes) => `${Math.floor(minutes / 60) % 24} h ${String(minutes % 60).padStart(2, '0')}`;
-const line = (q, from) => miroir.coverage(q, from).line || 'Sur les 12 derniers mois';
+const line = (q, from) => miroir.coverage(q, from).line;
 
 function quiet(q) {
     const today = miroir.today();
@@ -24,8 +24,8 @@ function quiet(q) {
     const people = [...Map.groupBy(all, ({ chat }) => chat)].map(([chat, days]) => ({ chat, days: days.length, n: days.reduce((sum, { n }) => sum + n, 0), last: days.at(-1).day }));
     const gone = people.filter(({ days, last }) => days >= REGULAR && last < recent).sort((a, b) => b.n - a.n);
     // je compte depuis trop peu de temps, et WhatsApp n'a rien donné d'avant : le dire, au lieu de « personne »
-    const start = Date.parse(cover.day), enough = start + (QUIET + REGULAR) * DAY;
-    if (!gone.length && cover.partial && !cover.history && Date.now() < enough) return `Trop tôt pour le dire : je compte depuis le ${longDate(cover.day)}. Redemande-moi après le ${longDate(enough)}.`;
+    const start = Date.parse(cover.since), enough = start + (QUIET + REGULAR) * DAY;
+    if (!gone.length && cover.partial && !cover.history && Date.now() < enough) return `Trop tôt pour le dire : je compte depuis le ${longDate(cover.since)}. Redemande-moi après le ${longDate(enough)}.`;
     if (!gone.length) return `Personne : tous ceux qui t'écrivaient régulièrement t'ont écrit dans les ${QUIET} derniers jours.${cover.partial ? ` ${cover.line}.` : ''}`;
     const more = gone.length > SHOWN ? `\n… et ${plural(gone.length - SHOWN, 'autre')}` : '';
     return `💤 *Plus de message depuis ${QUIET} jours ou plus*\n${gone.slice(0, SHOWN).map(({ chat, last, days }) => `• ${nameOf(chat)} : le dernier, le ${longDate(last)} (avant : ${plural(days, 'jour')} avec des messages)`).join('\n')}${more}\n\nEn privé seulement, d'après les ${BEFORE} jours d'avant.${cover.partial ? ` ${cover.line}.` : ''} Je n'écris à personne.`;

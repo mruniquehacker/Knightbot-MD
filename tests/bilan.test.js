@@ -100,12 +100,12 @@ const TESTS = [
         name: 'historique de la liaison : compté, et l\'image le dit',
         lives: [async (t) => {
             await life(t);
-            const at = Math.floor(Date.now() / 1000) - 3600;
+            const at = Math.floor(Date.now() / 1000) - 5 * 24 * 3600;
             t.emit('messaging-history.set', { chats: [], contacts: [], syncType: 3, messages: Array.from({ length: 12 }, (_, i) => ({ key: { id: `H${i}`, remoteJid: PAUL, fromMe: i % 2 === 1 }, message: { conversation: 'avant' }, messageTimestamp: at + i })) });
             await t.wait(200);
             const seen = spy();
             const [one] = await images(t, '.bot fais mon bilan 2026 style 3', 1);
-            return seen[0].total === 19 && / \+ historique de WhatsApp$/.test(seen[0].since) && /avant, j'ai seulement ce que WhatsApp m'a donné à la liaison/.test(one.caption) || JSON.stringify([seen[0], one.caption]);
+            return seen[0].total === 19 && seen[0].since === `Depuis le ${lib('lib/miroir.js').longDate(at * 1000)}` && /avant, j'ai seulement ce que WhatsApp m'a donné/.test(one.caption) || JSON.stringify([seen[0], one.caption]);
         }]
     },
     {

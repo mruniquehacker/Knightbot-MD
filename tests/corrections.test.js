@@ -135,7 +135,7 @@ const TESTS = [
             await t.receive(text('non'), inGroup(GODWIN));
             await t.wait(300);
             if (t.sent.length !== from) return 'message ordinaire pris pour une réponse';
-            t.keep({ id: `S${t.sent.indexOf(videos().at(-1)) + 1}` });
+            t.keep({ id: videos().at(-1).options.messageId });
             return true;
         }, async (t) => { // après un redémarrage
             const no = (id) => t.mine({ extendedTextMessage: { text: 'pas la bonne', contextInfo: { stanzaId: id, quotedMessage: { videoMessage: {} } } } }, AWA);

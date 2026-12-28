@@ -15,14 +15,14 @@ async function gather(sock, who) {
     const to = miroir.today(), from = compteurs.before(to, YEAR - 1);
     const chat = compteurs.canon(q, who.ids.find((id) => id.endsWith('@s.whatsapp.net')) || who.ids[0]);
     const { me, them, firstDay } = compteurs.between(q, chat, from, to);
-    const cover = miroir.coverage(q, from);
+    const cover = miroir.coverage(q, from, firstDay);
     if (!me.n && !them.n) return { cover, empty: true };
     const days = compteurs.sharedDays(q, from, to).get(chat) || [];
     const hours = compteurs.hours(q, from, to, chat);
     return {
         cover, me, them, streak: compteurs.longest(days), now: compteurs.running(days, to), shared: days.length, hour: hours.indexOf(Math.max(...hours)),
         emoji: compteurs.bestEmoji(q, from, to, { chat }), theirEmoji: compteurs.bestEmoji(q, from, to, { chat, mine: false }),
-        since: cover.partial ? cover.line : firstDay > from ? `Depuis le ${miroir.longDate(firstDay)}` : 'Les 12 derniers mois'
+        since: cover.line
     };
 }
 
@@ -75,7 +75,7 @@ async function draw(d, other) {
 async function run(sock, { names }, who) {
     if (!who || who.ids.some((id) => id.endsWith('@g.us'))) return 'Avec qui ? Écris son nom : « .bot analyse mon amitié avec Awa ».';
     const data = await gather(sock, who);
-    if (data.empty) return `Je n'ai compté aucun message entre ${who.name} et toi. Je compte depuis le ${miroir.longDate(data.cover.day)}.`;
+    if (data.empty) return `Je n'ai compté aucun message entre ${who.name} et toi. Je compte depuis le ${miroir.longDate(data.cover.since)}.`;
     await miroir.sendImage(sock, await draw(data, names ? cartes.name(who.name) : ''), [
         'Votre amitié en chiffres. Une réponse compte si elle arrive dans les 6 heures.', data.cover.note,
         `Pour toi seul, rien n'est publié.${names ? '' : ' Pour écrire son nom : ajoute « avec les noms ».'}`

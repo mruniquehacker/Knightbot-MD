@@ -100,7 +100,7 @@ const plays = async (t, words, chat = SELF) => {
 // Répond à ce média. L'identifiant est celui que le faux WhatsApp lui a donné.
 const answers = async (t, words, media, chat = SELF, wait = true) => {
     const from = t.sent.length;
-    await t.mine({ extendedTextMessage: { text: words, contextInfo: { stanzaId: `S${t.sent.indexOf(media) + 1}`, quotedMessage: { audioMessage: { mimetype: 'audio/mpeg' } } } } }, chat);
+    await t.mine({ extendedTextMessage: { text: words, contextInfo: { stanzaId: media.options.messageId, quotedMessage: { audioMessage: { mimetype: 'audio/mpeg' } } } } }, chat);
     if (wait) await t.until(() => t.sent.slice(from).some((s) => s.react?.text === ''), 8000);
     return texts(t, from);
 };
@@ -246,14 +246,14 @@ const TESTS = [
             await t.mine('non', AWA);
             await t.mine('pas le bon', AWA);
             await answers(t, 'elle est belle', first, AWA, false);
-            await t.receive({ extendedTextMessage: { text: 'non', contextInfo: { stanzaId: `S${t.sent.indexOf(first) + 1}`, quotedMessage: { conversation: 'x' } } } }, { chat: AWA });
+            await t.receive({ extendedTextMessage: { text: 'non', contextInfo: { stanzaId: first.options.messageId, quotedMessage: { conversation: 'x' } } } }, { chat: AWA });
             await t.wait(300);
             if (t.sent.length !== from) return `message ordinaire pris pour une réponse : ${texts(t, from)}`;
             const said = await answers(t, 'Pas le bon', first, AWA);
             const shape = t.sent.slice(from).map((s) => (s.react ? `react ${s.react.text}` : s.audio ? 'son' : s.delete ? 'supprime' : s.text)).join();
             if (shape !== 'react ⏳,son,react ,supprime' && !await t.until(() => t.sent.at(-1).delete)) return `${shape} ${said}`;
             const gone = t.sent.at(-1);
-            if (gone.to !== AWA || gone.delete.id !== `S${t.sent.indexOf(first) + 1}` || downloads().join() !== 'un,deux') return JSON.stringify([gone, downloads()]);
+            if (gone.to !== AWA || gone.delete.id !== first.options.messageId || downloads().join() !== 'un,deux') return JSON.stringify([gone, downloads()]);
             await answers(t, 'non', first, AWA, false); // déjà remplacée
             await t.wait(300);
             return audios(t).length === 2 || 'le second « non » renvoie une chanson';

@@ -28,7 +28,7 @@ const TOUCHES = [
     [/^lib\/(messageStore|mediaStore|messageContent|lightweight_store)\.js/, 'reglages', 'bugs', 'memoire'],
     [/^lib\/(archive|periode|myData|mouvements|avenir)\.js|^commands\/(memoire|modifies|antidelete)\.js/, 'memoire', 'rapport'],
     [/^lib\/(statusPost|envois|identity)\.js|^commands\/(repost|credit|monstatut|publier)\.js/, 'monstatut', 'statutcible', 'reglages repost', 'verrouille'],
-    [/^lib\/(compteurs|archive|cartes|polices)\.js/, 'compteurs', 'bilan', 'carte', 'amitie', 'flammes', 'proches'],
+    [/^lib\/(compteurs|archive|cartes|polices|marque|miroir)\.js/, 'compteurs', 'bilan', 'carte', 'amitie', 'flammes', 'proches'],
     [/^lib\/(horloge|alerts)\.js/, 'programme', 'promesses', 'question', 'reponse'],
     [/^lib\/(questions|attente)\.js/, 'bugs', 'dialogue'],
     [/^lib\/(yt|youtube|choix|notes|catalogue|chrono|file|trouver|recherche|secours|tiktok|reserve|audioFile)\w*\.js|^commands\/(song|video|tiktok)\.js/, 'youtube', 'telechargements', 'titres', 'formats'],

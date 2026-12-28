@@ -96,6 +96,54 @@ const TESTS = [
         }]
     },
     {
+        name: 'ni bot, ni commande de personne, ni réaction, ni doublon ; la date est celle du plus ancien message compté',
+        lives: [async (t) => {
+            await people(t);
+            t.emit('messages.upsert', { type: 'append', messages: [{ key: { remoteJid: AWA, fromMe: true, id: 'BOT1' }, message: { conversation: 'réponse du bot' }, status: 1, messageTimestamp: Math.floor(Date.now() / 1000) }] });
+            await says(t, 'réponse du bot de Awa', AWA, lib('marque').newId());   // elle aussi est reliée
+            await says(t, '.play titre', AWA);
+            await says(t, '. menu', inGroup(PAUL));
+            await t.mine('.ping', GROUP);
+            await says(t, '... bon', AWA, 'M1');          // trois points : une vraie phrase
+            await says(t, '... bon', AWA, 'M1');          // reçu deux fois
+            await t.receive({ conversation: '... bon' }, { chat: LIDS[AWA], id: 'M1' }); // et sous son autre identifiant
+            await react(t, '👍', 'M1', SELF, AWA);
+            await react(t, '😂', 'M1', AWA);
+            await says(t, 'oui', inGroup(PAUL));
+            // écrit il y a 5 jours, reçu maintenant : compté le bon jour, et c'est lui qui donne la date
+            t.emit('messages.upsert', { type: 'append', messages: [{ key: { remoteJid: AWA, fromMe: false, id: 'VIEUX' }, message: { conversation: 'ancien' }, messageTimestamp: Math.floor((Date.now() - 5 * DAY) / 1000) }] });
+            await t.wait(100);
+            return read(t, (q, c) => {
+                const { mine, theirs } = c.totals(q, ...ALL);
+                const { day, line } = lib('miroir').coverage(q, '2000-01-01');
+                const wanted = c.dayOf(Date.now() - 5 * DAY);
+                return equal([mine, theirs, c.oldest(q), day, line], [0, 3, wanted, wanted, `Depuis le ${lib('miroir').longDate(wanted)}`], 'comptés');
+            });
+        }]
+    },
+    {
+        name: 'compte relié de nouveau 40 jours après : l\'historique redonné ne compte rien deux fois', later: 40 * 24 * 60,
+        lives: [async (t) => {
+            await people(t);
+            const base = Date.now() - 3 * DAY;
+            t.emit('messaging-history.set', { chats: [], contacts: [], syncType: 3, messages: [old('V1', AWA, 'avant', base), old('V2', AWA, 'avant', base + 1000, { me: true })] });
+            await t.wait(100);
+            await says(t, 'en direct', AWA, 'D1');
+            await read(t, () => { });
+            t.advance(8 * 24 * 60); // les numéros de l'historique sont oubliés
+            await read(t, () => { });
+            return true;
+        }, async (t) => {
+            await people(t);
+            const now = Date.now(), base = now - 43 * DAY;
+            t.emit('messaging-history.set', { chats: [], contacts: [], syncType: 3, messages: [
+                old('V1', AWA, 'avant', base), old('V2', AWA, 'avant', base + 1000, { me: true }), old('D1', AWA, 'en direct', now - 40 * DAY - 60000), old('3EB0AAAAAAAAAAAAAAAAAA', AWA, 'réponse du bot', now - 40 * DAY - 90000, { me: true }),
+                old('TROU', AWA, 'pendant la coupure', now - 2 * DAY)] });
+            await t.wait(200);
+            return read(t, (q, c) => { const { mine, theirs } = c.totals(q, ...ALL); return equal([mine, theirs], [1, 3], 'après'); });
+        }]
+    },
+    {
         name: 'jours partagés : la suite en cours tient jusqu\'à minuit, la plus longue est retrouvée',
         lives: [async (t) => {
             await people(t);
@@ -125,6 +173,24 @@ const TESTS = [
             const { at } = c.since(q);
             return at > Date.now() - DAY && at <= Date.now() && equal([me.n, me.replies, Math.round(me.replyMs / 60000), them.n, c.bestEmoji(q, ...ALL).emoji], [1, 1, 5, 1, '❤'], 'relue') || `depuis ${at}`;
         })]
+    },
+    {
+        name: 'chiffres déjà faux avant la correction : commandes des autres et doublons retirés, une seule fois',
+        lives: [async (t) => {
+            await people(t);
+            await says(t, 'coucou', AWA, 'M1');
+            await t.mine('oui', AWA);
+            await says(t, '.play titre', AWA, 'C1');
+            await t.wait(100);
+            await t.account.run(t.account.get(A), async () => { // comme le comptait l'ancien code
+                const { run: sql } = lib('archive');
+                sql('INSERT INTO messages (msg_id, chat, chat_alt, author, author_alt, from_me, time, type, text) SELECT msg_id, chat, NULL, author, NULL, from_me, time, type, text FROM messages WHERE msg_id = \'M1\'');
+                sql('UPDATE counters SET n = 3 WHERE from_me = 0');
+                sql('DELETE FROM counted');
+                sql('DELETE FROM meta WHERE key = \'counted_once\'');
+            });
+            return true;
+        }, ...[0, 0].map(() => async (t) => read(t, (q, c) => { const { mine, theirs } = c.totals(q, ...ALL); return equal([mine, theirs], [1, 1], 'corrigés'); }))]
     },
     {
         name: 'deux utilisateurs : chacun ses chiffres ; « efface toutes mes données » les efface', both: true,

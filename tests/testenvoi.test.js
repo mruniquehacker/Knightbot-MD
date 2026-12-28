@@ -11,7 +11,7 @@ const prepare = (world) => {
 const kindOf = (s) => (s.audio ? 'audio' : s.video ? 'video' : s.sticker ? 'sticker' : s.list ? 'menu' : s.react ? 'react' : 'texte');
 const toAwa = (t) => t.sent.filter((s) => s.to === AWA);
 const report = (t) => t.sent.filter((s) => s.to === SELF && /^🧪 Test d'envoi vers/.test(s.text || '')).at(-1)?.text;
-const acks = (t, statuses) => t.emit('messages.update', toAwa(t).slice(-5).map((s, i) => ({ key: { remoteJid: '902@lid', fromMe: true, id: `S${t.sent.indexOf(s) + 1}` }, update: { status: statuses[i], ...(statuses[i] === 0 && { messageStubParameters: ['479'] }) } })));
+const acks = (t, statuses) => t.emit('messages.update', toAwa(t).slice(-5).map((s, i) => ({ key: { remoteJid: '902@lid', fromMe: true, id: s.options.messageId }, update: { status: statuses[i], ...(statuses[i] === 0 && { messageStubParameters: ['479'] }) } })));
 
 const TESTS = [
     {
