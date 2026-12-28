@@ -25,7 +25,6 @@ fais ma carte fifa
 ma carte fut
 une carte fifa de moi
 ma carte whatsapp
-ma carte de la semaine
 ma note de joueur
 c'est quoi ma note de joueur
 donne-moi une note sur 100
@@ -69,3 +68,25 @@ fais ma carte en mode sombre
 refais ma carte en noir
 mets ma carte en noir
 ma carte version noire
+
+= fais ma carte de la semaine
+ma carte de la semaine
+ma carte de joueur de la semaine
+montre ma carte de cette semaine
+ma note de la semaine
+ma carte par semaine
+ma carte hebdomadaire
+
+= fais ma carte de la semaine dernière
+ma carte de la semaine dernière
+
+= fais ma carte 2026
+ma carte 2026
+ma carte de l'année
+fais-moi ma carte de cette année
+ma carte de joueur 2026
+ma note de l'année
+
+= fais ma carte du mois
+ma carte du mois
+fais ma carte de joueur du mois

@@ -10,6 +10,7 @@ const { people, posts } = require('./statuts');
 const card = (more) => ({ action: 'card_make', names: true, theme: 'clair', refused: undefined, ...more });
 const PHRASES = [
     ['fais ma carte', card()], ['ma carte de joueur', card()], ['fait ma karte stp', card()], ['montre-moi ma carte fifa', card()], ['je veux ma carte', card()], ['fais-moi une carte de joueur', card()], ['ma note sur 100', card()],
+    ['fais moi ma carte 2026', card({ period: '2026' })], ['fais ma carte de la semaine', card({ period: 'cette semaine' })], ['ma carte de la semaine dernière en noir', card({ period: 'la semaine dernière', theme: 'sombre' })], ['ma carte du mois', card({ period: 'décembre 2026' })], ['ma carte 2027', { action: 'card_make', refused: 'future' }],
     ['fais ma carte avec mon nom', card()], ['fais ma carte sans mon nom', card({ names: false })], ['ma carte de joueur en noir', card({ theme: 'sombre' })], ['fais la carte de joueur de Paul', { action: 'card_make', refused: 'other' }],
     // --- pièges
     ['ne fais pas ma carte', null], ['où est ma carte de crédit', null], ['joue ma carte', { action: 'play' }], ['supprime la carte de Paul', null]
@@ -47,6 +48,12 @@ const TESTS = [
             const { width, height } = await require(path.join(process.cwd(), 'node_modules/sharp'))(list[0].image).metadata();
             if (list.length !== 1 || list[0].to !== SELF || width !== 1080 || height !== 1920) return `${list.length} ${list[0].to} ${width}x${height}`;
             if (!new RegExp(`^🪞 Ta carte de joueur : ${note} sur 99\\. `).test(list[0].caption)) return list[0].caption;
+            // la phrase de l'utilisateur, puis la semaine : une seule image chacune, sans question
+            const seen = drawn();
+            const [year, week] = [await make(t, '.bot fais moi ma carte 2026'), await make(t, 'bot fais ma carte de la semaine')];
+            if (year.length !== 1 || !/Période : 2026\./.test(year[0].caption) || !seen[0].words.includes('Mon 2026')) return JSON.stringify(year.map((s) => s.text || s.caption));
+            if (week.length !== 1 || !/Période : cette semaine\./.test(week[0].caption) || !seen[1].words.includes('Ma semaine')) return JSON.stringify(week.map((s) => s.text || s.caption));
+            if (!seen[1].words.includes('mon numéro 1') || !seen[1].words.includes('mon record en un jour') || seen[1].words.some((one) => /d'avant/.test(one))) return JSON.stringify(seen[1].words); // rien avant : aucun écart inventé
             const other = await asks(t, '.bot fais la carte de joueur de Paul');
             return /^Je sais faire seulement ta carte à toi/.test(other) && onlyMe(t) && !posts(t).length || other;
         }]

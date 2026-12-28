@@ -9,7 +9,7 @@ const { people, posts } = require('./statuts');
 
 const recap = (label, more) => ({ action: 'recap_make', period: label, names: true, theme: 'clair', refused: undefined, ...more });
 const PHRASES = [
-    ['fais mon bilan 2026', recap('2026')], ['fé mon bilan stp', recap('2026')], ['mon bilan', recap('2026')], ['fais-moi mon bilan de l\'année', recap('2026')], ['mon wrapped', recap('2026')],
+    ['fais mon bilan 2026', recap('2026')], ['fé mon bilan stp', recap('2026')], ['mon bilan', recap('2026')], ['fais-moi mon bilan de l\'année', recap('2026')], ['mon wrapped', { action: 'wrap_make' }],
     ['fais mon bilan du mois', recap('décembre 2026')], ['mon billan de novembre', recap('novembre 2026')], ['bilan de la semaine', recap('cette semaine')], ['mon bilan du mois dernier', recap('novembre 2026')], ['bilan de l\'année dernière', recap('2025')],
     ['fais mon bilan avec les noms', recap('2026')], ['fais mon bilan sans les noms', recap('2026', { names: false })], ['fais mon bilan en noir', recap('2026', { theme: 'sombre' })], ['mon bilan du mois en mode sombre', recap('décembre 2026', { theme: 'sombre' })],
     ['fais mon bilan en noir sans les noms', recap('2026', { names: false, theme: 'sombre' })], ['mon bilan sans les noms et en noir stp', recap('2026', { names: false, theme: 'sombre' })], ['fais mon bilan en blanc', recap('2026')], ['mon bilan anonyme', recap('2026', { names: false })],

@@ -59,7 +59,7 @@ async function run(sock, intent) {
     return null;
 }
 
-module.exports = { run, _internal: { draw, gather } };
+module.exports = { run, titleOf, _internal: { draw, gather } };
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [{

@@ -116,7 +116,7 @@ async function run(sock, { refused, what }, { quoted, who }) {
     return `🏆 *Tes fans*\n${head}\n\n${ranking(people, ({ name, seen, first }) => `${name} : ${plural(seen.length, 'vu')}${first ? `, ${first} fois en premier` : ''}`)}\n\n${limits(all, true)}`;
 }
 
-module.exports = { run };
+module.exports = { run, gather };
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [{

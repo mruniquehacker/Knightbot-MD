@@ -37,6 +37,7 @@
 | `lib/envois.js`, `horloge.js`, `alerts.js` | ce que le bot m'écrit seul ; heures prévues ; fichiers abîmés |
 | `lib/statusPost.js`, `commands/publier.js` | publier un statut |
 | `lib/compteurs.js`, `cartes.js`, `miroir.js` | chiffres par contact (`archive.numbers`) ; dessiner une image (modèle : `tests/bilan-clair.png`) ; commun à bilan, carte, amitié, flammes, proches |
+| `lib/affiches.js`, `statuts.js`, `commands/wrapped.js` | les images du Wrapped, un style chacune ; mes statuts en chiffres ; « fais mon wrapped », « mes 10 contacts » |
 | `lib/marque.js` | reconnaître un message du bot à son numéro ; reconnaître une commande |
 | `lib/menu.js`, `commands/help.js`, `lib/menuListe.js` | le menu à boutons : rubriques, lignes et fiches ; envoi et clics ; « .menu texte ». Il n'efface ni ne modifie jamais un message |
 | `NOUVEAUTES.md`, `lib/nouveautes.js`, `commands/nouveautes.js` | l'annonce : la lire et la vérifier ; aperçu, envoi à chaque compte, menu (`accounts/annonce.json`) |

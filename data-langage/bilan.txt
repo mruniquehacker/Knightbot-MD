@@ -11,18 +11,19 @@ fais-moi un bilan
 fais-moi mon récap
 mon récap de l'année
 mon récapitulatif
+prépare mon bilan de fin d'année
+sors-moi mon bilan annuel
+combien de messages envoyés et reçus cette année
+mon top 5 de l'année
+mon bilan complet
+calcule mon bilan
 mon bilan de l'année
 fais mon bilan de l'année
 le bilan de mon année
 le résumé de mon année sur whatsapp
 résume mon année whatsapp
 mon année sur whatsapp
-mon année en images
 mon année en chiffres
-mon wrapped
-fais mon wrapped whatsapp
-ma rétrospective
-fais ma rétrospective de l'année
 combien de messages j'ai envoyé cette année
 j'ai écrit combien de messages cette année
 mes statistiques whatsapp
@@ -30,8 +31,6 @@ mes stats whatsapp
 montre mes stats de l'année
 mes chiffres de l'année
 fais une image de mon année
-my whatsapp wrapped
-my year in review
 
 = fais mon bilan du mois
 mon bilan du mois

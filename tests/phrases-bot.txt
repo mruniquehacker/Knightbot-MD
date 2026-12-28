@@ -309,3 +309,7 @@ bot: rien
 bot musique nulle
 bot menu trop moche
 bot stickers nuls
+bot mon wrapped était faux
+bot mes 10 contacts sont nuls
+bot mes statuts marchent bien
+bot mes statuts ont du succès

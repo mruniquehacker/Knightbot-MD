@@ -7,6 +7,15 @@ La plus récente en premier. Elle part seulement quand le propriétaire écrit �
 - Aucun mot technique, aucune correction de bug, aucun nom de personne.
 - `<!-- … -->` : la fonction attendue (jamais montrée). Une phrase qui lance autre chose bloque l'envoi.
 
+## 3 | 28/12/2026 | Ton WhatsApp Wrapped est là
+
+- 🎁 Revis ton année en images : tes 10 contacts, tes 10 groupes, tes émotions et plus encore.
+  .bot fais mon wrapped <!-- wrap_make -->
+- 👀 Découvre qui regarde le plus tes statuts et à quelle heure.
+  .bot fais le bilan de mes statuts <!-- wrap_make -->
+- 🃏 Ta carte de joueur existe aussi pour chaque semaine.
+  .bot fais ma carte de la semaine <!-- card_make -->
+
 ## 2 | 28/12/2026 | Plus simple, plus beau
 
 - 💬 Le point devant « bot » n'est plus obligatoire : écris ta demande comme tu parles.
