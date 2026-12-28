@@ -109,7 +109,7 @@ bot bonjour tout le monde
 bot Awa
 bot Josias
 bot statut
-bot musique nulle
+bot musique
 bot message
 bot photo de profil bizarre
 bot statut de Awa trop drôle
@@ -307,5 +307,6 @@ bot ?
 Bot, c'est nul
 BOT Discord trop bien
 bot: rien
+bot musique nulle
 bot menu trop moche
 bot stickers nuls

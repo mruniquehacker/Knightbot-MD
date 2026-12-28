@@ -84,4 +84,4 @@ function announce(sock) {
     return queue.sending;
 }
 
-module.exports = { setGeneral, isOn: () => load().enabled, applyRule, ruleCount: () => load().rules.length, announce, describeVersions };
+module.exports = { setGeneral, applyRule, ruleCount: () => load().rules.length, announce, describeVersions };

@@ -66,8 +66,7 @@ if (process.argv[2] === '--phase') {
                 for (let size = -1; size !== t.sent.length + t.calls.length; await t.wait(250)) size = t.sent.length + t.calls.length;
                 const clean = (value) => JSON.stringify(value, (key, v) => (['options', 'quoted', 'messageTimestamp'].includes(key) ? undefined : v?.type === 'Buffer' || Buffer.isBuffer(v) ? '(fichier)' : v))
                     .replaceAll(chat, 'GROUPE').replace(/menu:[0-9a-f]+/g, 'menu:x').replace(/"file":"(?:[^"\\]|\\.)+"/g, '"file":"(fichier)"').replace(/\d+([.,]\d+)?/g, '#').replace(/temp\/[\w-]+\.|tmp\/[\w-]+\./g, 'tmp/F.');
-                // un menu ouvert efface le précédent
-                return { all: [...t.sent.slice(from).filter((s) => !/menu$/.test(intent.name) || !s.delete), ...t.calls.slice(done)].map(clean), first: t.sent[from] };
+                return { all: [...t.sent.slice(from), ...t.calls.slice(done)].map(clean), first: t.sent[from] };
             };
             const short = `.${intent.name}${intent.args ? ` ${intent.args}` : ''}`;
             const a = await run(intent.target ? `${short} @22890000003` : short, `1203630001${String(i).padStart(3, '0')}@g.us`, intent.target ? [intent.target.name === 'Awa' ? '22890000002@s.whatsapp.net' : PAUL] : null);

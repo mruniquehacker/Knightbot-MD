@@ -150,10 +150,6 @@ async function handleMentionDetection(sock, chatId, message) {
 	}
 }
 
-function setGeneral(on) {
-	saveState({ ...loadState(), enabled: on });
-}
-
 async function mentionToggleCommand(sock, chatId, message, args, isOwner) {
 	if (!isOwner) return sock.sendMessage(chatId, { text: 'Only the owner can use this command.' }, { quoted: message });
 	const onoff = (args || '').trim().toLowerCase();
@@ -246,7 +242,7 @@ async function setMentionCommand(sock, chatId, message, isOwner) {
 	return sock.sendMessage(chatId, { text: 'Mention reply media updated.' }, { quoted: message });
 }
 
-module.exports = { isOn: () => loadState().enabled === true, setGeneral, handleMentionDetection, mentionToggleCommand, setMentionCommand };
+module.exports = { handleMentionDetection, mentionToggleCommand, setMentionCommand };
 
 module.exports.commands = [
     { name: 'mention', needsArgs: true, run: (c) => mentionToggleCommand(c.sock, c.chatId, c.message, c.userMessage.split(' ').slice(1).join(' '), c.isOwner) },

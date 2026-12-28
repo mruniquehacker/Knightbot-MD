@@ -17,7 +17,7 @@ try { costs = JSON.parse(fs.readFileSync(COSTS, 'utf8')); } catch (_) { /* premi
 // Fichier modifié -> suites, la plus utile d'abord. « reglages anticall » : seulement les essais de ce nom.
 // Une suite du même nom, ou à défaut une qui cite le fichier, est trouvée toute seule : ne mettre ici que le reste.
 const TOUCHES = [
-    [/^(lib|commands)\/(menu\w*|help)\.js|^settings\.js/, 'menu', 'menage'], [/^NOUVEAUTES\.md|^(lib|commands)\/(nouveautes|help|menu)\.js/, 'nouveautes'],
+    [/^NOUVEAUTES\.md|^(lib|commands)\/(nouveautes|help|menu)\.js/, 'nouveautes'],
     [/^data-langage\/|^lib\/(langageProche|langues|mots|nameSearch|phrases)\.js/, 'proche', 'dialogue'],
     [/^lib\/langage\w*\.js|^data-langage\//, 'langage', 'phrases'],
     [/^lib\/langage(Bot|Proche)\.js|^commands\/langage\.js|^data-langage\//, 'bot'],

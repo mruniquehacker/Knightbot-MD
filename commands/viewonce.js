@@ -647,7 +647,7 @@ Object.assign(module.exports, {
     getOwnerJid, getGroupName, resolvePhone, formatGmt, toNumber,
     identitiesOf, findRule, resolveTarget, isPhoneJid, digitsOf,
     // pour commands/langage.js
-    setGeneral, applyRule, isOn: () => loadConfig().enabled, ruleCount: () => loadConfig().rules.length
+    setGeneral, applyRule, ruleCount: () => loadConfig().rules.length
 });
 
 module.exports.commands = [{

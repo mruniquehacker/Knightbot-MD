@@ -25,7 +25,6 @@ const instagram = require('./instagram');
 const sticker = require('./sticker');
 const facebook = require('./facebook');
 const helpCommand = require('./help');
-const { rubriqueIn } = require('../lib/menu');
 const archive = require('../lib/archive');
 const myData = require('../lib/myData');
 const memoire = require('./memoire');
@@ -909,8 +908,6 @@ async function handleSentence(sock, message) {
         const before = pending.get('moi');
         pending.delete(chatOf(sock, message));
         if (!rest) return false; // ".bot" seul : le menu habituel
-        const rubrique = rubriqueIn(rest, optionsOf(message));
-        if (rubrique) return await helpCommand.open(sock, rubrique).then(() => true);
         const { intent, choices: found } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
         // le redémarrage n'existe que pour le propriétaire du bot : pour les autres, ni proposé, ni fait, ni dit
         const choices = found?.filter((choice) => mayRestart() || !isOwners(choice.intent));
@@ -963,7 +960,6 @@ const isBareDemand = (sock, message, text) => { const rest = restOf(text); retur
 function mayRunLate(sock, message) {
     const rest = textOf(message).replace(BOT, '').trim();
     if (!BOT.test(textOf(message)) || !rest) return false;
-    if (rubriqueIn(rest, optionsOf(message))) return true;
     const { intent, choices } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
     if (choices || !intent || intent.missing || intent.refused) return false;
     return LATE.includes(intent.action) || (intent.action === 'command' && !!commandList().byName.get(intent.name)?.late);

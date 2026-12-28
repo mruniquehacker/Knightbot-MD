@@ -754,7 +754,6 @@ module.exports = {
     setGeneral,
     applyRule,
     ruleCount: (name) => loadConfig()[name].rules.length,
-    isOn: (name) => loadConfig()[name].enabled,
     handleUpsert,
     handleDelete,
     // pour lib/connection.js

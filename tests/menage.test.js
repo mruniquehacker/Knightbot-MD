@@ -11,7 +11,7 @@ process.env.ACCOUNTS_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'mawulabs-menag
 process.on('exit', () => fs.rmSync(process.env.ACCOUNTS_DIR, { recursive: true, force: true }));
 const project = path.join(__dirname, '..');
 const loaded = require('../lib/commandLoader').loadCommands();
-const { build, renderAll } = require('../lib/menuListe');
+const { build, renderAll } = require('../lib/menu');
 const menu = renderAll(build(loaded), true);
 const inMenu = (name) => new RegExp(`\\.${name}(?![\\p{L}\\p{N}_-])`, 'u').test(menu);
 
