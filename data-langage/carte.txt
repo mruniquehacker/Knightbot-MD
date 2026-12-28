@@ -54,13 +54,18 @@ montre ma carte de foot
 donne ma note de joueur
 refais ma carte de joueur
 
-= fais ma carte avec mon nom
-ma carte avec mon nom
-ma carte de joueur avec mon nom
-mets mon nom sur ma carte
-écris mon nom sur ma carte de joueur
-refais ma carte avec mon prénom
-montre mon nom sur ma carte
-je veux mon nom sur ma carte
-fais une carte de joueur avec mon nom
-ma carte fifa avec mon nom dessus
+= fais ma carte sans mon nom
+ma carte sans mon nom
+ma carte de joueur sans mon nom
+enlève mon nom de ma carte
+cache mon nom sur ma carte
+refais ma carte sans mon prénom
+ma carte anonyme
+
+= fais ma carte en noir
+ma carte en noir
+ma carte de joueur en noir
+fais ma carte en mode sombre
+refais ma carte en noir
+mets ma carte en noir
+ma carte version noire

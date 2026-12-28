@@ -63,8 +63,13 @@ est-ce que je fais plus d'efforts que {nom}
 c'est moi ou {nom} qui écrit le plus
 c'est moi ou {nom} qui fait le plus d'efforts
 
-= analyse mon amitié avec {nom} avec les noms
-mon amitié avec {nom} avec les noms
-fais la carte d'amitié avec {nom} avec les noms
-montre mon amitié avec {nom} en écrivant les noms
-mets les noms sur mon amitié avec {nom}
+= analyse mon amitié avec {nom} sans les noms
+mon amitié avec {nom} sans les noms
+fais la carte d'amitié avec {nom} sans les noms
+montre mon amitié avec {nom} en cachant les noms
+cache les noms sur mon amitié avec {nom}
+
+= analyse mon amitié avec {nom} en noir
+mon amitié avec {nom} en noir
+mon amitié avec {nom} en mode sombre
+refais mon amitié avec {nom} en noir

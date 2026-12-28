@@ -92,4 +92,20 @@ const arrives = async (t, pattern, from = 0, ms = 2500) => {
 const onDisk = (t, number, word) => fs.readdirSync(t.account.dirOf(number), { recursive: true })
     .map((name) => path.join(t.account.dirOf(number), name)).filter((file) => fs.statSync(file).isFile() && fs.readFileSync(file).includes(word)).map((file) => path.basename(file));
 
-module.exports = { text, says, replies, asks, onlyMe, run, arrives, onDisk };
+// Tout ce qui est écrit sur les images fabriquées, dans l'ordre : [{ words: [...], svg }]
+const drawn = () => {
+    const cartes = require(path.join(process.cwd(), 'lib/cartes.js')), seen = [], { render } = cartes;
+    cartes.render = (svg) => {
+        const plain = (one) => one.replace(/&#39;/g, '\'').replace(/&amp;/g, '&').replace(/\u00A0/g, ' ');
+        seen.push({ svg, words: [...svg.matchAll(/<text[^>]*>([^<]*)</g)].map((m) => plain(m[1])) });
+        return render(svg);
+    };
+    return seen;
+};
+// Une photo de profil pour ces personnes ; les autres n'en montrent pas
+const withPhotos = (t, people) => {
+    const photo = `data:image/png;base64,${fs.readFileSync(path.join(process.cwd(), 'assets/photo_neutre.png')).toString('base64')}`;
+    t.fakeSocket().profilePictureUrl = async (jid) => { if (people.includes(jid)) return photo; throw new Error('item-not-found'); };
+};
+
+module.exports = { drawn, withPhotos, text, says, replies, asks, onlyMe, run, arrives, onDisk };

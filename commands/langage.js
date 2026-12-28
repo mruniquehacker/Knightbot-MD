@@ -76,7 +76,7 @@ const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive
     'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show',
     'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show', 'lock_show', 'lock_stop', 'fans_show',
     'vault_put', 'vault_list', 'vault_get', 'vault_drop', 'vault_empty', 'plan_add', 'plan_list', 'plan_cancel', 'plan_now', 'survey_show', 'survey_image',
-    'recap_make', 'recap_style', 'card_make', 'bond_show', 'flames_show', 'flames_set', 'close_show', 'news_show', 'news_set', 'news_send'];
+    'recap_make', 'card_make', 'bond_show', 'flames_show', 'flames_set', 'close_show', 'news_show', 'news_set', 'news_send'];
 const isRestart = (intent) => intent?.action === 'command' && intent.name === 'restart';
 const isOwners = (intent) => isRestart(intent) || intent?.action === 'news_send'; // le propriétaire du bot seulement
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || isRestart(intent) || (intent?.action === 'message_edited' && intent.mode === 'once');
@@ -705,8 +705,7 @@ async function execute(ctx, intent) {
         case 'vault_drop':
         case 'vault_empty': return answerVault(ctx, intent);
         case 'fans_show': return answerFans(ctx, intent);
-        case 'recap_make':
-        case 'recap_style': return answerMirror(ctx, intent, bilan);
+        case 'recap_make': return answerMirror(ctx, intent, bilan);
         case 'card_make': return answerMirror(ctx, intent, carte);
         case 'bond_show': return answerMirror(ctx, intent, amitie);
         case 'flames_show':

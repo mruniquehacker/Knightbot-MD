@@ -52,25 +52,25 @@ ma semaine en chiffres
 mes stats de la semaine
 le récap de mes messages de la semaine
 
-= fais mon bilan avec les noms
-mon bilan avec les noms
-fais mon bilan en montrant les noms
-mon bilan sans cacher les noms
-refais mon bilan avec les prénoms
-mets les noms sur mon bilan
-montre les noms dans mon bilan
+= fais mon bilan en noir
+mon bilan en noir
+fais mon bilan en mode sombre
+mon bilan en mode nuit
+mon bilan version noire
+refais mon bilan en noir
+mets mon bilan en noir
+je veux mon bilan sur fond noir
+mon bilan en dark mode
 
-= montre-moi les 3 styles de bilan
-montre les styles de bilan
-les styles de mon bilan
-fais mon bilan dans les trois styles
-je veux voir les autres styles de bilan
-montre-moi les autres modèles de bilan
-change le modèle de mon bilan
+= fais mon bilan sans les noms
+mon bilan sans les noms
+fais mon bilan en cachant les noms
+mon bilan avec les noms masqués
+refais mon bilan sans les prénoms
+enlève les noms de mon bilan
+cache les noms sur mon bilan
+mon bilan anonyme
 
-= garde le style 2
-je préfère le style 2
-je choisis le style 2
-utilise le style 2 pour mes bilans
-je prends le deuxième style
-garde le deuxième modèle de bilan
+= fais mon bilan en noir sans les noms
+mon bilan en noir et sans les noms
+fais mon bilan sans les noms en noir

@@ -4,14 +4,14 @@
 //   node tests/amitie.test.js nom       les essais dont le nom contient ce mot ; DETAIL=1 : les réponses du bot
 const path = require('path');
 const { B, pn, SELF, AWA, GODWIN } = require('./banc');
-const { says, asks, onlyMe, run } = require('./lot2');
+const { says, asks, onlyMe, run, drawn, withPhotos } = require('./lot2');
 const { people, posts } = require('./statuts');
 
-const bond = (name, more) => ({ action: 'bond_show', target: name, names: false, missing: undefined, ...more });
+const bond = (name, more) => ({ action: 'bond_show', target: name, names: true, theme: 'clair', missing: undefined, ...more });
 const PHRASES = [
     ['analyse mon amitié avec Awa', bond('Awa')], ['analise mon amitier avec Awa stp', bond('Awa')], ['mon amitié avec tonton Kossi', bond('tonton Kossi')], ['ma relation avec Awa', bond('Awa')],
     ['qui fait le plus d\'efforts entre Awa et moi ?', bond('Awa')], ['qui fait le plus d\'efforts entre moi et Awa', bond('Awa')], ['qui écrit le plus entre Awa et moi', bond('Awa')], ['mes stats avec Awa', bond('Awa')], ['fais une carte d\'amitié avec Awa', bond('Awa')],
-    ['analyse mon amitié avec Awa avec les noms', bond('Awa', { names: true })], ['analyse mon amitié avec Awa sans les noms', bond('Awa')], ['analyse mon amitié', { action: 'bond_show', missing: 'target' }], ['analyse notre amitié', { action: 'bond_show', missing: 'target' }],
+    ['analyse mon amitié avec Awa avec les noms', bond('Awa')], ['analyse mon amitié avec Awa sans les noms', bond('Awa', { names: false })], ['mon amitié avec Awa en noir', bond('Awa', { theme: 'sombre' })], ['analyse mon amitié avec Awa en noir et sans les noms', bond('Awa', { names: false, theme: 'sombre' })], ['analyse mon amitié', { action: 'bond_show', missing: 'target' }], ['analyse notre amitié', { action: 'bond_show', missing: 'target' }],
     // --- pièges
     ['Awa', null], ['Awa et moi', null], ['sauf Awa', null], ['n\'analyse pas mon amitié avec Awa', null], ['joue mon amitié avec Awa', { action: 'play' }], ['cherche amitié', { action: 'archive_search' }], ['mes stats de joueur', { action: 'card_make' }], ['préviens-moi si quelqu\'un dit amitié', { action: 'radar_add' }]
 ];
@@ -24,16 +24,9 @@ async function make(t, words, chat = SELF) {
     await t.wait(200);
     return t.sent.slice(from);
 }
-// Ce qui est écrit sur les images
-const spy = () => {
-    const cartes = require(path.join(process.cwd(), 'lib/cartes.js')), seen = [], { render } = cartes;
-    cartes.render = (parts, more) => { seen.push(parts.flat(9).join('')); return render(parts, more); };
-    return seen;
-};
-
 const TESTS = [
     {
-        name: 'vrais chiffres de chacun, encore justes après un redémarrage ; une image chez moi, nom caché ; avec les noms, sur demande',
+        name: 'vrais chiffres de chacun, encore justes après un redémarrage ; une image chez moi, son nom et sa photo ; sans les noms, sur demande',
         lives: [async (t) => {
             await people(t);
             await says(t, 'coucou', AWA);
@@ -47,17 +40,18 @@ const TESTS = [
             return true;
         }, async (t) => {
             await people(t);
-            const { me, them, streak, since } = await t.account.run(t.account.get('22890000000'), () => inside().gather(t.fakeSocket(), { ids: [AWA], name: 'Awa' }));
+            const { me, them, streak, periode } = await t.account.run(t.account.get('22890000000'), () => inside().gather(t.fakeSocket(), { ids: [AWA], name: 'Awa' }));
             // le tout premier message ne compte pas comme « discussion lancée » : rien ne dit ce qu'il y avait avant
             const got = JSON.stringify([me.n, them.n, me.voices, them.voices, them.laughs, me.laughs, Math.round(me.replyMs / 60000), Math.round(them.replyMs / 60000), them.starts, me.starts, streak.days]);
-            if (got !== '[3,2,1,0,1,0,3,10,0,0,1]' || !/^Depuis le /.test(since)) return `${got} ${since}`;
-            const seen = spy();
+            if (got !== '[3,2,1,0,1,0,3,10,0,0,1]' || !/^Depuis le /.test(periode)) return `${got} ${periode}`;
+            withPhotos(t, [AWA]);
+            const seen = drawn();
             const list = await make(t, '.bot analyse mon amitié avec Awa', GODWIN); // écrit ailleurs
             const { width, height } = await require(path.join(process.cwd(), 'node_modules/sharp'))(list[0].image).metadata();
             if (list.length !== 1 || list[0].to !== SELF || width !== 1080 || height !== 1920) return `${list.length} ${list[0].to} ${width}x${height}`;
-            if (/Awa/.test(seen[0]) || /Awa/.test(list[0].caption) || !/^🪞 Votre amitié en chiffres\./.test(list[0].caption)) return list[0].caption;
-            await make(t, '.bot analyse mon amitié avec Awa avec les noms');
-            if (!/>Awa</.test(seen[1])) return 'nom absent';
+            if (!seen[0].words.includes('Awa et moi') || !/clip-path/.test(seen[0].svg) || !/^🪞 Votre amitié en chiffres\./.test(list[0].caption)) return list[0].caption;
+            const [none] = await make(t, '.bot analyse mon amitié avec Awa sans les noms');
+            if (/Awa/.test(seen[1].words.join() + none.caption) || /clip-path/.test(seen[1].svg)) return 'nom ou photo encore là';
             const [here] = await make(t, '.bot analyse notre amitié', AWA);
             return onlyMe(t) && !posts(t).length && (/^🪞|Avec qui/.test(here.caption || here.text)) || JSON.stringify(here.text || here.caption);
         }]

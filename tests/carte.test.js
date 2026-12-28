@@ -4,13 +4,13 @@
 //   node tests/carte.test.js nom        les essais dont le nom contient ce mot ; DETAIL=1 : les réponses du bot
 const path = require('path');
 const { B, pn, SELF, AWA, GODWIN } = require('./banc');
-const { says, asks, onlyMe, run } = require('./lot2');
+const { says, asks, onlyMe, run, drawn, withPhotos } = require('./lot2');
 const { people, posts } = require('./statuts');
 
-const card = (more) => ({ action: 'card_make', names: false, refused: undefined, ...more });
+const card = (more) => ({ action: 'card_make', names: true, theme: 'clair', refused: undefined, ...more });
 const PHRASES = [
     ['fais ma carte', card()], ['ma carte de joueur', card()], ['fait ma karte stp', card()], ['montre-moi ma carte fifa', card()], ['je veux ma carte', card()], ['fais-moi une carte de joueur', card()], ['ma note sur 100', card()],
-    ['fais ma carte avec mon nom', card({ names: true })], ['fais ma carte sans mon nom', card()], ['fais la carte de joueur de Paul', { action: 'card_make', refused: 'other' }],
+    ['fais ma carte avec mon nom', card()], ['fais ma carte sans mon nom', card({ names: false })], ['ma carte de joueur en noir', card({ theme: 'sombre' })], ['fais la carte de joueur de Paul', { action: 'card_make', refused: 'other' }],
     // --- pièges
     ['ne fais pas ma carte', null], ['où est ma carte de crédit', null], ['joue ma carte', { action: 'play' }], ['supprime la carte de Paul', null]
 ];
@@ -26,7 +26,7 @@ async function make(t, words, chat = SELF) {
 
 const TESTS = [
     {
-        name: 'une image chez moi, vrais chiffres ; mon nom seulement si je le demande ; encore juste après un redémarrage',
+        name: 'une image chez moi, vrais chiffres ; encore juste après un redémarrage, écrite ailleurs',
         lives: [async (t) => {
             await people(t);
             const few = await asks(t, '.bot fais ma carte');
@@ -39,14 +39,14 @@ const TESTS = [
             return true;
         }, async (t) => {
             await people(t);
-            const { stats, note, messages, since } = await t.account.run(t.account.get('22890000000'), () => inside().gather(t.fakeSocket()));
+            const { stats, note, messages, periode } = await t.account.run(t.account.get('22890000000'), () => inside().gather(t.fakeSocket()));
             const facts = Object.fromEntries(stats.map(({ key, fact }) => [key, fact]));
-            if (messages !== 10 || facts.speed !== 'répond en 4 min' || facts.humour !== '1 rire reçu' || facts.voice !== '2 min en tout' || facts.loyal !== '1 jour de suite' || !/^Depuis le /.test(since)) return JSON.stringify([messages, facts, since]);
+            if (messages !== 10 || facts.speed !== 'répond en 4 min' || facts.humour !== '1 rire reçu' || facts.voice !== '2 min en tout' || facts.loyal !== '1 jour de suite' || !/^Depuis le /.test(periode)) return JSON.stringify([messages, facts, periode]);
             if (note < 60 || note > 99) return `note ${note}`;
             const list = await make(t, '.bot fais ma carte', AWA); // écrit chez Awa
             const { width, height } = await require(path.join(process.cwd(), 'node_modules/sharp'))(list[0].image).metadata();
             if (list.length !== 1 || list[0].to !== SELF || width !== 1080 || height !== 1920) return `${list.length} ${list[0].to} ${width}x${height}`;
-            if (!new RegExp(`^🪞 Ta carte de joueur : ${note} sur 99\\. `).test(list[0].caption) || /Kofi/.test(list[0].caption)) return list[0].caption;
+            if (!new RegExp(`^🪞 Ta carte de joueur : ${note} sur 99\\. `).test(list[0].caption)) return list[0].caption;
             const other = await asks(t, '.bot fais la carte de joueur de Paul');
             return /^Je sais faire seulement ta carte à toi/.test(other) && onlyMe(t) && !posts(t).length || other;
         }]
@@ -64,17 +64,15 @@ const TESTS = [
         }]
     },
     {
-        name: 'nom demandé ; deux utilisateurs : chacun sa carte', both: true,
+        name: 'mon nom et ma photo, sauf « sans mon nom » ; deux utilisateurs : chacun sa carte', both: true,
         lives: [async (t, u) => {
             await people(t);
             for (let i = 0; i < 10; i++) await t.mine(`message ${i}`, AWA);
-            const seen = [];
-            const cartes = require(path.join(process.cwd(), 'lib/cartes.js'));
-            const { render } = cartes;
-            cartes.render = (parts, more) => { seen.push(parts.flat(9).join('')); return render(parts, more); };
+            withPhotos(t, [SELF]);
+            const seen = drawn();
             await make(t, '.bot fais ma carte');
-            await make(t, '.bot fais ma carte avec mon nom');
-            if (seen.length !== 2 || />Kofi</.test(seen[0]) || !/>Kofi</.test(seen[1])) return `${seen.length} images`;
+            await make(t, '.bot fais ma carte sans mon nom');
+            if (seen.length !== 2 || !seen[0].words.includes('Kofi') || !/clip-path/.test(seen[0].svg) || seen[1].words.includes('Kofi') || /clip-path/.test(seen[1].svg)) return JSON.stringify(seen.map(({ words }) => words));
             const other = await asks(u, '.bot fais ma carte', undefined, pn(B));
             return /j'en ai 0\./.test(other) || other;
         }]

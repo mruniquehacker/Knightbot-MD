@@ -1,9 +1,11 @@
-// « .bot mes flammes » : les jours de suite où quelqu'un et moi nous sommes écrit tous les deux. Phrases : lib/langageFlammes.js.
+// « .bot mes flammes » : une image, les jours de suite où quelqu'un et moi nous sommes écrit tous les deux. Phrases :
+// lib/langageFlammes.js ; dessin : lib/cartes.js.
 // Le rappel du soir est coupé tant que je ne l'ai pas demandé : un seul message par jour, chez moi, si une flamme va s'éteindre.
 // Le bot n'écrit jamais à ma place.
 //   flammes.json : { all, people: { discussion: nom }, off: { discussion: nom }, last: 'AAAA-MM-JJ' }
 const account = require('../lib/account');
 const archive = require('../lib/archive');
+const cartes = require('../lib/cartes');
 const compteurs = require('../lib/compteurs');
 const envois = require('../lib/envois');
 const horloge = require('../lib/horloge');
@@ -38,26 +40,39 @@ const chatOf = (q, { ids }) => compteurs.canon(q, ids.find((id) => id.endsWith('
 const has = (q, list, chat) => Object.keys(list).some((one) => compteurs.canon(q, one) === chat);
 const without = (q, list, chat) => Object.fromEntries(Object.entries(list).filter(([one]) => compteurs.canon(q, one) !== chat));
 
-function reminder({ all, people, off }) {
-    const names = (list) => Object.values(list).join(', ');
+function reminder({ all, people, off }, shown = true) {
+    const names = (list) => (shown ? Object.values(list).join(', ') : plural(Object.keys(list).length, 'personne'));
     if (all) return `Rappel du soir : activé${Object.keys(off).length ? `, sauf ${names(off)}` : ''}. Pour l'arrêter : « .bot coupe les flammes ».`;
     if (Object.keys(people).length) return `Rappel du soir : seulement pour ${names(people)}.`;
     return 'Rappel du soir : coupé. Pour être prévenu avant qu\'une flamme s\'éteigne : « .bot active les flammes ».';
 }
 
-function show(q, who) {
-    const list = streaks(q);
-    const { line } = miroir.coverage(q, compteurs.before(miroir.today(), BACK));
-    if (who) {
-        const chat = chatOf(q, who);
-        const one = list.find((other) => other.chat === chat);
-        if (!one) return `Pas de flamme avec ${who.name} : il faut vous écrire tous les deux, ${LIT} jours de suite.\n${line}.`;
-        return `${one.days >= LIT ? '🔥 ' : ''}${who.name} et toi : ${plural(one.days, 'jour')} de suite (${stateOf(q, one)}).${one.best > one.days ? ` Votre record : ${plural(one.best, 'jour')}.` : ''}${one.days < LIT ? ` La flamme s'allume à ${LIT} jours.` : ''}\n${line}.`;
-    }
-    const lit = list.filter(({ days }) => days >= LIT);
-    if (!lit.length) return `Aucune flamme pour l'instant : il faut vous écrire tous les deux, ${LIT} jours de suite.${list.length ? ` La plus proche : ${nameOf(list[0].chat)}, ${plural(list[0].days, 'jour')}.` : ''}\n${line}.`;
-    const more = lit.length > SHOWN ? `\n… et ${plural(lit.length - SHOWN, 'autre')}` : '';
-    return `🔥 *Tes flammes*\n${lit.slice(0, SHOWN).map((one) => `• ${nameOf(one.chat)} : ${plural(one.days, 'jour')} (${stateOf(q, one)})`).join('\n')}${more}\n\nUne flamme s'éteint à minuit (GMT) si l'un de vous n'a pas écrit. ${line}.\n${reminder(load())}`;
+// lit : [{ nom, photo, days, detail, today }], la plus longue d'abord ; feu : l'emoji
+function draw({ lit, more, periode, feu, masque, alone }, theme) {
+    const p = cartes.page(theme), { pluriel } = cartes;
+    const [first] = lit, nom = cartes.nomVisible(first.nom, 0, masque), safe = lit.filter(({ today }) => today).length;
+    let y = p.titre(alone ? 'Ma flamme' : 'Mes flammes', 'jour après jour.', periode);
+    y = p.vedette(y, {
+        chiffre: cartes.nombre(first.days), sous: `jours de suite avec ${nom}`, coin: feu, part: safe / lit.length,
+        gauche: `${safe} sur ${lit.length} ${safe > 1 ? 'sauvées' : 'sauvée'} aujourd'hui`, droite: more ? `et ${pluriel(more, 'autre')}` : ''
+    });
+    return p.svg(p.personnes(y, 'Encore en vie', lit.map((one) => ({ ...one, valeur: `${cartes.nombre(one.days)}\u00A0j` })), masque));
+}
+
+// Renvoie la réponse à écrire, ou null : l'image suffit
+async function show(sock, q, who, { names, theme }) {
+    const all = streaks(q);
+    const { line, day } = miroir.coverage(q, compteurs.before(miroir.today(), BACK));
+    const chat = who && chatOf(q, who), list = who ? all.filter((one) => one.chat === chat) : all;
+    const lit = list.filter(({ days }) => days >= LIT), [one] = list;
+    if (who && !one) return `Pas de flamme avec ${who.name} : il faut vous écrire tous les deux, ${LIT} jours de suite.\n${line}.`;
+    if (who && !lit.length) return `${who.name} et toi : ${plural(one.days, 'jour')} de suite (${stateOf(q, one)}). La flamme s'allume à ${LIT} jours.\n${line}.`;
+    if (!lit.length) return `Aucune flamme pour l'instant : il faut vous écrire tous les deux, ${LIT} jours de suite.${one ? ` La plus proche : ${nameOf(one.chat)}, ${plural(one.days, 'jour')}.` : ''}\n${line}.`;
+    const [feu, ...people] = await Promise.all([cartes.emojiImage('🔥'), ...lit.slice(0, SHOWN).map(async (flame) => ({ ...flame, detail: stateOf(q, flame), ...(names && await miroir.face(sock, flame.chat)) }))]);
+    const record = who && one.best > one.days ? ` Votre record : ${plural(one.best, 'jour')}.` : '';
+    await miroir.sendImage(sock, await cartes.render(draw({ lit: people, more: lit.length - people.length, periode: `Depuis le ${miroir.shortDate(day)}`, feu, masque: !names, alone: !!who }, theme)),
+        `Une flamme s'éteint à minuit (GMT) si l'un de vous n'a pas écrit.${record}\n${reminder(load(), names)}`);
+    return null;
 }
 
 function set(q, on, who) {
@@ -81,7 +96,7 @@ function set(q, on, who) {
 const run = async (sock, intent, who) => {
     if (who?.ids.some((id) => id.endsWith('@g.us'))) return 'Les flammes, c\'est entre deux personnes, pas dans un groupe.';
     const q = await archive.numbers(sock);
-    return intent.action === 'flames_set' ? set(q, intent.on, who) : show(q, who);
+    return intent.action === 'flames_set' ? set(q, intent.on, who) : show(sock, q, who, intent);
 };
 
 // Le soir, une seule fois par jour, même après un redémarrage
@@ -99,12 +114,12 @@ async function evening() {
 }
 horloge.every(evening);
 
-module.exports = { run };
+module.exports = { run, _internal: { draw } };
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [{
     section: 'miroir', names: ['bot'], title: 'Mes flammes',
-    phrases: ['mes flammes', 'ma flamme avec Awa', 'active les flammes', 'active les flammes avec Awa', 'coupe les flammes'],
-    text: 'Les jours de suite où vous vous êtes écrit tous les deux. Une flamme s’allume à 3 jours et s’éteint à minuit (GMT).',
+    phrases: ['mes flammes', 'mes flammes en noir', 'ma flamme avec Awa', 'active les flammes', 'active les flammes avec Awa', 'coupe les flammes'],
+    text: 'Une image : les jours de suite où vous vous êtes écrit tous les deux. Une flamme s’allume à 3 jours et s’éteint à minuit (GMT).',
     options: ['Le rappel de 20 h est coupé au départ : « active les flammes » pour l’avoir, chez toi seulement', 'Le bot n’écrit jamais à ta place']
 }];

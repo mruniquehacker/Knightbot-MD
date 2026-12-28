@@ -4,7 +4,7 @@
 //   node tests/flammes.test.js rappel     les essais dont le nom contient ce mot ; DETAIL=1 : les réponses du bot
 const fs = require('fs');
 const { B, pn, SELF, AWA, GODWIN } = require('./banc');
-const { says, asks, onlyMe, run } = require('./lot2');
+const { says, asks, onlyMe, run, drawn } = require('./lot2');
 const { people, posts } = require('./statuts');
 
 const show = (name) => ({ action: 'flames_show', target: name });
@@ -32,6 +32,17 @@ async function burn(t, days) {
     }
 }
 
+// « mes flammes » : ce qui est écrit sur l'image, puis sa légende ; ou la réponse, s'il n'y a pas d'image
+async function flames(t, words, self = SELF) {
+    const seen = drawn(), from = t.sent.length;
+    await t.mine(words, self);
+    await t.until(() => t.sent.length > from, 20000);
+    await t.wait(200);
+    const [one, ...more] = t.sent.slice(from);
+    if (more.length || one.to !== self) return `${more.length + 1} messages, vers ${one.to}`;
+    return seen.length ? `${seen[0].svg.includes('fill="#000000"') ? 'NOIR ' : ''}${seen[0].words.slice(seen[0].words.indexOf('Encore en vie') + 1, -1).join(' ')} ${one.caption}` : one.text;
+}
+
 const TESTS = [
     {
         name: 'jours de suite comptés, avec ce qui manque aujourd\'hui ; aucun rappel si je n\'ai rien activé',
@@ -40,14 +51,16 @@ const TESTS = [
             const none = await asks(t, '.bot mes flammes');
             if (!/^Aucune flamme pour l'instant : il faut vous écrire tous les deux, 3 jours de suite\.\nDepuis le /.test(none)) return none;
             await burn(t, 4);
-            const now = await asks(t, '.bot mes flammes');
-            if (!/• Awa : 4 jours \(c'est bon pour aujourd'hui\)\n• Godwin : 3 jours \(c'est bon/.test(now) || !/Rappel du soir : coupé/.test(now)) return now;
+            const now = await flames(t, '.bot mes flammes');
+            if (!/^A Awa c'est bon pour aujourd'hui 4 j G Godwin c'est bon pour aujourd'hui 3 j 🪞 [^]*Rappel du soir : coupé/.test(now)) return now;
             t.advance(60); until(t, 9);
             await says(t, 'bonjour', AWA);
-            const next = await asks(t, '.bot mes flammes');
-            if (!/• Awa : 4 jours \(il manque ton message\)\n• Godwin : 3 jours \(personne n'a encore écrit aujourd'hui\)/.test(next)) return next;
-            const one = await asks(t, '.bot ma flamme avec Awa');
-            if (!/^🔥 Awa et toi : 4 jours de suite \(il manque ton message\)\./.test(one)) return one;
+            const next = await flames(t, '.bot mes flammes en noir');
+            if (!/^NOIR A Awa il manque ton message 4 j G Godwin personne n'a encore écrit aujourd'hui 3 j 🪞/.test(next)) return next;
+            const one = await flames(t, '.bot ma flamme avec Awa');
+            if (!/^A Awa il manque ton message 4 j 🪞/.test(one)) return one;
+            const hidden = await flames(t, '.bot mes flammes sans les noms');
+            if (!/^1 Contact 1 .* 2 Contact 2 /.test(hidden) || /Awa|Godwin/.test(hidden)) return hidden;
             until(t, 20); t.advance(3);
             await t.wait(400);
             if (warned(t).length) return warned(t)[0];
@@ -78,12 +91,12 @@ const TESTS = [
         }, async (t) => {
             await people(t);
             t.advance((Number(fs.readFileSync(t.file('heure-du-test.txt'), 'utf8')) - Date.now()) / 60000 + 3);
-            const still = await asks(t, '.bot mes flammes');
-            if (!/• Awa : 4 jours \(il manque sa réponse\)/.test(still) || !/Rappel du soir : activé/.test(still)) return still;
+            const still = await flames(t, '.bot mes flammes');
+            if (!/Awa il manque sa réponse 4 j/.test(still) || !/Rappel du soir : activé/.test(still)) return still;
             await t.wait(500);
             if (warned(t).length) return 'prévenu deux fois';
             const off = await asks(t, '.bot coupe les flammes');
-            const after = await asks(t, '.bot mes flammes');
+            const after = await flames(t, '.bot mes flammes');
             return /^✅ Plus de rappel pour les flammes/.test(off) && /Rappel du soir : coupé/.test(after) || `${off} // ${after}`;
         }]
     },
@@ -110,8 +123,8 @@ const TESTS = [
             await asks(u, '.bot active les flammes', undefined, pn(B));
             await burn(t, 4);
             const other = await asks(u, '.bot mes flammes', undefined, pn(B));
-            const mine = await asks(t, '.bot mes flammes');
-            return /^Aucune flamme/.test(other) && /Awa : 4 jours/.test(mine) && /Rappel du soir : coupé/.test(mine) || `${other} // ${mine}`;
+            const mine = await flames(t, '.bot mes flammes');
+            return /^Aucune flamme/.test(other) && /Awa .* 4 j/.test(mine) && /Rappel du soir : coupé/.test(mine) || `${other} // ${mine}`;
         }]
     }
 ];

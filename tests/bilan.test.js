@@ -1,18 +1,19 @@
-// Mon bilan (lot 4.2) : phrases, vrais chiffres, noms cachés, date de départ, styles, rien chez les autres, deux utilisateurs.
+// Mon bilan (lot 4.2) : phrases, vrais chiffres, noms et photos, date de départ, modèle respecté, rien chez les autres, deux utilisateurs.
 //
 //   node tests/bilan.test.js            tout
-//   node tests/bilan.test.js style      les essais dont le nom contient ce mot ; DETAIL=1 : les réponses du bot
+//   node tests/bilan.test.js modèle     les essais dont le nom contient ce mot ; DETAIL=1 : les réponses du bot
 const path = require('path');
 const { A, B, pn, SELF, GROUP, STATUS, AWA, GODWIN, PAUL, inGroup } = require('./banc');
-const { says, asks, onlyMe, run } = require('./lot2');
+const { says, asks, onlyMe, run, drawn, withPhotos } = require('./lot2');
 const { people, posts } = require('./statuts');
 
-const recap = (label, more) => ({ action: 'recap_make', period: label, names: false, refused: undefined, ...more });
+const recap = (label, more) => ({ action: 'recap_make', period: label, names: true, theme: 'clair', refused: undefined, ...more });
 const PHRASES = [
     ['fais mon bilan 2026', recap('2026')], ['fé mon bilan stp', recap('2026')], ['mon bilan', recap('2026')], ['fais-moi mon bilan de l\'année', recap('2026')], ['mon wrapped', recap('2026')],
     ['fais mon bilan du mois', recap('décembre 2026')], ['mon billan de novembre', recap('novembre 2026')], ['bilan de la semaine', recap('cette semaine')], ['mon bilan du mois dernier', recap('novembre 2026')], ['bilan de l\'année dernière', recap('2025')],
-    ['fais mon bilan avec les noms', recap('2026', { names: true })], ['fais mon bilan sans les noms', recap('2026')], ['fais mon bilan 2026 style 3', recap('2026', { style: 3 })], ['montre-moi les 3 styles de bilan', recap('2026', { style: 'all' })],
-    ['garde le style 2', { action: 'recap_style', style: 2 }], ['je préfère le style 7', { action: 'recap_style', refused: 'style' }], ['fais mon bilan 2027', { action: 'recap_make', refused: 'future' }], ['fais le bilan de Awa', { action: 'recap_make', refused: 'other' }],
+    ['fais mon bilan avec les noms', recap('2026')], ['fais mon bilan sans les noms', recap('2026', { names: false })], ['fais mon bilan en noir', recap('2026', { theme: 'sombre' })], ['mon bilan du mois en mode sombre', recap('décembre 2026', { theme: 'sombre' })],
+    ['fais mon bilan en noir sans les noms', recap('2026', { names: false, theme: 'sombre' })], ['mon bilan sans les noms et en noir stp', recap('2026', { names: false, theme: 'sombre' })], ['fais mon bilan en blanc', recap('2026')], ['mon bilan anonyme', recap('2026', { names: false })],
+    ['fais mon bilan 2027', { action: 'recap_make', refused: 'future' }], ['fais le bilan de Awa', { action: 'recap_make', refused: 'other' }],
     // --- pièges
     ['ne fais pas mon bilan', null], ['joue mon bilan', { action: 'play' }], ['cherche bilan', { action: 'archive_search' }], ['préviens-moi si quelqu\'un dit bilan', { action: 'radar_add' }], ['publie mon bilan', { action: 'recap_make' }] // montré chez moi, avec « rien n'est publié »
 ];
@@ -30,13 +31,6 @@ const isCard = async ({ to, image, caption }, self = SELF) => {
     const { width, height, format } = await lib('node_modules/sharp')(image).metadata();
     return to === self && /^🪞 /.test(caption) && width === 1080 && height === 1920 && format === 'jpeg' || `${to} ${width}x${height} ${format} ${caption}`;
 };
-// Ce qui serait écrit sur l'image : les chiffres donnés au dessin
-const spy = () => {
-    const { STYLES } = lib('commands/bilan.js')._internal;
-    const seen = [];
-    for (const [n, draw] of Object.entries(STYLES)) STYLES[n] = (data) => { seen.push({ style: Number(n), ...data }); return draw(data); };
-    return seen;
-};
 const life = async (t) => {
     await people(t);
     for (let i = 0; i < 3; i++) await says(t, 'salut', AWA);
@@ -48,34 +42,55 @@ const life = async (t) => {
 
 const TESTS = [
     {
-        name: 'les 3 styles, puis celui que je garde, même après un redémarrage ; vrais chiffres, noms cachés, date de départ',
+        name: 'le modèle : clair et sombre identiques aux deux exemples',
+        lives: [async () => {
+            const { draw } = lib('commands/bilan.js')._internal, sharp = lib('node_modules/sharp');
+            const data = {
+                titre: 'Mon 2026', periode: 'Depuis le 26 décembre', envoyes: 1544, recus: 9696, vocaux: 28 * 60, groupe: { nom: 'Les Boss de Lomé', total: 1044 }, emoji: { nombre: 135, image: await lib('lib/cartes.js').emojiImage('😭') },
+                top: [['Awa', 440], ['Kevin', 415], ['Maman', 373], ['Josias K.', 229], ['Gracia', 142]].map(([nom, total]) => ({ nom, total })),
+                parHeure: [3, 2, 1, 1, 1, 1, 2, 4, 10, 14, 16, 18, 24, 20, 17, 18, 22, 28, 33, 37, 45, 56, 72, 53]
+            };
+            for (const theme of ['clair', 'sombre']) {
+                const [mine, model] = await Promise.all([Buffer.from(draw(data, theme)), path.join(__dirname, `bilan-${theme}.png`)].map((one) => sharp(one).removeAlpha().raw().toBuffer()));
+                let far = 0;
+                for (let i = 0; i < model.length; i++) if (Math.abs(mine[i] - model[i]) > 40) far++;
+                if (mine.length !== model.length || far / model.length > 0.0005) return `${theme} : ${far} points différents`;
+            }
+            return true;
+        }]
+    },
+    {
+        name: 'vrais chiffres, vrais noms, photo ou initiales, jamais un numéro ; en noir ; sans les noms ; encore juste après un redémarrage',
         lives: [async (t) => {
             await life(t);
-            const seen = spy();
-            const list = await images(t, '.bot fais mon bilan 2026', 3);
-            if (list.length !== 3) return `${list.length} messages : ${list.map((s) => s.text || s.caption).join(' // ')}`;
-            for (const one of list) { const ok = await isCard(one); if (ok !== true) return ok; }
-            const [d] = seen;
-            const got = JSON.stringify([d.total, d.mine, d.theirs, d.top, d.voice, d.emoji, d.group, d.days, d.people]);
-            const want = JSON.stringify([7, 3, 4, [{ n: 4, label: 'N° 1' }, { n: 2, label: 'N° 2' }], 90, { emoji: '😂', n: 2 }, { n: 1, label: '' }, 1, 2]);
-            if (got !== want) return `${got}, attendu ${want}`;
-            if (!/^Depuis le \d+(?:er)? \S+ 20\d\d$/.test(d.since)) return `date de départ : ${d.since}`;
-            if (list.some(({ caption }) => /Awa|Godwin|Paul/.test(caption)) || !/Pour garder ton préféré : « \.bot garde le style 2 »/.test(list[2].caption)) return list[2].caption;
-            const kept = await asks(t, '.bot garde le style 2');
-            return /^✅ Tes prochains bilans seront au style 2/.test(kept) && onlyMe(t) || kept;
+            await says(t, 'nouveau', pn('22899999999'));      // pas dans mon carnet : son nom WhatsApp
+            await t.mine('allô', pn('22898888888'));        // aucun nom : jamais son numéro
+            await says(t, '.play titre', AWA);
+            return true;
         }, async (t) => {
             await people(t);
-            const seen = spy();
-            const list = await images(t, '.bot mon bilan avec les noms', 1);
-            if (list.length !== 1 || await isCard(list[0]) !== true || seen[0].style !== 2) return `${list.length} messages, style ${seen[0]?.style}`;
-            return seen[0].top.map(({ label }) => label).join() === 'Awa,Godwin' && /^🪞 Ton bilan : 20\d\d\.\nPour toi seul, rien n'est publié\.$/.test(list[0].caption) && !posts(t).length || JSON.stringify([seen[0].top, list[0].caption]);
+            withPhotos(t, [AWA]);
+            const seen = drawn();
+            const all = [...await images(t, '.bot fais mon bilan 2026', 1), ...await images(t, '.bot fais mon bilan en noir', 1), ...await images(t, '.bot fais mon bilan sans les noms', 1)];
+            if (all.length !== 3) return `${all.length} messages : ${all.map((one) => one.text || one.caption).join(' // ')}`;
+            for (const one of all) { const ok = await isCard(one); if (ok !== true) return ok; }
+            const [light, dark, hidden] = seen;
+            const from = `Depuis le ${lib('lib/miroir.js').shortDate(Date.now())}`;
+            const want = ['Mon 2026', 'en messages.', from, '9', 'messages', '4 envoyés', '5 reçus', 'Mon top 4', 'Awa', '4', 'G', 'Godwin', '2', '3', 'Contact 3', '1', 'A', 'Ami', '1', '2 min', 'de vocaux envoyés'];
+            if (JSON.stringify(light.words.slice(0, want.length)) !== JSON.stringify(want)) return JSON.stringify(light.words);
+            if (!light.words.includes('fois mon emoji') || !light.words.includes('messages dans') || light.words.at(-1) !== 'MawuLabs Bot') return JSON.stringify(light.words);
+            if (seen.some(({ svg }) => /8888888|9999999/.test(svg.replace(/base64,[^"]+/g, '')))) return 'un numéro est affiché';
+            if (!/clip-path="url\(#p0\)"/.test(light.svg) || light.svg.split('clip-path=').length !== 2) return 'photo de Awa seulement';
+            if (!dark.svg.includes('fill="#000000"') || JSON.stringify(dark.words) !== JSON.stringify(light.words)) return 'version sombre';
+            if (/Awa|Godwin|Groupe/.test(hidden.words.join()) || /clip-path/.test(hidden.svg) || !hidden.words.includes('mon groupe préféré')) return JSON.stringify(hidden.words);
+            return /^🪞 Ton bilan : 2026\. Messages privés et groupes\.\nPour toi seul, rien n'est publié\. /.test(all[0].caption) && onlyMe(t) && !posts(t).length || all[0].caption;
         }]
     },
     {
         name: 'écrit chez quelqu\'un : l\'image arrive chez moi ; publiée sur ma demande, sans la légende du bot',
         lives: [async (t) => {
             await life(t);
-            const list = await images(t, '.bot fais mon bilan du mois style 1', 1, AWA);
+            const list = await images(t, '.bot fais mon bilan du mois', 1, AWA);
             if (list.length !== 1 || await isCard(list[0]) !== true) return `${list.length} messages`;
             await t.mine({ extendedTextMessage: { text: '.bot publie ça en statut', contextInfo: { stanzaId: 'CARTE', participant: SELF, quotedMessage: { imageMessage: { mimetype: 'image/jpeg', directPath: 'C', mediaKey: 'KEY', caption: list[0].caption } } } } });
             await t.until(() => posts(t).length || t.said(SELF, /oui/), 4000);
@@ -103,9 +118,9 @@ const TESTS = [
             const at = Math.floor(Date.now() / 1000) - 5 * 24 * 3600;
             t.emit('messaging-history.set', { chats: [], contacts: [], syncType: 3, messages: Array.from({ length: 12 }, (_, i) => ({ key: { id: `H${i}`, remoteJid: PAUL, fromMe: i % 2 === 1 }, message: { conversation: 'avant' }, messageTimestamp: at + i })) });
             await t.wait(200);
-            const seen = spy();
-            const [one] = await images(t, '.bot fais mon bilan 2026 style 3', 1);
-            return seen[0].total === 19 && seen[0].since === `Depuis le ${lib('lib/miroir.js').longDate(at * 1000)}` && /avant, j'ai seulement ce que WhatsApp m'a donné/.test(one.caption) || JSON.stringify([seen[0], one.caption]);
+            const seen = drawn();
+            const [one] = await images(t, '.bot fais mon bilan 2026', 1);
+            return seen[0].words[3] === '19' && seen[0].words[2] === `Depuis le ${lib('lib/miroir.js').shortDate(at * 1000)}` && /avant, j'ai seulement ce que WhatsApp m'a donné/.test(one.caption) || JSON.stringify([seen[0].words, one.caption]);
         }]
     },
     {

@@ -29,6 +29,14 @@ avec qui j'écris tous les jours de suite
 my streaks
 show my streaks
 
+= mes flammes en noir
+montre mes flammes en noir
+mes flammes en mode sombre
+
+= mes flammes sans les noms
+montre mes flammes sans les noms
+mes flammes en cachant les noms
+
 = ma flamme avec {nom}
 mes flammes avec {nom}
 montre ma flamme avec {nom}
