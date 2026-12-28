@@ -122,7 +122,7 @@ async function send(sock, list, targets) {
         jobs.delete(id);
         running.delete(id);
     }
-    const line = done.length && (list.length > 1 ? `✅ ${list.length} statuts envoyés à ${andList(done)}.` : `✅ Envoyé à ${andList(done)}.`);
+    const line = done.length && (list.length > 1 ? `✅ ${list.length} statuts envoyés à ${andList(done)}.` : `✅ Envoyé à ${andList(done)}`);
     return [line, ...failed].filter(Boolean).join('\n');
 }
 

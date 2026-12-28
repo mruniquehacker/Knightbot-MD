@@ -140,6 +140,29 @@ const TESTS = [
         }]
     },
     {
+        name: 'mon dernier statut, une sorte à la fois, même sans le point : photo, vidéo, texte, vocal ; réponse « ✅ Envoyé à Josias »',
+        lives: [async (t) => {
+            await start(t);
+            const kinds = [
+                ['photo', image('P9', { caption: 'ma légende' }), (s) => s.image && s.caption === 'ma légende'],
+                ['vidéo', { videoMessage: { mimetype: 'video/mp4', directPath: 'V9', mediaKey: 'KEY', caption: 'ma vidéo', seconds: 5 } }, (s) => s.video && s.caption === 'ma vidéo'],
+                ['texte', { extendedTextMessage: { text: 'mon texte' } }, (s) => s.text === 'mon texte'],
+                ['vocal', { audioMessage: { mimetype: 'audio/ogg; codecs=opus', directPath: 'A9', mediaKey: 'KEY', ptt: true, seconds: 3 } }, (s) => s.audio && s.ptt]
+            ];
+            for (const [i, [kind, content, right]] of kinds.entries()) {
+                t.advance(1);
+                await mine(t, `N${i}`, content);
+                await t.wait(200);
+                const from = others(t).length;
+                const answer = await says(t, `${i % 2 ? '.bot' : 'Bot'} envoie mon dernier statut à Josias`, i % 2 ? SELF : AWA);
+                const [one, ...more] = others(t).slice(from);
+                if (more.length || one?.to !== JOSIAS || !right(one) || one.contextInfo || one.options.quoted) return `${kind} : ${JSON.stringify(others(t).slice(from)).slice(0, 300)}`;
+                if (answer !== '✅ Envoyé à Josias') return `${kind} : ${answer}`;
+            }
+            return true;
+        }]
+    },
+    {
         name: 'publié par le bot : gardé aussi',
         lives: [async (t) => {
             await start(t);
@@ -149,7 +172,7 @@ const TESTS = [
             if (!await t.publishes('statut de Godwin')) return 'pas publié';
             await t.wait(300);
             const answer = await says(t, '.bot envoie mon dernier statut à Awa');
-            return answer === '✅ Envoyé à Awa.' && others(t).some((s) => s.to === AWA && s.caption === 'statut de Godwin') || answer;
+            return answer === '✅ Envoyé à Awa' && others(t).some((s) => s.to === AWA && s.caption === 'statut de Godwin') || answer;
         }]
     },
     {
@@ -159,9 +182,9 @@ const TESTS = [
             await mine(t, 'P1');
             await mine(t, 'P2');
             const answer = await says(t, '.bot envoi mon dernier status à josias', GODWIN);
-            if (answer !== '✅ Envoyé à Josias.' || others(t).length !== 1 || others(t)[0].caption !== 'légende P2') return answer;
+            if (answer !== '✅ Envoyé à Josias' || others(t).length !== 1 || others(t)[0].caption !== 'légende P2') return answer;
             const lui = await says(t, '.bot envoie-lui mon premier statut', GODWIN);
-            return lui === '✅ Envoyé à Godwin.' && others(t).at(-1).to === GODWIN && others(t).at(-1).caption === 'légende P1' || lui;
+            return lui === '✅ Envoyé à Godwin' && others(t).at(-1).to === GODWIN && others(t).at(-1).caption === 'légende P1' || lui;
         }]
     },
     {
@@ -173,7 +196,7 @@ const TESTS = [
             return /1\. .*Josias/.test(list) && /2\. .*Josias/.test(list) && !others(t).length || list;
         }, async (t) => {
             const answer = await says(t, '2');
-            if (answer !== '✅ Envoyé à Awa et Josias Taxi.' || others(t).map((s) => s.to).join() !== [AWA, JOSIAS2].join()) return `${answer} ${others(t).map((s) => s.to)}`;
+            if (answer !== '✅ Envoyé à Awa et Josias Taxi' || others(t).map((s) => s.to).join() !== [AWA, JOSIAS2].join()) return `${answer} ${others(t).map((s) => s.to)}`;
             const unknown = await says(t, '.bot envoie mon dernier statut à Awa et Zblorg');
             return /Zblorg/.test(unknown) && others(t).length === 2 || unknown;
         }]
@@ -185,7 +208,7 @@ const TESTS = [
             await start(t);
             await mine(t, 'P1');
             const answer = await says(t, '.bot envoie mon statut à Josias, Awa et Paul');
-            if (!/✅ Envoyé à Josias\./.test(answer) || !/❌ Pas envoyé à Awa : .*refusé.*463/.test(answer) || !/❓ Pas sûr pour Paul : .*pas confirmé/.test(answer)) return answer;
+            if (!/^✅ Envoyé à Josias$/m.test(answer) || !/❌ Pas envoyé à Awa : .*refusé.*463/.test(answer) || !/❓ Pas sûr pour Paul : .*pas confirmé/.test(answer)) return answer;
             const absent = await says(t, '.bot envoie mon statut au 22890000077');
             return /pas sur WhatsApp/.test(absent) && !absent.includes('✅') && !others(t).some((s) => s.to.startsWith('22890000077')) || absent;
         }]
@@ -203,7 +226,7 @@ const TESTS = [
             await t.wait(100);
             if (t.sent.some((s) => /supprimé/i.test(words(s)))) return 'ma suppression m\'est annoncée';
             const answer = await says(t, '.bot envoie mon dernier statut à Josias');
-            return answer === '✅ Envoyé à Josias.' && others(t).at(-1).caption === 'légende P1' || answer;
+            return answer === '✅ Envoyé à Josias' && others(t).at(-1).caption === 'légende P1' || answer;
         }, async (t) => {
             const old = await says(t, '.bot envoie mon dernier statut à Josias');
             return old === 'Je n\'ai pas de statut récent de toi.' && !others(t).length || old;
@@ -232,12 +255,12 @@ const TESTS = [
             await mine(t, 'P1');
             await mine(t, 'P2');
             const direct = await says(t, replying('.bot envoie ça à Josias', 'P1'));
-            if (direct !== '✅ Envoyé à Josias.' || others(t).at(-1).caption !== 'légende P1') return direct;
+            if (direct !== '✅ Envoyé à Josias' || others(t).at(-1).caption !== 'légende P1') return direct;
             const copies = await says(t, '.bot envoie-moi mes statuts');
             if (!/dans ta discussion/.test(copies)) return copies;
             const copy = t.sent.find((s) => s.to === SELF && s.caption === 'légende P1');
             const answer = await says(t, replying('.bot envoie ça à Awa', copy.options.messageId));
-            return answer === '✅ Envoyé à Awa.' && others(t).at(-1).caption === 'légende P1' || answer;
+            return answer === '✅ Envoyé à Awa' && others(t).at(-1).caption === 'légende P1' || answer;
         }]
     },
     {
