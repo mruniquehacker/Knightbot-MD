@@ -7,6 +7,15 @@ La plus récente en premier. Elle part seulement quand le propriétaire écrit �
 - Aucun mot technique, aucune correction de bug, aucun nom de personne.
 - `<!-- … -->` : la fonction attendue (jamais montrée). Une phrase qui lance autre chose bloque l'envoi.
 
+## 2 | 28/12/2026 | Plus simple, plus beau
+
+- 💬 Le point devant « bot » n'est plus obligatoire : écris ta demande comme tu parles.
+  .bot joue Calm Down <!-- play -->
+- 📊 Ton bilan a un nouveau look, avec les noms et les photos de tes proches.
+  .bot fais mon bilan en noir <!-- recap_make -->
+- 📤 Envoie ton dernier statut à quelqu'un, en privé, en une phrase.
+  .bot envoie mon dernier statut à Awa <!-- status_send -->
+
 ## 1 | 28/12/2026 | Ton WhatsApp en images
 
 - 📊 Revois ton année : tes messages, tes vocaux et ton heure préférée, en images.

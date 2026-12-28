@@ -129,6 +129,7 @@ const TESTS = [
             t.emit('messaging-history.set', { chats: [], contacts: [], syncType: 3, messages: [old('V1', AWA, 'avant', base), old('V2', AWA, 'avant', base + 1000, { me: true })] });
             await t.wait(100);
             await says(t, 'en direct', AWA, 'D1');
+            await t.mine('bot mes flammes', AWA, 'DEM');
             await read(t, () => { });
             t.advance(8 * 24 * 60); // les numéros de l'historique sont oubliés
             await read(t, () => { });
@@ -138,7 +139,7 @@ const TESTS = [
             const now = Date.now(), base = now - 43 * DAY;
             t.emit('messaging-history.set', { chats: [], contacts: [], syncType: 3, messages: [
                 old('V1', AWA, 'avant', base), old('V2', AWA, 'avant', base + 1000, { me: true }), old('D1', AWA, 'en direct', now - 40 * DAY - 60000), old('3EB0AAAAAAAAAAAAAAAAAA', AWA, 'réponse du bot', now - 40 * DAY - 90000, { me: true }),
-                old('TROU', AWA, 'pendant la coupure', now - 2 * DAY)] });
+                old('DEM', AWA, 'bot mes flammes', now - 40 * DAY - 30000, { me: true }), old('TROU', AWA, 'pendant la coupure', now - 2 * DAY)] });
             await t.wait(200);
             return read(t, (q, c) => { const { mine, theirs } = c.totals(q, ...ALL); return equal([mine, theirs], [1, 3], 'après'); });
         }]

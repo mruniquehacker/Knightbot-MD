@@ -66,7 +66,12 @@ const TESTS = [
         lives: [async () => {
             const { restOf, isDemand } = require(path.join(process.cwd(), 'lib/langageBot'));
             const contacts = ['Awa', 'Josias', 'Paul'], missed = DEMANDS.filter((words) => !isDemand(restOf(`Bot, ${words}`), { contacts, knows: (name) => contacts.includes(name) }));
-            return !missed.length || missed.join(' / ');
+            if (missed.length) return missed.join(' / ');
+            // un message énorme, écrit par n'importe qui : aucun calcul long
+            const start = performance.now();
+            for (const huge of ['a '.repeat(20000), '!'.repeat(40000), `joue ${'x'.repeat(40000)}`, '. '.repeat(20000), `${'é!'.repeat(140)}a`]) if (restOf(`bot ${huge}`) && isDemand(restOf(`bot ${huge}`), { contacts })) return `demande : ${huge.slice(0, 20)}`;
+            const ms = performance.now() - start;
+            return ms < 1500 || `${Math.round(ms)} ms`;
         }]
     },
     ...[['une discussion', AWA], ['un groupe', GROUP], ['ma discussion', SELF]].flatMap((place) => [0, 1, 2].map((part) => [...place, part])).map(([where, chat, part]) => ({

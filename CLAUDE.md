@@ -30,12 +30,14 @@
 | `commands/*.js` | une fonction par fichier, avec son texte de menu (`help`) |
 | `commands/langage.js` | « .bot … » : lance ce que la phrase demande |
 | `lib/langage.js`, `lib/langage<Fonction>.js` | comprend la phrase, fonction par fonction ; `langageProche.js` : ressemblance |
+| `lib/langageBot.js`, `langageImage.js` | « bot » sans le point : est-ce clairement une demande ? ; « en noir », « sans les noms » pour les images |
 | `data-langage/<commande>.txt` | les façons de dire (`=` phrase modèle, `=!` toujours proposée) |
 | `lib/account.js`, `jsonFile.js`, `savedState.js` | données d'un compte : `accounts/<numéro>/data/*.json` |
 | `lib/messageStore.js`, `archive.js`, `reserve.js` | messages et médias reçus ; textes (SQLite) ; fichiers confiés |
 | `lib/envois.js`, `horloge.js`, `alerts.js` | ce que le bot m'écrit seul ; heures prévues ; fichiers abîmés |
 | `lib/statusPost.js`, `commands/publier.js` | publier un statut |
-| `lib/compteurs.js`, `cartes.js`, `miroir.js` | chiffres par contact (`archive.numbers`) ; dessiner une image ; commun à bilan, carte, amitié, flammes, proches |
+| `lib/compteurs.js`, `cartes.js`, `miroir.js` | chiffres par contact (`archive.numbers`) ; dessiner une image (modèle : `tests/bilan-clair.png`) ; commun à bilan, carte, amitié, flammes, proches |
+| `lib/marque.js` | reconnaître un message du bot à son numéro ; reconnaître une commande |
 | `NOUVEAUTES.md`, `lib/nouveautes.js`, `commands/nouveautes.js` | l'annonce : la lire et la vérifier ; aperçu, envoi à chaque compte, menu (`accounts/annonce.json`) |
 | `lib/youtube*.js`, `ytdlp.js`, `trouver.js`, `file.js` | musique et vidéo : chercher, noter, attendre, envoyer |
 | `lib/nameSearch.js`, `identity.js` | contacts par nom ; numéro et `@lid` |
