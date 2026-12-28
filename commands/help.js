@@ -1,25 +1,33 @@
-// .menu : accueil avec la liste des rubriques, puis le détail d'une rubrique avec des boutons.
-// Moi seul peux ouvrir un menu et le faire réagir.
-// Secours : ".menu texte" (tout en texte) et ".menu musique" (une rubrique directement).
+// .menu : l'accueil, puis la liste d'une rubrique, puis la fiche d'une commande, avec des boutons. Les écrans : lib/menu.js.
+// Chaque clic envoie l'écran suivant. Le menu n'efface et ne modifie jamais un message. Moi seul peux le faire réagir.
+//   .menu statuts, « bot statuts »   une rubrique directement
+//   .menu texte                      tout en texte, avec les options (lib/menuListe.js)
+// Demandé dans une autre discussion, il s'ouvre dans la mienne : les autres ne le voient pas.
 const crypto = require('crypto');
 const { getInteractiveResponse } = require('@whiskeysockets/baileys');
 const account = require('../lib/account');
+const alerts = require('../lib/alerts');
 const jsonFile = require('../lib/jsonFile');
+const live = require('../lib/live');
 const settings = require('../settings');
 const menu = require('../lib/menu');
+const liste = require('../lib/menuListe');
+const { inSelfChat } = require('../lib/questions');
+const { sendConfirmed } = require('../lib/statusPost');
 const nouveautes = require('./nouveautes');
 
 const MENU_MS = 7 * 24 * 3600 * 1000;
 const MAX_MENUS = 100;
+const CONFIRM_MS = 5000;
 
 let content = null; // le même pour tous les comptes
-function entries() {
-    content ||= menu.build(require('../lib/commandLoader').loadCommands());
-    return content;
-}
+const entries = () => (content ||= liste.build(require('../lib/commandLoader').loadCommands()));
+
+// Mon menu dans une autre discussion : chez moi
+const placeOf = (sock, message) => (inSelfChat(sock, message) ? message.key.remoteJid : `${account.current().number}@s.whatsapp.net`);
 
 // ---------------------------------------------------------------------------
-// Menus ouverts : menus.json du compte (jeton -> quand, et avec la rubrique Owner ou non)
+// Menus ouverts : menus.json du compte (jeton -> quand, et avec la rubrique Administration ou non)
 // ---------------------------------------------------------------------------
 
 const menusPath = () => account.dataPath('menus.json');
@@ -46,92 +54,121 @@ function newMenu(owner) {
 }
 
 // ---------------------------------------------------------------------------
+// Les réglages du menu
+// ---------------------------------------------------------------------------
+
+const ofDeleted = (name) => ({ isOn: () => require('./antidelete').isOn(name), setGeneral: (on) => require('./antidelete').setGeneral(name, on) });
+const SWITCHES = {
+    sup: () => ofDeleted('sup'), statutsup: () => ofDeleted('statutsup'), statutsave: () => ofDeleted('statutsave'),
+    modifies: () => require('./modifies'), vv: () => require('./viewonce'), rapport: () => require('./rapport'), flammes: () => require('./flammes'),
+    nouveautes: () => nouveautes, appels: () => require('./anticall'), mention: () => require('./mention'), credit: () => require('./credit'), signature: () => require('./signature')
+};
+const isOn = (toggle) => SWITCHES[toggle]().isOn();
+
+function change(toggle, on) {
+    SWITCHES[toggle]().setGeneral(on);
+    if (isOn(toggle) !== on) throw new Error('le réglage n\'est pas sur le disque');
+}
+
+// ---------------------------------------------------------------------------
 // Envois (formats de Baileys 7.3.0 : list et replyButtons)
 // ---------------------------------------------------------------------------
 
-const allText = (owner, news) => `${news ? `🆕 *Nouveautés* : ${news}\n🗣️ .bot nouveautés\n\n\n` : ''}${menu.renderAll(entries(), owner)}`;
-// toujours dans ma discussion avec moi-même
-const sendNews = (sock) => sock.sendMessage(`${account.current().number}@s.whatsapp.net`, { text: nouveautes.show() });
+function contentOf(view, token) {
+    const body = menu.bodyOf(view);
+    if (view.kind === 'fiche') return { replyButtons: { body, buttons: view.buttons.map(({ to, text }) => ({ id: `menu:${token}:${to}`, text })) } };
+    const sections = view.sections.map(({ title, rows }) => ({ title, rows: rows.map(({ to, title: name, description }) => ({ id: `menu:${token}:${to}`, title: name, description })) }));
+    return { list: { body, buttonText: view.button, sections } };
+}
 
-async function sendHome(sock, chatId, token, owner, name, news = nouveautes.banner()) {
-    const rows = (sections) => sections.map((section) => (
-        { id: `menu:${token}:${section.id}`, title: `${section.emoji} ${section.title}`, description: section.about }
-    ));
-    const visible = menu.visibleSections(owner);
-    const sections = [{ title: 'Rubriques', rows: rows(visible.filter((s) => !s.ownerOnly)) }];
-    if (owner) sections.push({ title: 'Administration', rows: rows(visible.filter((s) => s.ownerOnly)) });
-    if (news) sections.unshift({ title: '🆕 Nouveautés', rows: [{ id: `menu:${token}:nouveautes`, title: '🆕 Nouveautés', description: news }] });
-    const body = `${news ? '🆕 *Nouveautés* : écris .bot nouveautés\n\n' : ''}👋 Salut${name ? ` *${name}*` : ''} !\nJe suis *${settings.botName}*, par ${settings.botOwner}. Écris-moi comme à une personne :\n🗣️ .bot joue Cœur de pirate\n🗣️ .bot republie le dernier statut de Godwin\n🗣️ .bot récupère cette vue unique\n\nChoisis une rubrique pour voir toutes les phrases.\nRien ne s'affiche ? Tape .menu texte`;
+// Les boutons ; s'ils sont refusés, le même écran en texte
+async function show(sock, chatId, id, token, owner, news = nouveautes.banner()) {
+    const options = { owner, isOn, news };
+    const view = menu.screen(id, options);
+    if (!view) return false;
     try {
-        return await sock.sendMessage(chatId, { list: { body, buttonText: 'Choisir une rubrique', sections } });
+        await sendConfirmed(sock, chatId, contentOf(view, token), { limit: CONFIRM_MS, what: 'le menu' });
     } catch (error) {
-        console.error('Liste du menu non envoyée :', error.message);
-        return sock.sendMessage(chatId, { text: allText(owner, news) });
+        if (live.isCut(error)) throw error;
+        if (error.unsure) return true; // pas de réponse de WhatsApp : sans doute arrivé
+        console.error('Menu à boutons non envoyé, remplacé par du texte :', error.message);
+        await sock.sendMessage(chatId, { text: menu.plainText(id, options) });
     }
+    return true;
 }
 
-// Le détail part en texte ordinaire (copiable, sans limite de longueur), les boutons ensuite
-async function sendSection(sock, chatId, token, section) {
-    await sock.sendMessage(chatId, { text: menu.renderSection(section, entries()) });
+// Une panne est dite chez moi, jamais dans la discussion où j'ai écrit
+async function guarded(task) {
     try {
-        await sock.sendMessage(chatId, {
-            replyButtons: {
-                body: `${section.emoji} ${section.title}`,
-                buttons: [{ id: `menu:${token}:home`, text: '⬅️ Menu' }, { id: `menu:${token}:group`, text: '👥 Groupe' }]
-            }
-        });
+        await task();
     } catch (error) {
-        console.error('Boutons du menu non envoyés :', error.message);
+        console.error('Menu :', error);
+        alerts.tell(`❌ Le menu n'a pas marché : ${live.isCut(error) ? 'la connexion à WhatsApp est coupée' : error.message}. Écris « bot menu » pour le rouvrir.`);
     }
 }
 
-async function helpCommand(c) {
-    const { sock, chatId, message } = c;
-    // la rubrique Owner : seulement pour le propriétaire du serveur
-    const owner = c.isOwner && account.current().main;
-    const wanted = menu.normalize(c.args);
+const allText = (owner, news) => `${news ? `🆕 *Nouveautés* : ${news}\n🗣️ .bot nouveautés\n\n\n` : ''}${liste.renderAll(entries(), owner)}`;
+const sendNews = (sock, chatId) => sock.sendMessage(chatId, { text: nouveautes.show() });
 
-    if (wanted === 'texte') return sock.sendMessage(chatId, { text: allText(owner, nouveautes.banner()) }, { quoted: message });
-    if (/^nouveautes?$/.test(wanted)) return sendNews(sock);
-    const section = wanted && menu.findSection(wanted, owner);
-    if (wanted && !section) {
-        const names = menu.visibleSections(owner).map((s) => `.menu ${s.id}`).join('\n');
-        return sock.sendMessage(chatId, { text: `Rubrique inconnue. Essaie :\n${names}\n.menu texte` }, { quoted: message });
-    }
-    const token = newMenu(owner);
-    if (section) return sendSection(sock, chatId, token, section);
-    return sendHome(sock, chatId, token, owner, (message.pushName || '').trim());
+// owner : la rubrique Administration, pour le propriétaire du serveur seulement
+const open = (sock, message, id = menu.HOME) => guarded(() => {
+    const owner = !!account.current().main;
+    return show(sock, placeOf(sock, message), id, newMenu(owner), owner);
+});
+
+async function helpCommand({ sock, message, args }) {
+    const chatId = placeOf(sock, message), owner = !!account.current().main;
+    const wanted = menu.find(args, owner);
+    const word = liste.normalize(args);
+    if (!word) return open(sock, message);
+    if (word === 'texte') return guarded(() => sock.sendMessage(chatId, { text: allText(owner, nouveautes.banner()) }));
+    if (/^nouveautes?$/.test(word)) return guarded(() => sendNews(sock, chatId));
+    if (wanted) return open(sock, message, wanted);
+    const names = menu.RUBRIQUES.filter((one) => one.names.length).map((one) => `bot ${one.names[0]}`).join('\n');
+    return guarded(() => sock.sendMessage(chatId, { text: `Je n'ai pas cette rubrique. Essaie :\n${names}` }));
 }
 
-// Clic sur une rubrique ou un bouton
+// Clic sur une ligne ou un bouton
 async function handleClick(sock, message) {
     const response = getInteractiveResponse(message);
-    const match = response?.id?.match(/^menu:([0-9a-f]+):(\w+)$/);
+    const match = response?.id?.match(/^menu:([0-9a-f]+):([\w-]+)$/);
     if (!match) return false;
     const [, token, target] = match;
     const record = loadMenus()[token];
     // menu d'un autre compte, trop ancien, ou clic d'une autre personne : silence
     if (!record || !message.key.fromMe) return true;
 
-    const chatId = message.key.remoteJid;
-    if (target === 'home') await sendHome(sock, chatId, token, record.owner, (message.pushName || '').trim());
-    else if (target === 'nouveautes') await sendNews(sock);
-    else if (target === 'group') await sock.sendMessage(chatId, { text: `👥 *Notre groupe*\n${settings.groupLink}` }, { quoted: message });
-    else {
-        const section = menu.findSection(target, record.owner);
-        if (section) await sendSection(sock, chatId, token, section);
-    }
+    const chatId = placeOf(sock, message), owner = !!record.owner && !!account.current().main;
+    await guarded(async () => {
+        if (target === 'nouveautes') return sendNews(sock, chatId);
+        // le bouton d'un menu d'avant, encore dans la discussion
+        if (target === 'group') return sock.sendMessage(chatId, { text: `👥 *Notre groupe*\n${settings.groupLink}` });
+        const [, id, wanted] = /^(.+)-(on|off)$/.exec(target) || [];
+        const toggle = id && menu.screen(id, { owner, isOn })?.toggle;
+        if (toggle) {
+            try {
+                change(toggle, wanted === 'on');
+            } catch (error) {
+                console.error(`Réglage ${toggle} non changé :`, error);
+                return sock.sendMessage(chatId, { text: `❌ Pas changé : ${error.message}.` });
+            }
+        }
+        const screen = toggle ? id : target;
+        if (!await show(sock, chatId, screen, token, owner)) await show(sock, chatId, menu.find(target, owner) || menu.HOME, token, owner);
+    });
     return true;
 }
 
 module.exports = helpCommand;
+module.exports.open = open;
 module.exports.intercept = handleClick;
-module.exports.sendMenu = (sock, chatId) => sendHome(sock, chatId, newMenu(false), false, '', null); // pour .testenvoi, sans la rubrique Owner
+// pour .testenvoi, vers un autre téléphone : sans la rubrique Administration
+module.exports.sendMenu = (sock, chatId) => sock.sendMessage(chatId, contentOf(menu.screen(menu.HOME), newMenu(false)));
 module.exports.commands = [
     { name: 'menu', aliases: ['help'], late: true, run: helpCommand },
     { name: 'bot', aliases: ['list'], noArgs: true, late: true, run: helpCommand }
 ];
 module.exports.help = [
-    { section: 'outils', part: 'Le bot', names: ['menu'], phrases: ['qu\'est-ce que tu sais faire ?', 'montre le menu des stickers'], text: 'Ouvre ce menu.', example: '.menu musique', options: ['.menu : la liste des rubriques', '.menu texte : tout en texte', '.menu <rubrique> : l\'ouvrir directement'], tip: 'Toi seul peux utiliser ses boutons.' },
+    { section: 'outils', part: 'Le bot', names: ['menu'], phrases: ['qu\'est-ce que tu sais faire ?', 'montre le menu des stickers'], text: 'Ouvre le menu, dans ta discussion avec toi-même.', example: '.menu musique', options: ['.menu : la liste des rubriques', '.menu texte : tout en texte', 'bot statuts, bot réglages... : ouvrir une rubrique directement'], tip: 'Toi seul peux utiliser ses boutons.' },
     { section: 'outils', part: 'Le bot', names: ['bot'], title: 'Me parler', phrases: ['qu\'est-ce que tu sais faire ?'], text: 'Écris .bot, puis ce que tu veux. Seul, .bot ouvre le menu.', tip: 'Les phrases sont réservées au numéro relié au bot.' }
 ];

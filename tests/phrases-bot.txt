@@ -109,7 +109,6 @@ bot bonjour tout le monde
 bot Awa
 bot Josias
 bot statut
-bot musique
 bot message
 bot photo de profil bizarre
 bot statut de Awa trop drôle

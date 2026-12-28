@@ -109,7 +109,7 @@ async function handleCreditCommand(sock, message) {
     return true;
 }
 
-module.exports = { creditFor, lineFor, setEnabled, validName };
+module.exports = { creditFor, lineFor, setEnabled, validName, isOn: () => read(account.current().number).enabled, setGeneral: (on) => save({ enabled: on }) };
 module.exports.intercept = handleCreditCommand;
 
 // Description pour .menu (lib/menu.js)

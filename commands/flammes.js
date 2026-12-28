@@ -114,7 +114,7 @@ async function evening() {
 }
 horloge.every(evening);
 
-module.exports = { run, _internal: { draw } };
+module.exports = { run, isOn: () => load().all, setGeneral: (on) => set(null, on), _internal: { draw } };
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [{

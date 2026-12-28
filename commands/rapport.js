@@ -167,6 +167,7 @@ async function run(sock, intent) {
 }
 
 module.exports = {
+    isOn: () => load().on, setGeneral: (on) => set({ on, time: load().time }), // pour le menu : l'heure choisie avant, sinon 7 h
     run, question: ({ time }) => `Un rapport chaque matin à ${sayTime(time)} ? Réponds *oui* (5 minutes).`
 };
 

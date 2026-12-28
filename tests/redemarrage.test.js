@@ -404,8 +404,8 @@ const TESTS = {
         t.receive('.menu texte', { chat: GROUP, participant: pn(OWNER) });
         t.receive('.ping', { chat: GROUP, participant: pn(OWNER) });
         if (!await t.hears(/^✅/)) return 'pas revenu';
-        const there = () => t.journal().filter((e) => e.what === 'sent' && e.to === GROUP);
-        if (!await t.until(() => there().length, 5000)) return 'le menu demandé pendant l\'arrêt n\'est pas parti';
+        const there = () => t.journal().filter((e) => e.what === 'sent' && [GROUP, pn(OWNER)].includes(e.to)); // le menu s'ouvre chez moi
+        if (!await t.until(() => there().some((e) => /toutes les commandes/.test(e.text)), 5000)) return 'le menu demandé pendant l\'arrêt n\'est pas parti';
         await wait(1000);
         return !there().some((e) => /pong/i.test(e.text)) || '.ping exécuté en retard';
     },

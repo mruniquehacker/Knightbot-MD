@@ -38,6 +38,7 @@
 | `lib/statusPost.js`, `commands/publier.js` | publier un statut |
 | `lib/compteurs.js`, `cartes.js`, `miroir.js` | chiffres par contact (`archive.numbers`) ; dessiner une image (modèle : `tests/bilan-clair.png`) ; commun à bilan, carte, amitié, flammes, proches |
 | `lib/marque.js` | reconnaître un message du bot à son numéro ; reconnaître une commande |
+| `lib/menu.js`, `commands/help.js`, `lib/menuListe.js` | le menu à boutons : rubriques, lignes et fiches ; envoi et clics ; « .menu texte ». Il n'efface ni ne modifie jamais un message |
 | `NOUVEAUTES.md`, `lib/nouveautes.js`, `commands/nouveautes.js` | l'annonce : la lire et la vérifier ; aperçu, envoi à chaque compte, menu (`accounts/annonce.json`) |
 | `lib/youtube*.js`, `ytdlp.js`, `trouver.js`, `file.js` | musique et vidéo : chercher, noter, attendre, envoyer |
 | `lib/nameSearch.js`, `identity.js` | contacts par nom ; numéro et `@lid` |
@@ -46,5 +47,5 @@
 - **Ajouter une phrase** : une ligne dans `data-langage/<commande>.txt`. Nouveau sens : règle dans `lib/langage<Fonction>.js`, puis `commands/langage.js`.
 - **Jamais proposé sans raison** : publier, envoyer, supprimer, bloquer, régler demandent un verbe clair ; `tests/horssujet.test.js` le vérifie à chaque lot.
 - **Fonction prévue, pas construite** : `lib/langageBientot.js` ; retirer sa ligne le jour où elle existe.
-- **Ajouter une commande** : `commands/x.js` (`module.exports.commands` et `help`), `data-langage/x.txt` (60 façons au moins ; un nom s'écrit `{nom}`), `COMMANDES.md`.
+- **Ajouter une commande** : `commands/x.js` (`module.exports.commands` et `help`), `data-langage/x.txt` (60 façons au moins ; un nom s'écrit `{nom}`), sa ligne dans `lib/menu.js` (vérifiée par `tests/menu.test.js`), `COMMANDES.md`.
 - **Ajouter un réglage** : son propre `x.json` (`account.dataPath`), son nom dans `NAMES` de `lib/alerts.js`, son essai dans `SETTINGS` et `FEATURES` de `tests/reglages.test.js`.

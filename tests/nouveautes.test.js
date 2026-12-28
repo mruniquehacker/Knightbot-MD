@@ -149,7 +149,7 @@ const TESTS = [
             await turn(t, 0, 10); await turn(t, 1, 10);
             if (news(t).length !== 1 || news(u).length) return `${news(t).length} et ${news(u).length}`;
             await u.ask('.menu', pnB);
-            if (/Nouveautés/.test(JSON.stringify(u.sent.at(-1)))) return 'dans son menu';
+            if (!u.sent.at(-1).list || /🆕/.test(JSON.stringify(u.sent.at(-1)))) return 'dans son menu';
             const text = await asks(u, '.bot nouveautés', AWA, pnB);
             return /^🆕 \*Essai\*/.test(text) || text;
         }]
@@ -176,9 +176,9 @@ const TESTS = [
         name: 'menu : « 🆕 Nouveautés » en premier pendant 7 jours, le clic répond chez moi', before: [() => put({ numbers: [A] })],
         lives: [async (t) => {
             await t.ask('.menu', AWA);
-            const { list } = t.sent.at(-1);
+            const { list, to } = t.sent.at(-1);
             const [first] = list?.sections || [];
-            if (first?.title !== '🆕 Nouveautés' || !/^🆕 \*Nouveautés\*/.test(list.body)) return JSON.stringify(t.sent.at(-1)).slice(0, 400);
+            if (to !== SELF || first?.rows[0].title !== '🆕 Nouveautés' || first.rows[0].description !== 'Essai') return JSON.stringify(t.sent.at(-1)).slice(0, 400);
             await t.ask('.menu texte');
             if (!/^🆕 \*Nouveautés\* : Essai\n/.test(t.sent.at(-1).text)) return t.sent.at(-1).text.slice(0, 200);
             const from = t.sent.length;
@@ -188,7 +188,7 @@ const TESTS = [
             if (!/^🆕 \*Essai\*/.test(shown)) return shown;
             t.advance(8 * 24 * 60);
             await t.ask('.menu');
-            return !/Nouveautés/.test(JSON.stringify(t.sent.at(-1).list.sections[0])) || 'encore là après 8 jours';
+            return !/🆕/.test(JSON.stringify(t.sent.at(-1).list)) || 'encore là après 8 jours';
         }]
     },
     {
@@ -215,5 +215,16 @@ const TESTS = [
         }]
     }
 ];
+
+// Chaque vie commence à 3 h (GMT) : en pleine journée, l'annonce partirait dès l'ouverture, avant que l'essai ne regarde
+function night() {
+    const now = Date.now(), day = 86400000, at = Math.floor(now / day) * day + 3 * 3600000;
+    const shift = (at > now ? at : at + day) - now, real = Date.now;
+    Date.now = () => real() + shift;
+}
+for (const test of TESTS) {
+    const { before = [] } = test;
+    test.before = test.lives.map((_, step) => () => { night(); before[step]?.(); });
+}
 
 run(__filename, TESTS, PHRASES);

@@ -189,6 +189,12 @@ async function signatureCommand(sock, message, args) {
 }
 
 module.exports = { sign, prepare };
+// pour le menu
+module.exports.isOn = () => read().all;
+module.exports.setGeneral = (on) => {
+    if (on && !read().name) throw new Error('écris d\'abord ta signature, par exemple « bot ma signature est mawulabs »');
+    save({ all: on });
+};
 module.exports.commands = [{ name: 'signature', run: (c) => signatureCommand(c.sock, c.message, c.rawArgs) }];
 
 // Description pour .menu (lib/menu.js)

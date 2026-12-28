@@ -171,7 +171,7 @@ function banner() {
 
 const run = (intent) => (intent.action === 'news_set' ? set(intent.on) : show());
 
-module.exports = { run, preview, launch, show, banner, isBotOwner };
+module.exports = { run, preview, launch, show, banner, isBotOwner, isOn: () => !load().off, setGeneral: set };
 
 // Description pour .menu (lib/menu.js)
 module.exports.help = [
