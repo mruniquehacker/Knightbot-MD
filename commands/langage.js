@@ -8,6 +8,8 @@ const { REFUSALS, MAX_PEOPLE } = require('../lib/langageStatuts');
 const { understand } = require('../lib/langageProche');
 const { SOON } = require('../lib/langageBientot');
 const { isOwn } = require('../lib/nouveautes');
+const account = require('../lib/account');
+const { restOf, isDemand } = require('../lib/langageBot');
 const phrases = require('../lib/phrases');
 const { mayRestart } = require('./redemarrer');
 const viewonce = require('./viewonce');
@@ -894,6 +896,7 @@ async function handleSentence(sock, message) {
                 pending.delete(chatOf(sock, message));
                 return false;
             }
+            if (restOf(text) !== null) return false; // « bot c'est nul » : pas une réponse à ma question non plus
             // « pas le bon », en réponse à une chanson ou une vidéo
             if (await choix.takeRefusal(sock, message, text, contextOf(message)?.stanzaId)) return true;
             return await takeAnswer(sock, message, text);
@@ -923,6 +926,37 @@ async function handleSentence(sock, message) {
 
 // Une phrase écrite pendant une coupure : seulement une chanson, une vidéo, le menu ou une recherche, bien comprise, sans rien demander
 const LATE = ['play', 'menu', 'archive_search'];
+// « bot joue Calm Down », sans le point : le même message, écrit « .bot joue Calm Down ». Tel quel si ce n'est pas clairement une
+// demande : personne ne saura jamais que le bot l'a lu.
+function withDot(sock, message) {
+    const caption = captionOf(message), text = textOf(message) || caption;
+    const rest = message.key.fromMe ? restOf(text) : null;
+    if (!rest || !isAsked(sock, message, rest)) return message;
+    const content = message.message, key = ['conversation', 'extendedTextMessage', 'imageMessage', 'videoMessage'].find((one) => content[one]), words = `.bot ${rest}`;
+    const value = key === 'conversation' ? words : { ...content[key], [key === 'extendedTextMessage' ? 'text' : 'caption']: words };
+    return { ...message, message: { ...content, [key]: value } };
+}
+const readOnce = account.local(() => new Map()); // l'archive, puis la réponse : la même phrase n'est lue qu'une fois
+function isAsked(sock, message, rest) {
+    try {
+        // la réponse à une liste, ou « bot pas le bon » en réponse à une chanson
+        if (['list', 'proposal', 'promises'].includes(pending.get(chatOf(sock, message))?.kind) && /^(?:(?:le |la |n[°o] ?|numéro )?\d{1,3}|(?:la )?suite)$/i.test(rest)) return true;
+        if (choix.isRefusal(rest, contextOf(message)?.stanzaId)) return true;
+        const id = message.key.id, asked = readOnce();
+        if (!asked.has(id)) asked.set(id, isDemand(rest, {
+            ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate,
+            knows: (name) => nameSearch.search(name, nameSearch.getContacts()).length > 0, forbidden: (intent) => isOwners(intent) && !mayRestart()
+        }));
+        if (asked.size > 200) asked.delete(asked.keys().next().value);
+        return !!asked.get(id);
+    } catch (error) {
+        console.error('Phrase « bot » non lue :', error); // dans le doute, rien
+        return false;
+    }
+}
+// Pour ne pas compter une demande comme une conversation : la mienne, ou celle d'une autre personne reliée au bot
+const isBareDemand = (sock, message, text) => { const rest = restOf(text); return !!rest && isAsked(sock, message, rest); };
+
 function mayRunLate(sock, message) {
     const rest = textOf(message).replace(BOT, '').trim();
     if (!BOT.test(textOf(message)) || !rest) return false;
@@ -931,7 +965,7 @@ function mayRunLate(sock, message) {
     return LATE.includes(intent.action) || (intent.action === 'command' && !!commandList().byName.get(intent.name)?.late);
 }
 
-module.exports = { handleSentence, mayRunLate };
+module.exports = { handleSentence, mayRunLate, withDot, isBareDemand };
 module.exports.intercept = handleSentence;
 // doit voir passer les autres commandes, pour abandonner sa question en cours
 module.exports.interceptFirst = true;

@@ -2,7 +2,7 @@
 
 État au 27/12/2026, avec les statuts pour certaines personnes. **65 commandes ouvertes**, 7 cachées (« Bientôt disponible »).
 
-Seul le propriétaire du numéro relié lance des commandes. Chaque commande a au moins une phrase « .bot … ».
+Seul le propriétaire du numéro relié lance des commandes. Chaque commande a au moins une phrase « .bot … ». « bot », « Bot » ou « bot, » marchent aussi sans le point, si c’est le tout premier mot et que la suite est clairement une demande ; sinon le bot ne dit rien.
 
 **Comment c’est vérifié.** Chaque phrase du tableau est comprise par le bot : c’est testé à chaque fois (`node tests/phrases.test.js`). Quand elle lance une commande, la phrase et la commande courte envoient exactement la même chose. Ces tests utilisent un faux WhatsApp, sans Internet : ils ne disent pas si un service en ligne (🌐) répond aujourd’hui. **Rien n’a été essayé sur un vrai téléphone depuis ces corrections.**
 
