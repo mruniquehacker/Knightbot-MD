@@ -39,7 +39,7 @@ function phrases(list, contacts = ['Jonathan', 'Awa', 'Paul', 'Tata Rose', 'Godw
             ...intent, target: intent.target?.name, place: intent.place?.name || intent.place?.type, day: intent.day && new Date(intent.day).toISOString().slice(0, 10), period: intent.period?.label
         };
         // null : la phrase est à une autre fonction, ou à personne
-        const right = want === null ? !/^(promise|report|radar|seen|moves|post|lists|lock|fans|vault|plan|survey|recap|card|bond|flames|close)/.test(intent?.action || '')
+        const right = want === null ? !/^(promise|report|radar|seen|moves|post|lists|lock|fans|vault|plan|survey|recap|card|bond|flames|close|news)/.test(intent?.action || '')
             : want.proposed ? choices?.some((choice) => choice.intent.action === want.proposed) || intent?.action === want.proposed
                 : got && Object.entries(want).every(([key, value]) => JSON.stringify(got[key]) === JSON.stringify(value));
         if (right) continue;

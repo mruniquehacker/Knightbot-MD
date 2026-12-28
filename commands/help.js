@@ -7,6 +7,7 @@ const account = require('../lib/account');
 const jsonFile = require('../lib/jsonFile');
 const settings = require('../settings');
 const menu = require('../lib/menu');
+const nouveautes = require('./nouveautes');
 
 const MENU_MS = 7 * 24 * 3600 * 1000;
 const MAX_MENUS = 100;
@@ -48,19 +49,24 @@ function newMenu(owner) {
 // Envois (formats de Baileys 7.3.0 : list et replyButtons)
 // ---------------------------------------------------------------------------
 
-async function sendHome(sock, chatId, token, owner, name) {
+const allText = (owner, news) => `${news ? `🆕 *Nouveautés* : ${news}\n🗣️ .bot nouveautés\n\n\n` : ''}${menu.renderAll(entries(), owner)}`;
+// toujours dans ma discussion avec moi-même
+const sendNews = (sock) => sock.sendMessage(`${account.current().number}@s.whatsapp.net`, { text: nouveautes.show() });
+
+async function sendHome(sock, chatId, token, owner, name, news = nouveautes.banner()) {
     const rows = (sections) => sections.map((section) => (
         { id: `menu:${token}:${section.id}`, title: `${section.emoji} ${section.title}`, description: section.about }
     ));
     const visible = menu.visibleSections(owner);
     const sections = [{ title: 'Rubriques', rows: rows(visible.filter((s) => !s.ownerOnly)) }];
     if (owner) sections.push({ title: 'Administration', rows: rows(visible.filter((s) => s.ownerOnly)) });
-    const body = `👋 Salut${name ? ` *${name}*` : ''} !\nJe suis *${settings.botName}*, par ${settings.botOwner}. Écris-moi comme à une personne :\n🗣️ .bot joue Cœur de pirate\n🗣️ .bot republie le dernier statut de Godwin\n🗣️ .bot récupère cette vue unique\n\nChoisis une rubrique pour voir toutes les phrases.\nRien ne s'affiche ? Tape .menu texte`;
+    if (news) sections.unshift({ title: '🆕 Nouveautés', rows: [{ id: `menu:${token}:nouveautes`, title: '🆕 Nouveautés', description: news }] });
+    const body = `${news ? '🆕 *Nouveautés* : écris .bot nouveautés\n\n' : ''}👋 Salut${name ? ` *${name}*` : ''} !\nJe suis *${settings.botName}*, par ${settings.botOwner}. Écris-moi comme à une personne :\n🗣️ .bot joue Cœur de pirate\n🗣️ .bot republie le dernier statut de Godwin\n🗣️ .bot récupère cette vue unique\n\nChoisis une rubrique pour voir toutes les phrases.\nRien ne s'affiche ? Tape .menu texte`;
     try {
         return await sock.sendMessage(chatId, { list: { body, buttonText: 'Choisir une rubrique', sections } });
     } catch (error) {
         console.error('Liste du menu non envoyée :', error.message);
-        return sock.sendMessage(chatId, { text: menu.renderAll(entries(), owner) });
+        return sock.sendMessage(chatId, { text: allText(owner, news) });
     }
 }
 
@@ -85,7 +91,8 @@ async function helpCommand(c) {
     const owner = c.isOwner && account.current().main;
     const wanted = menu.normalize(c.args);
 
-    if (wanted === 'texte') return sock.sendMessage(chatId, { text: menu.renderAll(entries(), owner) }, { quoted: message });
+    if (wanted === 'texte') return sock.sendMessage(chatId, { text: allText(owner, nouveautes.banner()) }, { quoted: message });
+    if (/^nouveautes?$/.test(wanted)) return sendNews(sock);
     const section = wanted && menu.findSection(wanted, owner);
     if (wanted && !section) {
         const names = menu.visibleSections(owner).map((s) => `.menu ${s.id}`).join('\n');
@@ -108,6 +115,7 @@ async function handleClick(sock, message) {
 
     const chatId = message.key.remoteJid;
     if (target === 'home') await sendHome(sock, chatId, token, record.owner, (message.pushName || '').trim());
+    else if (target === 'nouveautes') await sendNews(sock);
     else if (target === 'group') await sock.sendMessage(chatId, { text: `👥 *Notre groupe*\n${settings.groupLink}` }, { quoted: message });
     else {
         const section = menu.findSection(target, record.owner);
@@ -118,7 +126,7 @@ async function handleClick(sock, message) {
 
 module.exports = helpCommand;
 module.exports.intercept = handleClick;
-module.exports.sendMenu = (sock, chatId) => sendHome(sock, chatId, newMenu(false), false, ''); // pour .testenvoi, sans la rubrique Owner
+module.exports.sendMenu = (sock, chatId) => sendHome(sock, chatId, newMenu(false), false, '', null); // pour .testenvoi, sans la rubrique Owner
 module.exports.commands = [
     { name: 'menu', aliases: ['help'], late: true, run: helpCommand },
     { name: 'bot', aliases: ['list'], noArgs: true, late: true, run: helpCommand }

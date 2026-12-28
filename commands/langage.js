@@ -7,6 +7,7 @@ const { parse, complete, describe } = require('../lib/langage');
 const { REFUSALS, MAX_PEOPLE } = require('../lib/langageStatuts');
 const { understand } = require('../lib/langageProche');
 const { SOON } = require('../lib/langageBientot');
+const { isOwn } = require('../lib/nouveautes');
 const phrases = require('../lib/phrases');
 const { mayRestart } = require('./redemarrer');
 const viewonce = require('./viewonce');
@@ -42,6 +43,7 @@ const carte = require('./carte');
 const amitie = require('./amitie');
 const flammes = require('./flammes');
 const proches = require('./proches');
+const nouveautes = require('./nouveautes');
 const nameSearch = require('../lib/nameSearch');
 const { unwrap } = require('../lib/messageContent');
 const choix = require('../lib/choix');
@@ -74,8 +76,9 @@ const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive
     'promise_list', 'promise_add', 'promise_done', 'report_now', 'report_set', 'report_state', 'radar_add', 'radar_off', 'radar_list', 'seen_show', 'moves_show',
     'post_send', 'lists_create', 'lists_add', 'lists_remove', 'lists_erase', 'lists_show', 'lock_show', 'lock_stop', 'fans_show',
     'vault_put', 'vault_list', 'vault_get', 'vault_drop', 'vault_empty', 'plan_add', 'plan_list', 'plan_cancel', 'plan_now', 'survey_show', 'survey_image',
-    'recap_make', 'recap_style', 'card_make', 'bond_show', 'flames_show', 'flames_set', 'close_show'];
+    'recap_make', 'recap_style', 'card_make', 'bond_show', 'flames_show', 'flames_set', 'close_show', 'news_show', 'news_set', 'news_send'];
 const isRestart = (intent) => intent?.action === 'command' && intent.name === 'restart';
+const isOwners = (intent) => isRestart(intent) || intent?.action === 'news_send'; // le propriétaire du bot seulement
 const isPrivate = (intent) => PRIVATE.includes(intent?.action) || isRestart(intent) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
@@ -480,6 +483,19 @@ async function answerVault(ctx, intent) {
     return text && tell(ctx, text);
 }
 
+// « Annonce la mise à jour » : l'aperçu, puis rien sans « envoie »
+function answerNews(ctx, intent) {
+    if (!nouveautes.isBotOwner()) return tell(ctx, NOT_UNDERSTOOD);
+    let answer;
+    try {
+        answer = intent.confirmed ? { refused: nouveautes.launch(intent) } : nouveautes.preview();
+    } catch (error) {
+        console.error('Annonce :', error.stack);
+        answer = { refused: `❌ Ça n'a pas marché : ${archive.reasonOf(error)}.` };
+    }
+    return answer.refused ? tell(ctx, answer.refused) : confirm(ctx, { ...intent, text: answer.text }, answer.question);
+}
+
 // « Qui regarde le plus mes statuts ? »
 function answerFans(ctx, intent) {
     return findTargets(ctx, queryOf(intent.target), { peopleOnly: true, what: 'Les vues' }, async ([target]) => {
@@ -696,6 +712,9 @@ async function execute(ctx, intent) {
         case 'flames_show':
         case 'flames_set': return answerMirror(ctx, intent, flammes);
         case 'close_show': return answerMirror(ctx, intent, proches);
+        case 'news_send': return answerNews(ctx, intent);
+        case 'news_show':
+        case 'news_set': return answerMirror(ctx, intent, { run: () => nouveautes.run(intent) });
         case 'lock_show':
         case 'lock_stop': return tell(ctx, verrouille.run(intent));
         case 'lists_create':
@@ -763,7 +782,10 @@ async function takeAnswer(sock, message, text) {
     }
 
     if (waiting.kind === 'confirm') {
-        if (!/^oui\W*$/i.test(text)) return false;
+        if (waiting.intent.action === 'news_send') { // tous les comptes : le mot exact
+            if (/^oui\W*$/i.test(text)) return tell(ctx, 'Rien n\'est parti. Réponds *envoie* ou *non*.').then(() => true);
+            if (!/^envoie[sz]?\W*$/i.test(text)) return false;
+        } else if (!/^oui\W*$/i.test(text)) return false;
         pending.delete(chat);
         await execute(ctx, { ...waiting.intent, confirmed: true });
         return true;
@@ -866,6 +888,7 @@ async function handleSentence(sock, message) {
     if (!message.key.fromMe) return false;
     const caption = captionOf(message);
     const text = BOT.test(caption) ? caption : textOf(message);
+    if (isOwn(text)) return true; // mon annonce des nouveautés, avec ses phrases « .bot » : rien à faire
     try {
         if (!BOT.test(text)) {
             if (text.startsWith('.')) { // une autre commande annule la question en cours
@@ -885,7 +908,7 @@ async function handleSentence(sock, message) {
         if (!rest) return false; // ".bot" seul : le menu habituel
         const { intent, choices: found } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
         // le redémarrage n'existe que pour le propriétaire du bot : pour les autres, ni proposé, ni fait, ni dit
-        const choices = found?.filter((choice) => mayRestart() || !isRestart(choice.intent));
+        const choices = found?.filter((choice) => mayRestart() || !isOwners(choice.intent));
         if (isRestart(intent) && !mayRestart()) return true;
         if (found && !choices.length) return await say({ sock, message }, NOT_UNDERSTOOD).then(() => true);
         if (choices) return await propose({ sock, message }, choices, text).then(() => true);

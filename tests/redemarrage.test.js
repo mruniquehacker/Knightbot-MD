@@ -29,7 +29,7 @@ process.on('SIGINT', () => process.exit(130));
 
 // Le code, dans un dépôt git à lui, et quatre comptes déjà liés
 async function prepareModel() {
-    for (const item of ['commands', 'lib', 'data-langage', 'assets', '.gitignore', 'package.json', ...fs.readdirSync(project).filter((name) => name.endsWith('.js'))]) {
+    for (const item of ['commands', 'lib', 'data-langage', 'assets', '.gitignore', 'package.json', 'NOUVEAUTES.md', ...fs.readdirSync(project).filter((name) => name.endsWith('.js'))]) {
         fs.cpSync(path.join(project, item), path.join(model, item), { recursive: true });
     }
     fs.symlinkSync(path.join(project, 'node_modules'), path.join(model, 'node_modules'));

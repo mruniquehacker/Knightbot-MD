@@ -17,6 +17,7 @@ try { costs = JSON.parse(fs.readFileSync(COSTS, 'utf8')); } catch (_) { /* premi
 // Fichier modifié -> suites, la plus utile d'abord. « reglages anticall » : seulement les essais de ce nom.
 // Une suite du même nom, ou à défaut une qui cite le fichier, est trouvée toute seule : ne mettre ici que le reste.
 const TOUCHES = [
+    [/^NOUVEAUTES\.md|^(lib|commands)\/(nouveautes|help|menu)\.js/, 'nouveautes'],
     [/^data-langage\/|^lib\/(langageProche|langues|mots|nameSearch|phrases)\.js/, 'proche', 'dialogue'],
     [/^lib\/langage\w*\.js|^data-langage\//, 'langage', 'phrases'],
     [/^commands\/langage\.js/, 'dialogue', 'phrases', 'langage'],
@@ -43,7 +44,7 @@ const TOUCHES = [
 
 function changed() {
     const git = (...args) => execFileSync('git', args, { cwd: project, encoding: 'utf8' }).split('\n').filter(Boolean);
-    const now = git('status', '--porcelain', '-uall').map((line) => line.slice(3).split(' -> ').at(-1).replace(/^"|"$/g, '')).filter((file) => /\.(js|txt|json)$/.test(file));
+    const now = git('status', '--porcelain', '-uall').map((line) => line.slice(3).split(' -> ').at(-1).replace(/^"|"$/g, '')).filter((file) => /\.(js|txt|json)$|^NOUVEAUTES\.md$/.test(file));
     return now.length ? now : git('diff', '--name-only', 'HEAD~1', 'HEAD');
 }
 
@@ -51,7 +52,7 @@ function suitesFor(files) {
     const found = new Map(); // suite -> plus utile d'abord
     const add = (suite, rank) => { if (rank < (found.get(suite) ?? Infinity)) found.set(suite, rank); };
     const texts = SUITES.map((suite) => [suite, fs.readFileSync(path.join(__dirname, `${suite}.test.js`), 'utf8')]);
-    for (const file of files.filter((one) => /^(lib|commands|tests|data-langage)\/|^[\w.]+\.js$/.test(one) && !/^tests\/(lancer|youtube-reel)\.js/.test(one))) {
+    for (const file of files.filter((one) => /^(lib|commands|tests|data-langage)\/|^[\w.]+\.js$|^NOUVEAUTES\.md$/.test(one) && !/^tests\/(lancer|youtube-reel)\.js/.test(one))) {
         const stem = path.basename(file).replace(/(\.test)?\.\w+$/, '');
         const before = found.size;
         for (const suite of SUITES) if (suite === stem.toLowerCase() || `langage${suite}` === stem.toLowerCase()) add(suite, 0);

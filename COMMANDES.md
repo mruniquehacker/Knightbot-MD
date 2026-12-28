@@ -131,6 +131,8 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 |---|---|---|
 | `.menu` | .bot qu'est-ce que tu sais faire ?<br>.bot montre le menu des stickers | Ouvre ce menu. |
 | Me parler (phrase seulement) | .bot qu'est-ce que tu sais faire ? | Écris .bot, puis ce que tu veux. Seul, .bot ouvre le menu. |
+| Nouveautés (phrase seulement) | .bot nouveautés<br>.bot coupe les nouveautés<br>.bot active les nouveautés | La dernière annonce. Chaque annonce arrive une seule fois, dans ta discussion avec toi-même ; « coupe » n’arrête que cet envoi. En haut du menu pendant 7 jours. |
+| Annoncer les nouveautés 🔒 (phrase seulement, propriétaire du bot) | .bot annonce la mise à jour | L’aperçu de `NOUVEAUTES.md` et le nombre de comptes ; rien ne part sans « envoie ». Un compte par minute, entre 9 h et 20 h GMT, puis « Annonce envoyée à 12 comptes sur 14. » |
 | `.imagine` 🌐 | .bot génère une image de coucher de soleil<br>.bot dessine un lion avec une couronne | Crée une image à partir d’une description. |
 | `.blur` | .bot floute cette photo | Floute une photo. |
 | `.owner` | .bot qui est ton propriétaire ? | Envoie le contact du propriétaire du bot. |

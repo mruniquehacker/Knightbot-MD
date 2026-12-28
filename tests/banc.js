@@ -171,7 +171,7 @@ function bench(file) {
     const project = path.join(__dirname, '..');
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'mawulabs-test-'));
     const code = path.join(temp, 'code');
-    for (const item of ['commands', 'lib', 'data-langage', 'assets', 'main.js', 'index.js', 'worker.js', 'config.js', 'settings.js', 'package.json']) {
+    for (const item of ['commands', 'lib', 'data-langage', 'assets', 'main.js', 'index.js', 'worker.js', 'config.js', 'settings.js', 'package.json', 'NOUVEAUTES.md']) {
         fs.cpSync(path.join(project, item), path.join(code, item), { recursive: true });
     }
     fs.mkdirSync(path.join(code, 'tmp'), { recursive: true }); // sinon .cleartmp dépend de l'essai qui le crée le premier

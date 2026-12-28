@@ -1,0 +1,75 @@
+# Les nouveautés du bot (commands/nouveautes.js)
+
+= nouveautés
+les nouveautés
+nouveauté
+montre les nouveautés
+montre-moi les nouveautés
+donne-moi les nouveautés
+affiche les nouveautés
+voir les nouveautés
+je veux voir les nouveautés
+c'est quoi les nouveautés
+c'est quoi les nouveautés du bot
+quelles sont les nouveautés
+quelles nouveautés sur le bot
+il y a des nouveautés
+y a des nouveautés
+y a quoi comme nouveautés
+tu as des nouveautés
+les dernières nouveautés
+la dernière nouveauté
+les nouveautés du bot
+les nouveautés de la semaine
+la dernière annonce du bot
+montre la dernière annonce
+la dernière mise à jour
+c'est quoi la dernière mise à jour
+quoi de neuf dans le bot
+quoi de nouveau dans le bot
+il y a quoi de nouveau dans le bot
+qu'est-ce qui a changé dans le bot
+les nouvelles fonctions du bot
+montre les nouvelles fonctions
+c'est quoi les nouvelles fonctions
+le bot sait faire quoi de nouveau
+nouvotés
+
+= coupe les nouveautés
+désactive les nouveautés
+arrête les nouveautés
+stop les nouveautés
+arrête de m'envoyer les nouveautés
+ne m'envoie plus les nouveautés
+je ne veux plus les nouveautés
+je ne veux plus recevoir les nouveautés
+je veux plus de nouveautés
+coupe les annonces de nouveautés
+coupe les messages de nouveautés
+enlève les nouveautés
+ne me montre plus les nouveautés
+plus de nouveautés stp
+
+= active les nouveautés
+réactive les nouveautés
+remets les nouveautés
+rallume les nouveautés
+je veux recevoir les nouveautés
+je veux de nouveau recevoir les nouveautés
+préviens-moi des nouveautés
+préviens-moi quand il y a une nouveauté
+active les annonces de nouveautés
+
+=! annonce la mise à jour
+annonce la maj
+annonce les nouveautés
+annonce la nouvelle version
+annonce la mise à jour à tout le monde
+annonce la mise à jour aux utilisateurs
+annonce les nouveautés à tous les comptes
+fais l'annonce de la mise à jour
+lance l'annonce de la mise à jour
+envoie l'annonce de la mise à jour
+envoie l'annonce des nouveautés
+prépare l'annonce des nouveautés
+diffuse l'annonce des nouveautés

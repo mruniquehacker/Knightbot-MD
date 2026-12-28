@@ -16,6 +16,8 @@
 - Bug signalé : d'abord un test qui échoue, puis la correction.
 - Petite correction : `npm run test:vite` seulement (fichiers modifiés, moins de 30 s).
 - `npm test` (tout) : une seule fois, à la fin d'un lot ou avant un redémarrage. Une suite : `node tests/lancer.js radar`.
+- Fin de lot : écrire l'annonce en haut de `NOUVEAUTES.md` : titre court, 3 nouveautés au plus, chacune avec un emoji, une phrase qui dit à quoi ça sert
+  et une phrase .bot à copier. Aucun mot technique, aucune correction de bug. Puis `node tests/lancer.js nouveautes`. Je l'envoie moi-même.
 - Fin de tâche : 5 lignes au plus, avec les autres fonctions touchées. Ne jamais lancer ni arrêter le vrai bot.
 
 ## Carte
@@ -34,6 +36,7 @@
 | `lib/envois.js`, `horloge.js`, `alerts.js` | ce que le bot m'écrit seul ; heures prévues ; fichiers abîmés |
 | `lib/statusPost.js`, `commands/publier.js` | publier un statut |
 | `lib/compteurs.js`, `cartes.js`, `miroir.js` | chiffres par contact (`archive.numbers`) ; dessiner une image ; commun à bilan, carte, amitié, flammes, proches |
+| `NOUVEAUTES.md`, `lib/nouveautes.js`, `commands/nouveautes.js` | l'annonce : la lire et la vérifier ; aperçu, envoi à chaque compte, menu (`accounts/annonce.json`) |
 | `lib/youtube*.js`, `ytdlp.js`, `trouver.js`, `file.js` | musique et vidéo : chercher, noter, attendre, envoyer |
 | `lib/nameSearch.js`, `identity.js` | contacts par nom ; numéro et `@lid` |
 | `tests/banc.js`, `faux-whatsapp.js`, `lancer.js` | faux bot ; faux WhatsApp ; lanceur (`TOUCHES` : fichier → tests) |
