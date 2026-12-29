@@ -9,6 +9,7 @@ const { understand } = require('../lib/langageProche');
 const { SOON } = require('../lib/langageBientot');
 const { isOwn } = require('../lib/nouveautes');
 const account = require('../lib/account');
+const comptes = require('../lib/comptes');
 const { restOf, isDemand } = require('../lib/langageBot');
 const phrases = require('../lib/phrases');
 const { mayRestart } = require('./redemarrer');
@@ -82,8 +83,11 @@ const PRIVATE = ['status_send', 'data_show', 'data_erase', 'data_keep', 'archive
     'vault_put', 'vault_list', 'vault_get', 'vault_drop', 'vault_empty', 'plan_add', 'plan_list', 'plan_cancel', 'plan_now', 'survey_show', 'survey_image',
     'recap_make', 'wrap_make', 'card_make', 'bond_show', 'flames_show', 'flames_set', 'close_show', 'news_show', 'news_set', 'news_send'];
 const isRestart = (intent) => intent?.action === 'command' && intent.name === 'restart';
-const isOwners = (intent) => isRestart(intent) || intent?.action === 'news_send'; // le propriétaire du bot seulement
-const isPrivate = (intent) => PRIVATE.includes(intent?.action) || isRestart(intent) || (intent?.action === 'message_edited' && intent.mode === 'once');
+const isAccounts = (intent) => intent?.action === 'command' && ['pair', 'unpair', 'comptes'].includes(intent.name);
+const isOwners = (intent) => isRestart(intent) || isAccounts(intent) || intent?.action === 'news_send'; // le propriétaire du bot seulement
+// .pair, .unpair et .comptes : le compte principal, comme la commande tapée (access: 'server')
+const mayDo = (intent) => !isOwners(intent) || (isAccounts(intent) ? account.current().main : mayRestart());
+const isPrivate = (intent) => PRIVATE.includes(intent?.action) || isRestart(intent) || isAccounts(intent) || (intent?.action === 'message_edited' && intent.mode === 'once');
 const waitingIn = (ctx, intent) => (isPrivate(intent) ? 'moi' : chatOf(ctx.sock, ctx.message));
 
 const say = (ctx, text) => (isPrivate(ctx.intent) ? tell(ctx, text) : ctx.sock.sendMessage(ctx.message.key.remoteJid, { text }));
@@ -915,7 +919,7 @@ async function handleSentence(sock, message) {
         if (rubrique) return await helpCommand.open(sock, message, rubrique).then(() => true);
         const { intent, choices: found } = understand(rest, { ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate });
         // le redémarrage n'existe que pour le propriétaire du bot : pour les autres, ni proposé, ni fait, ni dit
-        const choices = found?.filter((choice) => mayRestart() || !isOwners(choice.intent));
+        const choices = found?.filter((choice) => mayDo(choice.intent));
         if (isRestart(intent) && !mayRestart()) return true;
         if (found && !choices.length) return await say({ sock, message }, NOT_UNDERSTOOD).then(() => true);
         if (choices) return await propose({ sock, message }, choices, text).then(() => true);
@@ -950,7 +954,7 @@ function isAsked(sock, message, rest) {
         const id = message.key.id, asked = readOnce();
         if (!asked.has(id)) asked.set(id, isDemand(rest, {
             ...optionsOf(message), isPrivate: inSelfChat(sock, message) ? undefined : isPrivate,
-            knows: (name) => nameSearch.search(name, nameSearch.getContacts()).length > 0, forbidden: (intent) => isOwners(intent) && !mayRestart()
+            knows: (name) => nameSearch.search(name, nameSearch.getContacts()).length > 0 || (account.current().main && comptes.knows(name)), forbidden: (intent) => !mayDo(intent)
         }));
         if (asked.size > 200) asked.delete(asked.keys().next().value);
         return !!asked.get(id);

@@ -99,7 +99,8 @@ async function main() {
     tellKeeper({ type: 'accounts', numbers });
 
     const shards = new Set(); // un processus et ses comptes
-    const requests = new Map(); // demandes .pair en cours : qui a demandé, qui s'en occupe
+    const requests = new Map(); // demandes .pair et .unpair en cours : qui a demandé, qui s'en occupe
+    const online = new Set(); // les comptes connectés en ce moment (.comptes)
     let stopping = false;
     let restarts = 0;
     let nextRequest = 0;
@@ -134,10 +135,12 @@ async function main() {
         child.on('error', (error) => console.error('Processus injoignable :', error.message));
         child.on('exit', (code, signal) => {
             shard.child = null;
+            for (const number of shard.numbers) online.delete(number);
             tellKeeper({ type: 'worker', pid: child.pid, alive: false });
             for (const [id, request] of requests) {
                 if (request.to !== shard) continue;
                 requests.delete(id);
+                if (request.cut) { send(request.from, { type: 'event', id: request.id, event: 'stopped' }); continue; } // arrêté avec son processus : bien coupé
                 send(request.from, { type: 'event', id: request.id, event: 'failed', reason: 'le processus du compte s\'est arrêté' });
             }
             if (stopping || code === 0) {
@@ -170,6 +173,8 @@ async function main() {
     // .pair et .unpair : demandes d'un processus, et réponses de celui qui s'en occupe
     function control(shard, message) {
         if (stopping) return;
+        if (message.type === 'opened') online.add(message.number);
+        if (['closed', 'gone'].includes(message.type)) online.delete(message.number);
         if (message.type === 'closed') return outages.closed(message.number);
         if (message.type === 'opened') outages.opened(message.number);
         if (message.type === 'gone') outages.gone(message.number, message.why);
@@ -190,6 +195,8 @@ async function main() {
             return tellKeeper({ type: 'restart', id, messageId: message.number });
         }
 
+        if (message.action === 'online') return send(shard.child, { type: 'event', id: message.id, event: 'online', numbers: [...online] });
+
         const number = account.readNumber(message.number);
         const answer = (event, reason) => send(shard.child, { type: 'event', id: message.id, event, reason });
         if (!number) return answer('failed', 'numéro invalide');
@@ -204,10 +211,13 @@ async function main() {
             outages.gone(number);
             if (holder) {
                 holder.numbers = holder.numbers.filter((other) => other !== number);
-                send(holder.child, { type: 'stop', number });
             }
             console.log(`[${number}] coupé (.unpair). Sa session est gardée.`);
-            return answer('stopped');
+            if (!holder?.child) return answer('stopped');
+            // « coupé » seulement quand son processus l'a vraiment arrêté
+            const id = ++nextRequest;
+            requests.set(id, { from: shard.child, id: message.id, to: holder, cut: true });
+            return send(holder.child, { type: 'stop', id, number });
         }
 
         if (message.action === 'pair') {

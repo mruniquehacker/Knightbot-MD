@@ -24,7 +24,7 @@ const TOUCHES = [
     [/^commands\/langage\.js/, 'dialogue', 'phrases', 'langage'],
     [/^(index|worker|gardien|ecosystem\.config)\.js|^lib\/(gardien\/.*|aBlanc|encours|unSeulBot|supervisor)\.js|^commands\/redemarrer\.js/, 'redemarrage', 'liaison'],
     [/^lib\/(coupures|retard)\.js/, 'redemarrage', 'liaison'],
-    [/^lib\/(connection|sqliteAuth|account|neverLinked)\.js|^commands\/pair\.js/, 'liaison', 'corrections', 'bugs', 'bot'],
+    [/^lib\/(connection|sqliteAuth|account|neverLinked)\.js|^commands\/pair\.js|^lib\/comptes\.js/, 'liaison', 'comptes', 'corrections', 'bugs', 'bot'],
     [/^main\.js|^lib\/(commandLoader|context|commandArgs|live|jsonFile|savedState)\.js/, 'corrections', 'discret', 'reglages', 'bugs'],
     [/^lib\/(messageStore|mediaStore|messageContent|lightweight_store)\.js/, 'reglages', 'bugs', 'memoire'],
     [/^lib\/(archive|periode|myData|mouvements|avenir)\.js|^commands\/(memoire|modifies|antidelete)\.js/, 'memoire', 'rapport'],

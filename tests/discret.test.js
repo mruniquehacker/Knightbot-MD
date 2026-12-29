@@ -51,7 +51,7 @@ const TESTS = [
         name: 'toutes les commandes : au plus une réaction, sur la commande tapée ; ⏳ est toujours enlevé',
         lives: [async (t) => {
             const mine = [];
-            const names = t.commandNames().filter((name) => !['pair', 'unpair'].includes(name));
+            const names = t.commandNames().filter((name) => !['comptes', 'pair', 'unpair'].includes(name));
             for (const name of names) for (const rest of ['', ' https://www.facebook.com/watch?v=1', ' https://www.instagram.com/reel/abc/', ' https://vm.tiktok.com/abc/']) {
                 if (rest && !/^(facebook|fb|igsc?|instagram|ig|insta|tiktok|tt|ss)$/.test(name)) continue;
                 const id = t.id();

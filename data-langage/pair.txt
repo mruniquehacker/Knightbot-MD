@@ -80,3 +80,17 @@ faut relier {numero}
 faut connecter {numero}
 faut ajouter {numero} au bot
 faut un code pour {numero}
+
+=! reconnecte {nom}
+reconnecte {nom} au bot
+rebranche {nom}
+connecte {nom} au bot
+relie {nom} au bot
+remets le bot à {nom}
+redonne l'accès à {nom}
+
+=! reconnecte tout le monde
+reconnecte tous les comptes
+reconnecte tous les utilisateurs
+rebranche tout le monde
+pair all

@@ -359,7 +359,7 @@ const FEATURES = [
 
 // Les autres commandes : chacune doit répondre pareil, quels que soient les réglages.
 // Écartées : celles essayées plus haut, et .pair/.unpair/.restart (elles parlent au processus principal, absent ici).
-const ELSEWHERE = ['anticall', 'pair', 'restart', 'unpair', 'vv'];
+const ELSEWHERE = ['anticall', 'comptes', 'pair', 'restart', 'unpair', 'vv'];
 const answersOf = async (t) => {
     const names = t.commandNames().filter((name) => !ELSEWHERE.includes(name));
     const chatOf = (i) => `12036399${String(i).padStart(4, '0')}@g.us`; // un groupe par commande : on sait qui répond

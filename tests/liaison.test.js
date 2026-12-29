@@ -177,6 +177,40 @@ const TESTS = {
         return started.join() === [A, LINKED, BROKEN].join() || `démarrés : ${started}`;
     },
 
+    '.unpair : « coupé » est dit une fois la connexion vraiment arrêtée ; .pair la rouvre sans code': async (t) => {
+        await t.session(OLD, { account: {} }, { linked: true });
+        await t.pair(OLD);
+        const sock = await t.socket(1);
+        t.open(sock);
+        if (!await t.told(`✅ Le +${OLD} est reconnecté, sans code.`)) return `réponse : ${t.last()}`;
+        await t.receive(`.unpair ${OLD}`);
+        if (!await t.until(() => t.heard(new RegExp(`^✅ .*${OLD}.* est coupé\\. Sa session est gardée`)))) return `réponse : ${t.last()}`;
+        await t.wait(1000);
+        if (t.world.made.length !== 2) return 'il se reconnecte tout seul';
+        if (!(await t.creds(OLD)).account) return 'session perdue';
+        await t.pair(OLD);
+        t.open(await t.socket(2));
+        return await t.until(() => t.told(`✅ Le +${OLD} est reconnecté, sans code.`)) && !t.codes(t.world.made[2]) || `réponse : ${t.last()}`;
+    },
+
+    'processus principal : qui est connecté ; un compte coupé l\'est sur le disque, et « coupé » attend l\'arrêt': async (t) => {
+        await t.session(OLD, { account: {} }, { linked: true });
+        await t.supervisor();
+        const [child] = t.children, last = () => child.got.at(-1);
+        child.emit('message', { type: 'opened', number: OLD });
+        child.emit('message', { type: 'request', id: 1, action: 'online' });
+        if (last().event !== 'online' || last().numbers.join() !== OLD) return `connectés : ${JSON.stringify(last())}`;
+        child.emit('message', { type: 'request', id: 2, action: 'unpair', number: OLD });
+        if (last().type !== 'stop' || t.account.info(OLD).disabled !== 'unpaired') return `arrêt : ${JSON.stringify(last())}`;
+        child.emit('message', { type: 'gone', number: OLD });
+        child.emit('message', { type: 'event', id: last().id, event: 'stopped' });
+        if (last().id !== 2 || last().event !== 'stopped') return `réponse : ${JSON.stringify(last())}`;
+        child.emit('message', { type: 'request', id: 3, action: 'online' });
+        if (last().numbers.length) return 'encore connecté';
+        child.emit('message', { type: 'request', id: 4, action: 'unpair', number: A });
+        return last().event === 'failed' && !t.account.info(A).disabled || 'le compte principal a été coupé';
+    },
+
     'plus de « No antibadword config found » à chaque message': async (t) => {
         await t.receive('bonjour', { remoteJid: '1203630000001@g.us', fromMe: false, participant: pn(B) });
         return !t.logs.some((line) => /No antibadword/.test(line)) || 'ligne encore là';
@@ -213,7 +247,7 @@ async function phase(name) {
         if (main) return;
         process.connected = true;
         process.send = (message) => setImmediate(() => process.emit('message', message.type === 'request'
-            ? { type: message.action, id: message.id, number: message.number } : message));
+            ? { type: message.action === 'unpair' ? 'stop' : message.action, id: message.id, number: message.number } : message));
         process.argv[2] = JSON.stringify({ numbers: [A], linkNumber: null, pairingCode: false, delayMs: 0 });
         require(path.join(root, 'worker.js'));
         await until(() => world.made.length);
@@ -249,12 +283,15 @@ async function phase(name) {
         heard: (pattern) => main.sent.some((s) => pattern.test(s.text || '')),
         told: (text) => until(() => main.sent.some((s) => s.text === text)),
         last: () => main.sent.at(-1)?.text,
+        children: [],
         // le vrai index.js ; renvoie les numéros confiés aux processus
         supervisor: async () => {
             const started = [];
             require('child_process').fork = (file, [options]) => {
                 started.push(...JSON.parse(options).numbers);
-                return Object.assign(new (require('events'))(), { connected: true, send() { }, kill() { } });
+                const child = Object.assign(new (require('events'))(), { connected: true, got: [], send(message) { child.got.push(message); }, kill() { } });
+                t.children.push(child);
+                return child;
             };
             process.argv.length = 2;
             require(path.join(root, 'index.js'));

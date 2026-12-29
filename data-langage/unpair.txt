@@ -75,3 +75,20 @@ faut couper {numero}
 faut déconnecter {numero}
 faut enlever {numero} du bot
 faut arrêter le bot de {numero}
+
+=! déconnecte {nom}
+déconnecte {nom} du bot
+débranche {nom}
+coupe le bot de {nom}
+coupe l'accès de {nom}
+vire {nom} du bot
+enlève {nom} du bot
+
+=! déconnecte tout le monde
+déconnecte tous les comptes
+déconnecte tous les utilisateurs
+débranche tout le monde
+coupe le bot de tout le monde
+coupe tous les comptes
+unpair all
+disconnect everyone

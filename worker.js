@@ -181,8 +181,12 @@ process.on('message', (message) => {
             .then(async () => {
                 await running.get(message.number)?.stop();
                 running.delete(message.number);
+                tellParent({ type: 'event', id: message.id, event: 'stopped' });
             })
-            .catch((error) => console.error(`[${message.number}] Arrêt impossible :`, error.message))
+            .catch((error) => {
+                console.error(`[${message.number}] Arrêt impossible :`, error.message);
+                tellParent({ type: 'event', id: message.id, event: 'failed', reason: error.message });
+            })
             .finally(() => { busy--; checkIdle(); });
     }
     // un mot du gardien (« ✅ Redémarré... »), sur disque avant de partir : dit une seule fois

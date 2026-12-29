@@ -158,8 +158,9 @@ Seul le propriétaire du numéro relié lance des commandes. Chaque commande a a
 | Commande | Phrase | Résultat |
 |---|---|---|
 | `.cleartmp` | .bot vide les fichiers temporaires | Vide les fichiers temporaires du serveur. |
-| `.pair` | .bot relie le numéro 22890000000 | Relie le numéro d'un utilisateur : petit guide, puis le code seul. |
-| `.unpair` | .bot coupe le numéro 22890000000 | Coupe un compte sans le déconnecter du téléphone. Il reste coupé après un redémarrage. |
+| `.comptes` | .bot montre les comptes<br>.bot qui est connecté au bot | Montre qui est relié au bot : connecté, coupé, ou retiré de son téléphone. |
+| `.pair` | .bot relie le numéro 22890000000<br>.bot reconnecte Awa et Paul<br>.bot reconnecte tout le monde | Relie un numéro : petit guide, puis le code seul. Un compte coupé repart sans code. |
+| `.unpair` | .bot coupe le numéro 22890000000<br>.bot déconnecte Awa et Paul<br>.bot déconnecte tout le monde sauf Awa | Coupe des comptes par leur nom, leur pseudo ou leur numéro. Leur session est gardée, et ils restent coupés après un redémarrage. |
 | `.restart` | .bot redémarre | Redémarre le bot avec le nouveau code, après l'avoir vérifié. S'il plante, la version d'avant revient toute seule. Le propriétaire du bot seul : pour les autres, rien ne se passe. |
 | `.testenvoi` | .bot test envoi<br>.bot test envoi 22890000000 | Envoie à ton second téléphone un texte, un audio, une vidéo, un sticker et le menu. Puis te dit, dans ta discussion avec toi-même, ce qui est livré. |
 

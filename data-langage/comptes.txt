@@ -1,0 +1,74 @@
+# .comptes : qui est relié au bot
+
+=! montre les comptes
+montre-moi les comptes
+montre tous les comptes
+montre les comptes connectés
+montre les comptes reliés
+montre les comptes du bot
+montre les utilisateurs
+montre les utilisateurs du bot
+montre les utilisateurs connectés
+montre les personnes connectées au bot
+montre les gens connectés au bot
+montre les numéros connectés
+montre les numéros reliés
+montre les numéros du bot
+montre les testeurs
+montre les comptes coupés
+montre les comptes déconnectés
+affiche les comptes
+affiche les comptes connectés
+affiche les utilisateurs du bot
+affiche les numéros reliés
+liste les comptes
+liste les comptes connectés
+liste les comptes reliés
+liste les utilisateurs
+liste les utilisateurs du bot
+liste les personnes connectées au bot
+liste les numéros connectés
+donne la liste des comptes
+donne la liste des comptes connectés
+donne la liste des utilisateurs
+donne la liste des utilisateurs du bot
+donne-moi la liste des numéros reliés
+la liste des comptes
+la liste des comptes connectés
+la liste des utilisateurs du bot
+la liste des personnes connectées au bot
+la liste des testeurs
+les comptes connectés
+les comptes reliés
+les comptes du bot
+les comptes coupés
+les utilisateurs du bot
+les utilisateurs connectés
+mes utilisateurs
+mes testeurs
+qui est connecté
+qui est connecté au bot
+qui est connecté en ce moment
+qui est connecté au bot en ce moment
+qui est relié
+qui est relié au bot
+qui est branché au bot
+qui sont connectés au bot
+montre qui est connecté
+montre-moi qui est connecté au bot
+dis-moi qui est connecté au bot
+qui utilise le bot
+qui utilise mon bot
+qui utilise le bot en ce moment
+qui se sert du bot
+qui a le bot
+combien de comptes sont connectés
+combien de personnes utilisent le bot
+combien de personnes sont connectées au bot
+combien d'utilisateurs a le bot
+combien de comptes reliés
+combien de gens utilisent le bot
+list the accounts
+show the accounts
+who is connected
+who uses the bot
